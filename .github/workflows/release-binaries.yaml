@@ -29,40 +29,36 @@ jobs:
           path: dist/*
 
   build-binaries:
-    name: ${{ matrix.label }} (R ${{ matrix.r }})
-    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.target.label }} (R ${{ matrix.r }})
+    runs-on: ${{ matrix.target.os }}
     strategy:
       fail-fast: false
       matrix:
         r: ['release', 'oldrel-1']
-        include:
+        target:
           - label: windows-x86_64
             os: windows-latest
             ext: zip
-            rust_target: x86_64-pc-windows-gnu
             is_windows: true
           - label: macos-arm64
             os: macos-latest
             ext: tgz
-            rust_target: aarch64-apple-darwin
             is_windows: false
           - label: macos-x86_64
             os: macos-15-intel
             ext: tgz
-            rust_target: x86_64-apple-darwin
             is_windows: false
           - label: linux-x86_64-ubuntu24.04
             os: ubuntu-24.04
             ext: tar.gz
-            rust_target: x86_64-unknown-linux-gnu
             is_windows: false
           - label: linux-aarch64-ubuntu24.04
             os: ubuntu-24.04-arm
             ext: tar.gz
-            rust_target: aarch64-unknown-linux-gnu
             is_windows: false
 
     env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: true
 
     steps:
@@ -74,11 +70,11 @@ jobs:
           use-public-rspm: true
 
       - name: Install Rust toolchain (Unix)
-        if: ${{ !matrix.is_windows }}
+        if: ${{ !matrix.target.is_windows }}
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install Rust toolchain (Windows GNU/UCRT)
-        if: ${{ matrix.is_windows }}
+        if: ${{ matrix.target.is_windows }}
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-gnu
@@ -87,12 +83,9 @@ jobs:
         with:
           workspaces: src/rust
 
-      - name: Install testthat for verification
-        shell: Rscript {0}
-        run: |
-          if (!requireNamespace("testthat", quietly = TRUE)) {
-            install.packages("testthat", repos = "https://cloud.r-project.org")
-          }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat
 
       - name: Build installable binary package
         shell: bash
@@ -101,7 +94,7 @@ jobs:
           mkdir -p dist
           PKG_VER=$(Rscript -e 'cat(read.dcf("DESCRIPTION")[1, "Version"])')
           R_MINOR=$(Rscript -e 'cat(paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = "."))')
-          echo "Building ballistics ${PKG_VER} for ${{ matrix.label }} on R ${R_MINOR}"
+          echo "Building ballistics ${PKG_VER} for ${{ matrix.target.label }} on R ${R_MINOR}"
 
           # Match macOS deployment target to CRAN libR.dylib minos for maximum OS compatibility
           if [[ "$(uname -s)" == "Darwin" ]]; then
@@ -134,7 +127,7 @@ jobs:
           rm -rf .build-lib
 
           # Smoke-test the built binary in a clean temporary library (cross-platform paths handled inside R)
-          OUTFILE=$(ls -1 ballistics_${PKG_VER}*.${{ matrix.ext }} | head -n 1)
+          OUTFILE=$(ls -1 ballistics_${PKG_VER}*.${{ matrix.target.ext }} | head -n 1)
           BALLISTICS_OUTFILE="${OUTFILE}" Rscript -e '
             outfile <- Sys.getenv("BALLISTICS_OUTFILE")
             tmplib <- tempfile("ballistics_verify_")
@@ -159,13 +152,13 @@ jobs:
             testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
           '
 
-          DEST="dist/ballistics_${PKG_VER}_${{ matrix.label }}_R${R_MINOR}.${{ matrix.ext }}"
+          DEST="dist/ballistics_${PKG_VER}_${{ matrix.target.label }}_R${R_MINOR}.${{ matrix.target.ext }}"
           mv "${OUTFILE}" "${DEST}"
           ls -lh "${DEST}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.label }}-R-${{ matrix.r }}
+          name: dist-${{ matrix.target.label }}-R-${{ matrix.r }}
           path: dist/*
 
   publish-release:

@@ -12,6 +12,7 @@ mkdir -p "${DIST_DIR}"
 
 # Ensure Apple clang (/usr/bin) precedes Homebrew/LLVM clang on PATH so -arch works with CRAN R.
 export PATH="/usr/bin:${PATH}"
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
 
 R_MINOR="$(Rscript -e 'cat(paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = "."))')"
 HOST_ARCH="$(uname -m)"

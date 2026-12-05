@@ -37,6 +37,13 @@ cfg <- if (is_debug) "debug" else "release"
   ""
 }
 
+is_macos <- identical(Sys.info()[["sysname"]], "Darwin")
+.macos_exports <- if (is_macos) {
+  "MACOSX_DEPLOYMENT_TARGET=\"${MACOSX_DEPLOYMENT_TARGET:-11.0}\" "
+} else {
+  ""
+}
+
 is_windows <- .Platform[["OS.type"]] == "windows"
 .win_target <- if (identical(R.version$arch, "aarch64")) {
   "aarch64-pc-windows-gnullvm"
@@ -60,6 +67,7 @@ new_txt <- gsub("@CRAN_FLAGS@", .cran_flags, mv_txt, fixed = TRUE) |>
   gsub("@LIBDIR@", .libdir, x = _, fixed = TRUE) |>
   gsub("@TARGET@", .target, x = _, fixed = TRUE) |>
   gsub("@PANIC_EXPORTS@", .panic_exports, x = _, fixed = TRUE) |>
+  gsub("@MACOS_EXPORTS@", .macos_exports, x = _, fixed = TRUE) |>
   gsub("@WIN_TARGET@", .win_target, x = _, fixed = TRUE)
 
 message("Writing `", mv_ofp, "`.")

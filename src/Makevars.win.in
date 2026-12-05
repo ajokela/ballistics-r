@@ -3,7 +3,7 @@ TARGET = @WIN_TARGET@
 TARGET_DIR = ./rust/target
 LIBDIR = $(TARGET_DIR)/$(TARGET)/@LIBDIR@
 STATLIB = $(LIBDIR)/libballistics.a
-PKG_LIBS = -L$(LIBDIR) -lballistics -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lshell32 -lole32
+PKG_LIBS = -L$(LIBDIR) -lballistics -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lshell32 -lole32 -lsynchronization
 
 all: $(SHLIB) rust_clean
 

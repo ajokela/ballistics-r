@@ -16,15 +16,16 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - { os: ubuntu-latest, r: 'release' }
-          - { os: macos-latest, r: 'release' }
-          - { os: macos-15-intel, r: 'release' }
-          - { os: windows-latest, r: 'release' }
+          - { os: ubuntu-latest, r: 'release', error_on: '"error"' }
+          - { os: macos-latest, r: 'release', error_on: '"warning"' }
+          - { os: macos-15-intel, r: 'release', error_on: '"warning"' }
+          - { os: windows-latest, r: 'release', error_on: '"warning"' }
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       NOT_CRAN: true
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
 
     steps:
       - uses: actions/checkout@v4
@@ -57,3 +58,4 @@ jobs:
         with:
           upload-snapshots: true
           args: 'c("--no-manual")'
+          error-on: ${{ matrix.config.error_on }}

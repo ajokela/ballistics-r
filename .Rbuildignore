@@ -1,0 +1,10 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^src/rust/target$
+^\.github$
+^\.gitignore$
+^README\.Rmd$
+^LICENSE\.md$
+^dist$
+^scripts$
+^\.build-lib$

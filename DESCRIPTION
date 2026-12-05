@@ -1,0 +1,36 @@
+Package: ballistics
+Title: High-Performance Exterior Ballistics Trajectory Engine
+Version: 0.51.0
+Authors@R: c(
+    person("Alex", "Jokela", , "email@tinycomputers.io", role = c("aut", "cre"))
+  )
+Description: Native R bindings to the 'ballistics-engine' Rust crate via
+    'extendr'. Provides exterior ballistics trajectory integration (RK4,
+    adaptive RK45, fast fixed-step, and Euler), zeroing, ICAO and CIPM moist-air
+    atmospheric modeling, 3D and segmented wind fields, boundary-layer wind
+    shear, minimax wind-scenario hold corridors, G1-G8/GI/GS/RA4 and custom
+    drag models, spin drift, pitch damping, precession/nutation, aerodynamic
+    jump, gyroscopic stability, BC conversion/estimation/5D lookup tables,
+    Monte Carlo and adaptive confidence sequences, Weapon Employment Zone (WEZ),
+    sensitivity perturbation, counterfactual explanation, first-order error
+    budgets, tolerance envelopes, MV/BC/Bayesian/DSF/wind/tall-target truing,
+    turret/reticle engagement planning, parametric and imported reticles,
+    adaptive range cards, printable PDF dope cards, ArcherBC2 .a7p profile
+    import/export, moving-target lead, SAAMI free recoil, competition power
+    factor, and the versioned JSON command bridge.
+License: MIT + file LICENSE
+URL: https://github.com/ajokela/ballistics-r, https://ballistics.rs/,
+    https://github.com/ajokela/ballistics-engine
+BugReports: https://github.com/ajokela/ballistics-r/issues
+Depends:
+    R (>= 4.2)
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.71)
+Imports:
+    graphics
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/rextendr/version: 0.5.0
+Config/roxygen2/version: 8.1.2

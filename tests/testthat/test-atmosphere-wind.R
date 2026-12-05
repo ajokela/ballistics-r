@@ -1,0 +1,99 @@
+test_that("atmosphere module covers ICAO, CIPM, QNH, DA, StationAir, AtmoSock, and density_altitude_v1", {
+  atmo_df <- calculate_atmosphere(c(0, 1000, 2000))
+  expect_equal(nrow(atmo_df), 3)
+  expect_gt(atmo_df$density_kg_m3[1], atmo_df$density_kg_m3[2])
+  expect_gt(atmo_df$density_kg_m3[2], atmo_df$density_kg_m3[3])
+
+  rho <- air_density_cipm(c(15, 30), c(1013.25, 1013.25), c(0, 80))
+  expect_length(rho, 2)
+  expect_equal(rho[1], 1.225, tolerance = 0.005)
+  expect_lt(rho[2], rho[1])
+
+  sos <- moist_speed_of_sound(288.15, 101325, 50)
+  expect_equal(sos, 340.3, tolerance = 1.0)
+
+  qfe <- reduce_qnh(1013.25, 1500)
+  expect_lt(qfe, 900)
+  expect_gt(qfe, 800)
+
+  pa_m <- pressure_altitude(1013.25, "icao")
+  expect_equal(pa_m, 0, tolerance = 1.0)
+
+  sa <- station_air(500, 20, 955, 50)
+  expect_equal(sa$altitude_m(), 500)
+  expect_gt(sa$density_kg_m3(), 1.0)
+  loc <- sa$air_at(500, 520)
+  expect_lt(loc$density_kg_m3, sa$density_kg_m3())
+
+  # Sensor humidity tolerance (-5..105%)
+  rh <- validate_relative_humidity(102, is_fraction = FALSE)
+  expect_equal(rh$percent, 100)
+  expect_error(validate_relative_humidity(120, is_fraction = FALSE))
+
+  sock <- atmo_sock(data.frame(
+    temperature_c = c(15, 25),
+    pressure_hpa = c(1013.25, 1000),
+    humidity_percent = c(50, 60),
+    until_m = c(500, 1000)
+  ))
+  expect_false(sock$is_empty())
+  z2 <- sock$atmo_for_range(750)
+  expect_equal(z2$temperature_c, 25)
+
+  da <- density_altitude(list(
+    atmosphere = list(
+      temperature_k = 298.15,
+      pressure_pa = 95000,
+      relative_humidity = 0.5,
+      altitude_m = 500
+    )
+  ))
+  expect_gt(da$density_altitude$density_matched$m, 500)
+})
+
+test_that("wind, wind_shear, WindField, and wind_scenarios work", {
+  wv <- wind_vector(5.0, pi / 2, 0.5)
+  expect_length(wv, 3)
+  expect_equal(wv[2], 0.5, tolerance = 1e-12)
+
+  seg <- parse_wind_segment("10:90:500", imperial = FALSE)
+  expect_equal(seg$angle_deg, 90)
+  expect_equal(seg$until_m, 500)
+
+  wd <- parse_wind_direction("3oc")
+  expect_equal(wd$degrees, 90)
+  expect_true(wd$was_clock)
+
+  ws <- wind_sock(data.frame(speed_kmh = c(10, 20), angle_deg = c(90, 270), until_m = c(400, 1000)))
+  expect_gt(ws$max_speed_mps(), 5.0)
+  expect_length(ws$vector_for_range(600), 3)
+
+  wf <- wind_field("log", reference_speed_mps = 5, reference_height_m = 10, roughness_m = 0.03, direction_from_deg = 90)
+  wdf <- wf$wind_at_altitudes(c(1, 5, 10, 20))
+  expect_equal(nrow(wdf), 4)
+
+  ratios <- boundary_layer_speed_ratio(c(0, 5, 20), "logarithmic")
+  expect_true(ratios[3] > ratios[1])
+
+  # Robust wind scenarios
+  sc <- list(
+    version = 1L,
+    nominal = "mild",
+    scenarios = list(
+      list(name = "mild", segments = data.frame(speed_kmh = 10, angle_deg = 90, until_m = 1000)),
+      list(name = "gust", segments = data.frame(speed_kmh = 25, angle_deg = 90, until_m = 1000))
+    )
+  )
+  rh <- solve_robust_hold(
+    sc,
+    ranges_m = c(300, 600),
+    target = "rect:30x50",
+    load = list(
+      muzzle_velocity_mps = 807.72, bc = 0.243, drag_model = "G7",
+      mass_kg = 0.010886, diameter_m = 0.0078232, zero_distance_m = 100, sight_height_m = 0.0381
+    ),
+    units = "metric"
+  )
+  expect_equal(length(rh$rows), 2)
+  expect_true(rh$rows[[2]]$worst_case_miss_mil > 0)
+})

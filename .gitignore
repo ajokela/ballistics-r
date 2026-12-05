@@ -1,0 +1,19 @@
+# R package build artifacts
+src/*.o
+src/*.so
+src/*.dll
+src/Makevars
+src/Makevars.win
+src/rust/target/
+src/rust/vendor/
+*.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.tar.gz
+*.tgz
+*.zip
+*.Rcheck/
+.build-lib/
+dist/
+.DS_Store

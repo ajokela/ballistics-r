@@ -1,0 +1,322 @@
+use crate::convert::*;
+use crate::mappers::*;
+use ballistics_engine::adjustment;
+use ballistics_engine::bridge;
+use ballistics_engine::moving_target;
+use ballistics_engine::power_factor;
+use ballistics_engine::profile::ProfileData;
+use ballistics_engine::profile_export;
+use ballistics_engine::profile_import;
+use ballistics_engine::recoil::{self, FirearmType, FreeRecoilInputs, GasVelocityModel};
+use extendr_api::prelude::*;
+use extendr_api::Result;
+
+// --- Profiles & .a7p Import / Export ---
+
+#[extendr]
+fn rust_profile_validate(profile: Robj) -> Result<Robj> {
+    let p: ProfileData = from_robj_json(&profile)?;
+    let warnings = p.validation_warnings();
+    let air_refusal = p.air_refusal().map(|r| {
+        list!(
+            path = r.path(),
+            message = r.message(),
+            reason = format!("{:?}", r.reason())
+        )
+    });
+    let flown_humidity = p.flown_humidity().ok();
+    let flown_humidity_note = p.flown_humidity_note();
+    let optic_ok = p.optic_profile().is_ok();
+    Ok(list!(
+        valid = warnings.is_empty() && air_refusal.is_none() && optic_ok,
+        warnings = warnings,
+        air_refusal = match air_refusal {
+            Some(l) => l.into(),
+            None => nil_value(),
+        },
+        flown_humidity = opt_f64_to_robj(flown_humidity),
+        flown_humidity_note = opt_f64_to_robj(flown_humidity_note)
+    )
+    .into())
+}
+
+#[extendr]
+fn rust_profile_optic(profile: Robj) -> Result<Robj> {
+    let p: ProfileData = from_robj_json(&profile)?;
+    match p.optic_profile().map_err(err_msg)? {
+        Some(opt) => to_robj_json(&opt),
+        None => Ok(nil_value()),
+    }
+}
+
+#[extendr]
+fn rust_import_a7p(
+    bytes: Robj,
+    name_override: Nullable<String>,
+    zero_click: Nullable<String>,
+) -> Result<Robj> {
+    let raw = robj_to_bytes(&bytes)?;
+    let doc = profile_import::parse_a7p(&raw).map_err(|e| err_msg(e.to_string()))?;
+    if let Some(refusal) = profile_import::a7p_air_refusal(&doc) {
+        return Err(err_msg(format!(
+            "Refused .a7p station air ({}): {}",
+            refusal.path(),
+            refusal.message()
+        )));
+    }
+    let click = match opt_string(zero_click) {
+        Some(s) => Some(adjustment::parse_click_value(&s).map_err(err_msg)?),
+        None => None,
+    };
+    let name_opt = opt_string(name_override);
+    let outcome =
+        profile_import::map_a7p_to_profile(&doc, name_opt.as_deref(), click).map_err(err_msg)?;
+    let mapped_df = make_data_frame(
+        vec![
+            ("source", r!(outcome.report.mapped.iter().map(|r| r[0].as_str()).collect::<Vec<_>>())),
+            ("raw_value", r!(outcome.report.mapped.iter().map(|r| r[1].as_str()).collect::<Vec<_>>())),
+            ("converted_value", r!(outcome.report.mapped.iter().map(|r| r[2].as_str()).collect::<Vec<_>>())),
+            ("destination", r!(outcome.report.mapped.iter().map(|r| r[3].as_str()).collect::<Vec<_>>())),
+        ],
+        outcome.report.mapped.len(),
+    )?;
+    let unmapped_df = make_data_frame(
+        vec![
+            ("source", r!(outcome.report.unmapped.iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>())),
+            ("explanation", r!(outcome.report.unmapped.iter().map(|(_, e)| e.as_str()).collect::<Vec<_>>())),
+        ],
+        outcome.report.unmapped.len(),
+    )?;
+    Ok(list!(
+        profile = to_robj_json(&outcome.profile)?,
+        envelope = format!("{:?}", doc.envelope),
+        unknown_field_count = doc.unknown_fields.len() as i32,
+        report = list!(
+            mapped = mapped_df,
+            unmapped = unmapped_df,
+            warnings = outcome.report.warnings
+        )
+    )
+    .into())
+}
+
+#[extendr]
+fn rust_export_a7p(profile: Robj) -> Result<Robj> {
+    let p: ProfileData = from_robj_json(&profile)?;
+    let exported = profile_export::export_a7p(&p).map_err(|e| err_msg(e.to_string()))?;
+    let dropped: Vec<&str> = exported.dropped_fields();
+    Ok(list!(
+        bytes = bytes_to_robj(&exported.bytes),
+        dropped_fields = dropped,
+        not_carried = to_robj_json(&exported.not_carried)?,
+        warnings = exported.warnings
+    )
+    .into())
+}
+
+#[extendr]
+fn rust_sanitize_profile_name(raw: &str) -> String {
+    profile_import::sanitize_profile_name(raw)
+}
+
+#[extendr]
+fn rust_a7p_carried_fields() -> Vec<String> {
+    profile_export::CARRIED_FIELDS
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
+// --- Moving target ---
+
+#[extendr]
+fn rust_lead_from_tof(speed_mps: f64, angle_deg: f64, tof_s: f64, range_m: f64) -> Robj {
+    let c = moving_target::lead_from_tof(speed_mps, angle_deg, tof_s, range_m);
+    list!(lead_m = c.lead_m, lead_mil = c.lead_mil, lead_moa = c.lead_moa).into()
+}
+
+#[extendr]
+fn rust_mover_ring(target_speed_mps: f64, time_s: f64, downrange_m: f64) -> Robj {
+    let (r_m, r_mil) = moving_target::mover_ring(target_speed_mps, time_s, downrange_m);
+    list!(radius_m = r_m, radius_mil = opt_f64_to_robj(r_mil)).into()
+}
+
+#[extendr]
+fn rust_calculate_lead(
+    inputs: Robj,
+    wind: Robj,
+    atmosphere: Robj,
+    speed_mps: f64,
+    angle_deg: f64,
+    range_m: f64,
+) -> Result<Robj> {
+    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let w = robj_to_wind_conditions(&wind)?;
+    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    let sol = moving_target::calculate_lead_with_station_presence(
+        inp, w, a, speed_mps, angle_deg, range_m, presence,
+    )
+    .map_err(|e| err_msg(e.to_string()))?;
+    Ok(list!(
+        time_of_flight_s = sol.time_of_flight_s,
+        lead_m = sol.lead_m,
+        lead_mil = sol.lead_mil,
+        lead_moa = sol.lead_moa,
+        corrected_range_m = sol.corrected_range_m,
+        iterations = sol.iterations as i32
+    )
+    .into())
+}
+
+// --- Recoil ---
+
+#[extendr]
+fn rust_free_recoil(
+    bullet_mass_kg: f64,
+    charge_mass_kg: f64,
+    muzzle_velocity_mps: f64,
+    firearm_mass_kg: f64,
+    firearm_type: Nullable<String>,
+    gas_velocity_factor: Nullable<f64>,
+    gas_velocity_fixed_mps: Nullable<f64>,
+) -> Result<Robj> {
+    let gas_model = if let Some(fixed) = opt_f64(gas_velocity_fixed_mps) {
+        GasVelocityModel::Fixed(fixed)
+    } else if let Some(factor) = opt_f64(gas_velocity_factor) {
+        GasVelocityModel::Factor(factor)
+    } else {
+        let ft = match opt_string(firearm_type)
+            .unwrap_or_else(|| "rifle".into())
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "rifle" => FirearmType::Rifle,
+            "pistol" | "handgun" => FirearmType::Pistol,
+            "shotgun" | "shotgun_average" => FirearmType::ShotgunAverage,
+            "shotgun_long" => FirearmType::ShotgunLong,
+            other => {
+                return Err(err_msg(format!(
+                    "Unknown firearm_type '{other}'. Valid: 'rifle', 'pistol', 'shotgun_average', 'shotgun_long'"
+                )))
+            }
+        };
+        GasVelocityModel::Saami(ft)
+    };
+    let gas_velocity_mps = gas_model.resolve_mps(muzzle_velocity_mps);
+    let res = recoil::free_recoil(FreeRecoilInputs {
+        bullet_mass_kg,
+        charge_mass_kg,
+        muzzle_velocity_mps,
+        firearm_mass_kg,
+        gas_velocity_mps,
+    })
+    .map_err(err_msg)?;
+    Ok(list!(
+        recoil_velocity_mps = res.recoil_velocity_mps,
+        recoil_energy_j = res.recoil_energy_j,
+        impulse_ns = res.impulse_ns,
+        gas_velocity_mps = gas_velocity_mps
+    )
+    .into())
+}
+
+// --- Power Factor ---
+
+#[extendr]
+fn rust_power_factor(weight_gr: Doubles, velocity_fps: Doubles, scored: bool) -> Result<Doubles> {
+    let n = weight_gr.len().max(velocity_fps.len());
+    if (weight_gr.len() != 1 && weight_gr.len() != n)
+        || (velocity_fps.len() != 1 && velocity_fps.len() != n)
+    {
+        return Err(err_msg(
+            "'weight_gr' and 'velocity_fps' must be length 1 or equal",
+        ));
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let w = weight_gr[i % weight_gr.len()];
+        let v = velocity_fps[i % velocity_fps.len()];
+        if w.is_na() || v.is_na() {
+            out.push(Rfloat::na());
+        } else if scored {
+            out.push(Rfloat::from(power_factor::scored_power_factor(
+                w.0,
+                v.0,
+            )));
+        } else {
+            out.push(Rfloat::from(power_factor::power_factor(
+                w.0,
+                v.0,
+            )));
+        }
+    }
+    Ok(Doubles::from_values(out))
+}
+
+#[extendr]
+fn rust_power_factor_evaluate(weight_gr: f64, velocity_fps: f64) -> Result<Robj> {
+    let evals = power_factor::evaluate_all(weight_gr, velocity_fps);
+    let n = evals.len();
+    make_data_frame(
+        vec![
+            ("organization", r!(evals.iter().map(|e| e.organization).collect::<Vec<_>>())),
+            ("class", r!(evals.iter().map(|e| e.class).collect::<Vec<_>>())),
+            ("min_pf", r!(evals.iter().map(|e| e.min_pf).collect::<Vec<_>>())),
+            ("pf_pass", r!(evals.iter().map(|e| e.pf_pass).collect::<Vec<_>>())),
+            ("min_velocity_fps", Doubles::from_values(evals.iter().map(|e| opt_f64_to_rfloat(e.min_velocity_fps))).into()),
+            ("max_velocity_fps", Doubles::from_values(evals.iter().map(|e| opt_f64_to_rfloat(e.max_velocity_fps))).into()),
+            ("velocity_pass", Logicals::from_values(evals.iter().map(|e| match e.velocity_pass {
+                Some(b) => Rbool::from(b),
+                None => Rbool::na(),
+            }).collect::<Vec<Rbool>>()).into()),
+            ("pass", r!(evals.iter().map(|e| e.pass).collect::<Vec<_>>())),
+        ],
+        n,
+    )
+}
+
+// --- Unified JSON Command Bridge ---
+
+#[extendr]
+fn rust_bridge_call_json(request_json: &str) -> String {
+    bridge::bridge_call(request_json)
+}
+
+#[extendr]
+fn rust_bridge_call(request: Robj) -> Result<Robj> {
+    let req_str = if request.is_string() && request.len() == 1 {
+        request.as_str().unwrap().to_string()
+    } else {
+        let v = robj_to_json(&request)?;
+        serde_json::to_string(&v).map_err(|e| err_msg(e.to_string()))?
+    };
+    let resp_str = bridge::bridge_call(&req_str);
+    let val: serde_json::Value =
+        serde_json::from_str(&resp_str).map_err(|e| err_msg(format!("Bridge JSON decode: {e}")))?;
+    json_to_robj(&val)
+}
+
+#[extendr]
+fn rust_engine_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+extendr_module! {
+    mod mod_profiles_utilities;
+    fn rust_profile_validate;
+    fn rust_profile_optic;
+    fn rust_import_a7p;
+    fn rust_export_a7p;
+    fn rust_sanitize_profile_name;
+    fn rust_a7p_carried_fields;
+    fn rust_lead_from_tof;
+    fn rust_mover_ring;
+    fn rust_calculate_lead;
+    fn rust_free_recoil;
+    fn rust_power_factor;
+    fn rust_power_factor_evaluate;
+    fn rust_bridge_call_json;
+    fn rust_bridge_call;
+    fn rust_engine_version;
+}

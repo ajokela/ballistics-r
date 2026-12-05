@@ -1,0 +1,29 @@
+[package]
+name = "ballistics"
+version = "0.51.0"
+edition = "2021"
+rust-version = "1.71"
+authors = ["Alex Jokela <email@tinycomputers.io>"]
+description = "Native R bindings to ballistics-engine via extendr"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+name = "ballistics"
+
+[[bin]]
+name = "document"
+path = "document.rs"
+
+[dependencies]
+ballistics-engine = { version = "0.51.0", default-features = false, features = ["bridge", "profile-import", "profile-export", "pdf"] }
+extendr-api = "0.9.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+nalgebra = "0.35"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -12,7 +12,28 @@ mkdir -p "${DIST_DIR}"
 
 # Ensure Apple clang (/usr/bin) precedes Homebrew/LLVM clang on PATH so -arch works with CRAN R.
 export PATH="/usr/bin:${PATH}"
-export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
+if [[ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]]; then
+  MACOSX_DEPLOYMENT_TARGET="$(Rscript -e '
+    out <- tryCatch(system2("otool", c("-l", file.path(R.home("lib"), "libR.dylib")), stdout = TRUE, stderr = FALSE), error = function(e) character())
+    val <- ""
+    idx <- grep("LC_BUILD_VERSION", out, fixed = TRUE)
+    if (length(idx) > 0L) {
+      blk <- out[seq(idx[1L], min(length(out), idx[1L] + 8L))]
+      m <- regmatches(blk, regexpr("minos[[:space:]]+[0-9]+[.][0-9]+", blk))
+      if (length(m) > 0L) val <- sub("^minos[[:space:]]+", "", m[1L])
+    }
+    if (!nzchar(val)) {
+      idx2 <- grep("LC_VERSION_MIN_MACOSX", out, fixed = TRUE)
+      if (length(idx2) > 0L) {
+        blk <- out[seq(idx2[1L], min(length(out), idx2[1L] + 6L))]
+        m <- regmatches(blk, regexpr("version[[:space:]]+[0-9]+[.][0-9]+", blk))
+        if (length(m) > 0L) val <- sub("^version[[:space:]]+", "", m[1L])
+      }
+    }
+    cat(if (nzchar(val)) val else if (getRversion() >= "4.6.0") "13.0" else "11.0")
+  ')"
+  export MACOSX_DEPLOYMENT_TARGET
+fi
 
 R_MINOR="$(Rscript -e 'cat(paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = "."))')"
 HOST_ARCH="$(uname -m)"

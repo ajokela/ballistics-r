@@ -38,8 +38,30 @@ cfg <- if (is_debug) "debug" else "release"
 }
 
 is_macos <- identical(Sys.info()[["sysname"]], "Darwin")
+.macos_target <- Sys.getenv("MACOSX_DEPLOYMENT_TARGET", unset = "")
+if (is_macos && !nzchar(.macos_target)) {
+  libr <- file.path(R.home("lib"), "libR.dylib")
+  out <- tryCatch(system2("otool", c("-l", libr), stdout = TRUE, stderr = FALSE), error = function(e) character())
+  idx <- grep("LC_BUILD_VERSION", out, fixed = TRUE)
+  if (length(idx) > 0L) {
+    block <- out[seq(idx[1L], min(length(out), idx[1L] + 8L))]
+    m <- regmatches(block, regexpr("minos[[:space:]]+[0-9]+[.][0-9]+", block))
+    if (length(m) > 0L) .macos_target <- sub("^minos[[:space:]]+", "", m[1L])
+  }
+  if (!nzchar(.macos_target)) {
+    idx2 <- grep("LC_VERSION_MIN_MACOSX", out, fixed = TRUE)
+    if (length(idx2) > 0L) {
+      block <- out[seq(idx2[1L], min(length(out), idx2[1L] + 6L))]
+      m <- regmatches(block, regexpr("version[[:space:]]+[0-9]+[.][0-9]+", block))
+      if (length(m) > 0L) .macos_target <- sub("^version[[:space:]]+", "", m[1L])
+    }
+  }
+  if (!nzchar(.macos_target)) {
+    .macos_target <- if (getRversion() >= "4.6.0") "13.0" else "11.0"
+  }
+}
 .macos_exports <- if (is_macos) {
-  "MACOSX_DEPLOYMENT_TARGET=\"${MACOSX_DEPLOYMENT_TARGET:-11.0}\" "
+  sprintf("MACOSX_DEPLOYMENT_TARGET=%s ", .macos_target)
 } else {
   ""
 }

@@ -25,7 +25,6 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       NOT_CRAN: true
-      MACOSX_DEPLOYMENT_TARGET: '11.0'
 
     steps:
       - uses: actions/checkout@v4

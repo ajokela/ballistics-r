@@ -35,7 +35,7 @@ if [[ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]]; then
   export MACOSX_DEPLOYMENT_TARGET
 fi
 
-R_MINOR="$(Rscript -e 'cat(paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = "."))')"
+R_MINOR="$(Rscript -e 'cat(paste(R.version$major, sub("[.].*$", "", R.version$minor), sep = "."))')"
 HOST_ARCH="$(uname -m)"
 case "${HOST_ARCH}" in
   arm64|aarch64) ARCH_LABEL="macos-arm64" ;;

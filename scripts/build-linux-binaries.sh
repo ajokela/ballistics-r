@@ -85,7 +85,7 @@ build_arch() {
         rustc --version >&2
         cargo --version >&2
 
-        R_MINOR="$(Rscript -e "cat(paste(R.version\$major, sub(\"\\\\..*$\", \"\", R.version\$minor), sep = \".\"))")"
+        R_MINOR="$(Rscript -e "cat(paste(R.version\$major, sub(\"[.].*$\", \"\", R.version\$minor), sep = \".\"))")"
         echo "Target R=${R_MINOR} (${R_VERSION}), Ubuntu 24.04, arch=$(uname -m)" >&2
 
         WORKDIR="$(mktemp -d)"

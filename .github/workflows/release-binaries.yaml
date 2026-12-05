@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           PKG_VER=$(Rscript -e 'cat(read.dcf("DESCRIPTION")[1, "Version"])')
-          R_MINOR=$(Rscript -e 'cat(paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = "."))')
+          R_MINOR=$(Rscript -e 'cat(paste(R.version$major, sub("[.].*$", "", R.version$minor), sep = "."))')
           echo "Building ballistics ${PKG_VER} for ${{ matrix.target.label }} on R ${R_MINOR}"
 
           # Match macOS deployment target to CRAN libR.dylib minos for maximum OS compatibility
@@ -126,31 +126,33 @@ jobs:
           R CMD INSTALL -l .build-lib --no-multiarch --build .
           rm -rf .build-lib
 
-          # Smoke-test the built binary in a clean temporary library (cross-platform paths handled inside R)
+          # Smoke-test the built binary in a clean temporary library (file-based script avoids Windows Rscript -e multiline issues)
           OUTFILE=$(ls -1 ballistics_${PKG_VER}*.${{ matrix.target.ext }} | head -n 1)
-          BALLISTICS_OUTFILE="${OUTFILE}" Rscript -e '
-            outfile <- Sys.getenv("BALLISTICS_OUTFILE")
-            tmplib <- tempfile("ballistics_verify_")
-            dir.create(tmplib, recursive = TRUE)
-            on.exit(unlink(tmplib, recursive = TRUE), add = TRUE)
-            pkg_type <- if (.Platform[["OS.type"]] == "windows") {
-              "win.binary"
-            } else if (identical(Sys.info()[["sysname"]], "Darwin")) {
-              "mac.binary"
-            } else {
-              "source"
-            }
-            install.packages(outfile, lib = tmplib, repos = NULL, type = pkg_type)
-            .libPaths(c(tmplib, .libPaths()))
-            library(ballistics, lib.loc = tmplib)
-            loaded_from <- normalizePath(path.package("ballistics"), winslash = "/")
-            expected_root <- normalizePath(tmplib, winslash = "/")
-            stopifnot(startsWith(loaded_from, expected_root))
-            stopifnot(identical(engine_version(), unname(read.dcf("DESCRIPTION")[1, "Version"])))
-            tr <- solve_trajectory(ballistic_inputs(bc_value = 0.243, bc_type = "G7"), max_range = 500, auto_zero = TRUE)
-            stopifnot(tr$max_range > 495)
-            testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
-          '
+          cat <<'RSCRIPT' > .verify_binary.R
+          outfile <- Sys.getenv("BALLISTICS_OUTFILE")
+          tmplib <- tempfile("ballistics_verify_")
+          dir.create(tmplib, recursive = TRUE)
+          on.exit(unlink(tmplib, recursive = TRUE), add = TRUE)
+          pkg_type <- if (.Platform[["OS.type"]] == "windows") {
+            "win.binary"
+          } else if (identical(Sys.info()[["sysname"]], "Darwin")) {
+            "mac.binary"
+          } else {
+            "source"
+          }
+          install.packages(outfile, lib = tmplib, repos = NULL, type = pkg_type)
+          .libPaths(c(tmplib, .libPaths()))
+          library(ballistics, lib.loc = tmplib)
+          loaded_from <- normalizePath(path.package("ballistics"), winslash = "/")
+          expected_root <- normalizePath(tmplib, winslash = "/")
+          stopifnot(startsWith(loaded_from, expected_root))
+          stopifnot(identical(engine_version(), unname(read.dcf("DESCRIPTION")[1, "Version"])))
+          tr <- solve_trajectory(ballistic_inputs(bc_value = 0.243, bc_type = "G7"), max_range = 500, auto_zero = TRUE)
+          stopifnot(tr$max_range > 495)
+          testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
+          RSCRIPT
+          BALLISTICS_OUTFILE="${OUTFILE}" Rscript .verify_binary.R
+          rm -f .verify_binary.R
 
           DEST="dist/ballistics_${PKG_VER}_${{ matrix.target.label }}_R${R_MINOR}.${{ matrix.target.ext }}"
           mv "${OUTFILE}" "${DEST}"

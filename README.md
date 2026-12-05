@@ -1,5 +1,6 @@
 # ballistics
 
+[![R-universe](https://ajokela.r-universe.dev/badges/ballistics)](https://ajokela.r-universe.dev/ballistics)
 [![R-CMD-check](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml)
 [![Release Binaries](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml)
 
@@ -22,7 +23,18 @@ Exposes the full `ballistics-engine` library across all domains:
 
 ## Installation
 
-### Option 1: Install a Precompiled Binary (No Rust or Compilers Needed)
+### Option 1: One-Line Install from R-universe (Recommended — No Rust or Compilers Needed)
+
+Installs precompiled binaries automatically in R and RStudio on **Windows (`x86_64`)**, **macOS (Apple Silicon & Intel)**, and **Linux (`x86_64` & `aarch64`)**:
+
+```r
+install.packages(
+  "ballistics",
+  repos = c("https://ajokela.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+### Option 2: Download a Precompiled Binary from GitHub Releases
 
 Download the package archive matching your **OS**, **CPU architecture**, and **R `major.minor` version** (e.g., `R4.6` or `R4.5`) from the [GitHub Releases page](https://github.com/ajokela/ballistics-r/releases), then install in R or RStudio:
 
@@ -31,12 +43,12 @@ Download the package archive matching your **OS**, **CPU architecture**, and **R
 | **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.51.0_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
 | **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.51.0_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
 | **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.51.0_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-x86_64_R4.6.tar.gz", repos = NULL, type = "source")` |
-| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-aarch64_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
 
 > **RStudio GUI:** You can also click **Tools → Install Packages… → Install from: Package Archive File (.zip; .tar.gz)** and browse to the downloaded file. (Note: on Linux, R's `type = "source"` invokes `R CMD INSTALL`, which automatically detects the precompiled binary tarball and unpacks it without compiling.)
 
-### Option 2: Install from Universal Source Package (Any OS / Architecture / R >= 4.2)
+### Option 3: Install from Source (Any OS / Architecture / R >= 4.2)
 
 Requires a C compiler (Xcode CLT on macOS, `build-essential` on Linux, Rtools on Windows) and Rust (`rustc >= 1.71` from [rustup.rs](https://rustup.rs); on Windows also run `rustup target add x86_64-pc-windows-gnu`):
 
@@ -51,13 +63,10 @@ install.packages("ballistics_0.51.0.tar.gz", repos = NULL, type = "source")
 install.packages(".", repos = NULL, type = "source")
 ```
 
-### Option 3: Automated Multi-Platform Releases & R-universe
+### Release & Local Build Scripts
 
 - **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.51.0 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
-- **R-universe (1-line RStudio install):** Once enabled on [R-universe](https://r-universe.dev/), end users can install precompiled binaries on Windows, macOS, and Linux with a single command:
-  ```r
-  install.packages("ballistics", repos = c("https://ajokela.r-universe.dev", "https://cloud.r-project.org"))
-  ```
+- **R-universe Registry:** Tracked via [`ajokela/ajokela.r-universe.dev`](https://github.com/ajokela/ajokela.r-universe.dev) and published at [https://ajokela.r-universe.dev](https://ajokela.r-universe.dev).
 - **Local package build scripts:**
   - `./scripts/build-macos-binary.sh` — builds and verifies the universal source tarball and host macOS `.tgz`.
   - `./scripts/build-linux-binaries.sh` — builds and verifies Linux `aarch64` and `x86_64` binary `.tar.gz` packages via Docker (`rocker/r-ver`).

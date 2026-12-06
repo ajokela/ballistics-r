@@ -8,7 +8,12 @@ Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballisti
 
 Runs natively in R and RStudio on **macOS (Apple Silicon & Intel)**, **Linux (`x86_64` & `aarch64`)**, and **Windows (`x86_64`, Rtools / UCRT)** with zero Python or CLI subprocess dependencies.
 
-> **If you installed 0.51.0, update to 0.51.0.1.** In 0.51.0, `solve_trajectory(auto_zero = TRUE)` and the zero solvers zeroed on the bore line instead of the line of sight, so auto-zeroed trajectories shot low by the sight height at the zero range and more with distance (with a 1.5 in sight height and a 100 yd zero: 1.5 in low at 100 yd, 15 in at 1000 yd). 0.51.0.1 fixes this and the other boundary bugs listed in [NEWS.md](NEWS.md); several of those fixes change results. To update, run the install line below again in a fresh R session (one that has not loaded `ballistics`).
+> **If you installed 0.51.0, update to 0.51.0.1.** In 0.51.0, `solve_trajectory(auto_zero = TRUE)` and the zero solvers zeroed on the bore line instead of the line of sight, so auto-zeroed trajectories shot low by the sight height at the zero range and more with distance (with a 1.5 in sight height and a 100 yd zero: 1.5 in low at 100 yd, 15 in at 1000 yd). 0.51.0.1 fixes that and dozens of other bugs, so expect more to change than the zero:
+>
+> - **Some results move even without `auto_zero`.** Several functions now default to the CLI's 2 in sight height instead of 1.5 in, and Monte Carlo now fires from 1.5 m above the ground.
+> - **Some scripts that ran on 0.51.0 now stop with an error,** for example wind segments with unitless keys such as `speed`, unknown bullet types, and percentiles given as 50 instead of 0.5.
+>
+> [NEWS.md](NEWS.md) marks every such change **changed**; read it before rerunning old scripts. To update, run the install line below again in a fresh R session (one that has not loaded `ballistics`).
 
 ## Features
 

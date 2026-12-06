@@ -5,6 +5,13 @@ line of sight, so every auto-zeroed trajectory shot low by the sight height at t
 and more with distance: with a 1.5 in sight height and a 100 yd zero, 1.5 in low at 100 yd,
 7.5 in at 500 yd and 15 in at 1000 yd.
 
+Updating changes more than the zero. Some results move even without `auto_zero`: several
+functions now default to the CLI's 2 in sight height instead of 1.5 in, and Monte Carlo fires
+from 1.5 m above the ground. Some calls that ran on 0.51.0 now stop with an error, for example
+wind segments with unitless keys such as `speed`, unknown bullet types, and percentiles given
+as 50 instead of 0.5. Every such change is marked **changed** below; check them before
+rerunning old scripts.
+
 A fix release of the R package on the same engine, `ballistics-engine` 0.51.0. Four audits
 of the R-to-Rust boundary, each checked against the 0.51.0 CLI, found the bugs below. Every
 one is fixed and has a regression test. Several fixes change results or names; those are

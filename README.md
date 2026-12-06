@@ -8,6 +8,8 @@ Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballisti
 
 Runs natively in R and RStudio on **macOS (Apple Silicon & Intel)**, **Linux (`x86_64` & `aarch64`)**, and **Windows (`x86_64`, Rtools / UCRT)** with zero Python or CLI subprocess dependencies.
 
+> **If you installed 0.51.0, update to 0.51.0.1.** In 0.51.0, `solve_trajectory(auto_zero = TRUE)` and the zero solvers zeroed on the bore line instead of the line of sight, so auto-zeroed trajectories shot low by the sight height at the zero range and more with distance (with a 1.5 in sight height and a 100 yd zero: 1.5 in low at 100 yd, 15 in at 1000 yd). 0.51.0.1 fixes this and the other boundary bugs listed in [NEWS.md](NEWS.md); several of those fixes change results. To update, run the install line below again in a fresh R session (one that has not loaded `ballistics`).
+
 ## Features
 
 Exposes the full `ballistics-engine` library across all domains:

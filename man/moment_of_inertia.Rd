@@ -13,7 +13,8 @@ moment_of_inertia(mass_kg, caliber_m, length_m, shape = "boat_tail")
 
 \item{length_m}{Length (m).}
 
-\item{shape}{Bullet shape string (e.g. \code{"boat_tail"}, \code{"spitzer"}).}
+\item{shape}{Shape for the moment of inertia: \code{"cylinder"}, \code{"ogive"} or \code{"boat_tail"}.
+Any other name is an error.}
 }
 \value{
 Axial moment of inertia (kg*m^2).

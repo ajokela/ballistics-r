@@ -43,15 +43,44 @@ render_terminal_chart <- function(series,
   rust_render_chart(series, width_cells, height_cells, style)
 }
 
+# A card request as the CLI's card commands fly it, filling in two places where the engine's
+# card service (0.51.0) differs from the CLI:
+# * an omitted `sight_height` is the CLI's 2 in / 50 mm (5 cm), in the request's
+#   `sight_height_unit` (inches for imperial, mm for metric), not the card service's older
+#   1.5 in;
+# * a click graduation goes with the clicks unit only: the card service quantizes any unit
+#   into clicks when one is present, printing click counts under a MIL or MOA label.
+.card_request <- function(request) {
+  if (!is.list(request)) return(request)
+  imperial <- !identical(tolower(request$units %||% "imperial"), "metric")
+  if (is.null(request$sight_height)) {
+    su <- tolower(request$sight_height_unit %||% if (imperial) "inches" else "mm")
+    request$sight_height <- switch(su,
+      inches = , `in` = , inch = 2,
+      cm = , centimeters = , centimetres = 5,
+      50
+    )
+  }
+  elev_unit <- tolower(request$adjustment_unit %||% "mil")
+  wind_unit <- tolower(request$windage_unit %||% elev_unit)
+  if (!identical(elev_unit, "clicks")) request$elevation_click_value <- NULL
+  if (!identical(wind_unit, "clicks")) request$windage_click_value <- NULL
+  if (!is.null(request$drag_model)) request$drag_model <- tolower(request$drag_model)
+  request
+}
+
 #' Generate a come-ups elevation adjustment card (`card_service::come_ups_v1`)
 #'
-#' @param request Named list matching `CardRequestV1` (`velocity`, `bc`,
-#'   `drag_model`, `mass`, `diameter`, `sight_height`, `zero_distance`,
-#'   `start`, `end`, `step`, `units`, `adjustment_unit`, atmosphere & wind fields).
+#' @param request Named list matching `CardRequestV1`: `muzzle_velocity`,
+#'   `ballistic_coefficient`, `drag_model` (`"g1"`, `"g7"`, ...), `mass`, `diameter`,
+#'   `sight_height`, `zero_distance`, `start`, `end`, `step`, `units` (`"imperial"` or
+#'   `"metric"`), `adjustment_unit`, and atmosphere and wind fields. An omitted
+#'   `sight_height` is the CLI's 2 in (50 mm in metric); `elevation_click_value` /
+#'   `windage_click_value` apply only to the `"clicks"` unit.
 #' @return An object of S3 class `"ballistics_card"` (`CardResponseV1`).
 #' @export
 come_ups <- function(request) {
-  res <- rust_come_ups_v1(request)
+  res <- rust_come_ups_v1(.card_request(request))
   class(res) <- c("ballistics_card", class(res))
   res
 }
@@ -62,7 +91,7 @@ come_ups <- function(request) {
 #' @return An object of S3 class `"ballistics_card"` (`CardResponseV1`).
 #' @export
 range_table <- function(request) {
-  res <- rust_range_table_v1(request)
+  res <- rust_range_table_v1(.card_request(request))
   class(res) <- c("ballistics_card", class(res))
   res
 }
@@ -73,7 +102,7 @@ range_table <- function(request) {
 #' @return An object of S3 class `"ballistics_card"` (`CardResponseV1`).
 #' @export
 wind_card <- function(request) {
-  res <- rust_wind_card_v1(request)
+  res <- rust_wind_card_v1(.card_request(request))
   class(res) <- c("ballistics_card", class(res))
   res
 }
@@ -87,7 +116,7 @@ wind_card <- function(request) {
 #'   `source`, `unprintable_title_chars`, `truncation`.
 #' @export
 pdf_card <- function(request, stored_card = NULL, file = NULL) {
-  res <- rust_pdf_card_v1(request, stored_card)
+  res <- rust_pdf_card_v1(.card_request(request), stored_card)
   if (!is.null(file)) {
     writeBin(res$pdf_bytes, file)
   }
@@ -178,7 +207,7 @@ compare_loads <- function(loads,
                           windage_click = NULL,
                           elevation_cf = 1.0,
                           windage_cf = 1.0,
-                          sight_height = if (match.arg(units) == "imperial") 1.5 else 38.1,
+                          sight_height = if (match.arg(units) == "imperial") 2 else 50,
                           temperature = NULL,
                           pressure = NULL,
                           pressure_type = NULL,

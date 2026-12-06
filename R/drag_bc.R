@@ -39,7 +39,9 @@ drag_coefficient <- function(mach, drag_model = "G7") {
 #'
 #' @param mach Numeric vector of Mach numbers.
 #' @param drag_model Drag model string.
-#' @param apply_transonic_correction Logical; include transonic wave-drag correction.
+#' @param apply_transonic_correction Logical; kept for compatibility. It has no effect on the
+#'   reference G tables, which already include transonic drag (the engine does not add it a
+#'   second time, MBA-1155).
 #' @param apply_reynolds_correction Logical; include low-Reynolds correction.
 #' @param projectile_shape Optional shape (`"spitzer"`, `"round_nose"`, `"flat_base"`, `"boat_tail"`).
 #' @param caliber_in Optional bullet diameter in inches.
@@ -124,7 +126,9 @@ transonic_drag_rise <- function(mach, shape = "boat_tail") {
 #' @param mach Numeric vector of Mach numbers.
 #' @param base_cd Numeric vector of base drag coefficients.
 #' @param shape Projectile shape string.
-#' @param include_wave_drag Logical.
+#' @param include_wave_drag Logical; add the wave-drag rise. A raw primitive: a `base_cd` read
+#'   from a reference G table (e.g. [drag_coefficient()]) already includes transonic drag, so
+#'   adding wave drag to it counts it twice.
 #' @return Numeric vector of corrected drag coefficients.
 #' @export
 transonic_correction <- function(mach, base_cd, shape = "boat_tail", include_wave_drag = TRUE) {
@@ -207,14 +211,15 @@ convert_bc_at_mach <- function(source_bc, source_model = "G1", target_model = "G
 #' @param source_model Source drag model.
 #' @param target_model Target drag model.
 #' @param velocity_fps Velocity in feet per second.
-#' @param speed_of_sound_fps Speed of sound in feet per second (default `1116.45`).
+#' @param speed_of_sound_fps Speed of sound in feet per second (default ICAO standard,
+#'   `340.29 / 0.3048`, about 1116.437 fps, as the CLI's `bc-convert`).
 #' @return Named list (`ScalarBcConversionV1`).
 #' @export
 convert_bc_at_velocity <- function(source_bc,
                                    source_model = "G1",
                                    target_model = "G7",
                                    velocity_fps = 2650,
-                                   speed_of_sound_fps = 1116.45) {
+                                   speed_of_sound_fps = 340.29 / 0.3048) {
   rust_convert_bc_at_velocity(source_bc, source_model, target_model, velocity_fps, speed_of_sound_fps)
 }
 
@@ -229,7 +234,7 @@ convert_bc_at_velocity <- function(source_bc,
 convert_bc_segments <- function(segments,
                                 source_model = "G1",
                                 target_model = "G7",
-                                speed_of_sound_fps = 1116.45) {
+                                speed_of_sound_fps = 340.29 / 0.3048) {
   rust_convert_bc_segments(segments, source_model, target_model, speed_of_sound_fps)
 }
 
@@ -244,7 +249,7 @@ convert_bc_segments <- function(segments,
 recommend_bc_family <- function(segments,
                                 source_model = "G1",
                                 candidates = c("G1", "G7", "G8"),
-                                speed_of_sound_fps = 1116.45) {
+                                speed_of_sound_fps = 340.29 / 0.3048) {
   rust_recommend_bc_family(segments, source_model, as.character(candidates), speed_of_sound_fps)
 }
 
@@ -262,7 +267,7 @@ analyze_bc_segments <- function(segments,
                                 source_model = "G1",
                                 target_model = "G7",
                                 candidates = c("G1", "G7", "G8"),
-                                speed_of_sound_fps = 1116.45,
+                                speed_of_sound_fps = 340.29 / 0.3048,
                                 format = NULL) {
   rust_analyze_bc_segments(
     segments, source_model, target_model, as.character(candidates), speed_of_sound_fps, format
@@ -308,9 +313,11 @@ identify_bullet_type <- function(model = "Match",
 #' @param caliber_in Bullet diameter (inches).
 #' @param weight_grains Bullet mass (grains).
 #' @param bc Nominal ballistic coefficient.
-#' @param drag_model Drag model string.
+#' @param drag_model Drag model string (any case).
 #' @param velocity_fps Optional velocity (fps) to compute multiplier & corrected BC.
-#' @return Named list with `cluster_id`, `cluster_name`, `multiplier`, `corrected_bc`.
+#' @return Named list with `cluster_id`, `cluster_name`, `multiplier`, `corrected_bc`. The
+#'   correction is G7-only (its velocity ladders are G7-derived): for any other drag model the
+#'   BC comes back unchanged and `multiplier` is 1.
 #' @export
 cluster_bc_predict <- function(caliber_in,
                                weight_grains,

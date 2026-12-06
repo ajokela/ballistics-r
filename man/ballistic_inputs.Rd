@@ -65,7 +65,11 @@ ballistic_inputs(
 \code{enable_aerodynamic_jump}, \code{bc_reference_standard}, \code{drops_reference},
 \code{powder_temp_curve}, \code{bc_segments}, \code{bc_segments_data}, \code{custom_drag_table},
 \code{cd_scale}, \code{custom_drag_reference}, \code{sight_offset_lateral_m},
-\code{zero_poi_vertical_m}, \code{zero_poi_horizontal_m}, etc.).}
+\code{zero_poi_vertical_m}, \code{zero_poi_horizontal_m}, \code{powder_temp},
+\code{powder_temp_sensitivity}, \code{powder_temp_curve}, etc.). A field whose name states a unit
+(\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit systems. In imperial,
+\code{powder_temp} is in °F, \code{powder_temp_sensitivity} in fps per °F and \code{powder_temp_curve}
+is (°F, fps) pairs; in metric, °C, m/s per °C and (°C, m/s).}
 }
 \value{
 A named list suitable for \code{\link[=solve_trajectory]{solve_trajectory()}},

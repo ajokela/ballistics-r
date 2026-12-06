@@ -65,16 +65,19 @@ validate_wind_segments <- function(segments) {
 
 #' Parse a CLI-style wind segment specification string
 #'
-#' @param spec Wind segment string (e.g. `"10:90:500"` or `"10@3oclock:500"`).
+#' @param spec Wind segment string, `SPEED:ANGLE:UNTIL[:VERTICAL]`, as the CLI's `--wind-segment`
+#'   (e.g. `"10:90:500"`, `"10:3oc:500"`, `"10:10h30:500:1"`). The angle is degrees or a clock
+#'   position (`3oc`, `10h30`).
 #' @param imperial Logical; interpret speed/distance in imperial units (mph/yd).
 #' @return Named list with `speed_kmh`, `angle_deg`, `until_m`, `vertical_mps`,
-#'   and `has_explicit_vertical`.
+#'   `has_explicit_vertical` (a 4th, vertical field was given) and `angle_was_clock` (the
+#'   angle was written as a clock position).
 #' @export
 parse_wind_segment <- function(spec, imperial = FALSE) {
   rust_parse_wind_segment(spec, isTRUE(imperial))
 }
 
-#' Parse a wind direction token (degrees or clock position like `"3oclock"`)
+#' Parse a wind direction token (degrees, or a clock position like `"3oc"` or `"10h30"`)
 #'
 #' @param token Direction string.
 #' @param standalone Logical; use standalone parser rules.
@@ -125,7 +128,9 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 #' @param position Length-3 numeric vector `c(x, y, z)` (m).
 #' @param wind_segments Wind segments `data.frame`/list.
 #' @param enable_wind_shear Logical; apply boundary-layer wind shear.
-#' @param wind_shear_model Model name (`"logarithmic"`, `"power_law"`, `"ekman_spiral"`, `"none"`).
+#' @param wind_shear_model Model name: `"logarithmic"` (or `"log"`), `"power_law"` (or
+#'   `"power"`), `"ekman_spiral"`, `"custom_layers"` or `"none"`, any case. Any other name is
+#'   an error (the engine itself would fly it as no shear).
 #' @param shooter_altitude_m Site altitude (m).
 #' @return Length-3 numeric wind vector (m/s).
 #' @export
@@ -166,9 +171,10 @@ parse_wind_scenario_set <- function(text, units = c("metric", "imperial")) {
   rust_parse_wind_scenario_set(text, units)
 }
 
-#' Parse a target specification string (e.g. `"18x30in"`, `"10in"`, `"30cm"`)
+#' Parse a target specification string (e.g. `"rect:18x30"`, `"circle:10"`)
 #'
-#' @param spec Target specification string.
+#' @param spec Target specification string, as the CLI's `hold-corridor --target`:
+#'   `rect:WIDTHxHEIGHT` or `circle:DIAMETER`, in inches for imperial and cm for metric.
 #' @param units Unit system (`"metric"` or `"imperial"`).
 #' @return Parsed `TargetSpec` list.
 #' @export
@@ -181,10 +187,14 @@ parse_target_spec <- function(spec, units = c("metric", "imperial")) {
 #'
 #' @param scenarios A parsed `WindScenarioSetV1` list or raw scenario JSON text.
 #' @param ranges_m Numeric vector of target ranges in meters.
-#' @param target Optional `TargetSpec` list or spec string (e.g. `"18x30in"`).
+#' @param target Optional `TargetSpec` list or spec string (e.g. `"rect:18x30"`, inches in
+#'   imperial, cm in metric).
 #' @param load Named list describing `CorridorLoad` (`muzzle_velocity_mps`, `bc`,
 #'   `drag_model`, `mass_kg`, `diameter_m`, `zero_distance_m`, `sight_height_m`,
-#'   atmosphere fields).
+#'   atmosphere fields `temperature_c`, `pressure_hpa`, `humidity_pct`, `altitude_m`), in SI.
+#'   Omitted fields take `hold-corridor`'s defaults: drag model G1 and a sight height of
+#'   2 in (imperial) or 50 mm (metric). A typed temperature or pressure flies as typed at
+#'   altitude; an omitted one is the standard atmosphere at `altitude_m`.
 #' @param format Optional output format (`NULL` for structured R list, or
 #'   `"table"` / `"json"` for formatted text).
 #' @param units Unit system (`"metric"` or `"imperial"`).

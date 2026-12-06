@@ -24,7 +24,8 @@ enhanced_spin_drift_simple(
 
 \item{is_twist_right}{Logical.}
 
-\item{caliber}{Caliber (m).}
+\item{caliber}{Ignored: the engine's simple model does not use the caliber. Kept for
+compatibility.}
 }
 \value{
 Spin drift in meters.

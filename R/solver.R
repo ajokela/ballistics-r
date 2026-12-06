@@ -27,7 +27,11 @@
 #'   `enable_aerodynamic_jump`, `bc_reference_standard`, `drops_reference`,
 #'   `powder_temp_curve`, `bc_segments`, `bc_segments_data`, `custom_drag_table`,
 #'   `cd_scale`, `custom_drag_reference`, `sight_offset_lateral_m`,
-#'   `zero_poi_vertical_m`, `zero_poi_horizontal_m`, etc.).
+#'   `zero_poi_vertical_m`, `zero_poi_horizontal_m`, `powder_temp`,
+#'   `powder_temp_sensitivity`, `powder_temp_curve`, etc.). A field whose name states a unit
+#'   (`*_m`, `*_c`, `*_mps`) is in that unit in both unit systems. In imperial,
+#'   `powder_temp` is in °F, `powder_temp_sensitivity` in fps per °F and `powder_temp_curve`
+#'   is (°F, fps) pairs; in metric, °C, m/s per °C and (°C, m/s).
 #' @return A named list suitable for [solve_trajectory()],
 #'   [calculate_zero_angle()], [run_monte_carlo()], and [ballistics_solver()].
 #' @export
@@ -135,13 +139,25 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #' @param atmosphere Optional list of atmospheric conditions (see [atmospheric_conditions()]).
 #' @param max_range Optional maximum integration range (m in metric, yd in imperial).
 #' @param time_step Optional integration time step in seconds.
-#' @param wind_segments Optional `data.frame` or list of downrange wind segments.
-#' @param atmo_segments Optional `data.frame` or list of downrange atmosphere segments.
 #' @param units Unit system: `"metric"` (SI, default) or `"imperial"`.
 #' @param auto_zero Logical; if `TRUE` and `inputs$muzzle_angle` is not set,
 #'   automatically solves the zero launch angle at `inputs$target_distance`
-#'   before integrating.
-#' @return An object of S3 class `"ballistics_trajectory"`.
+#'   before integrating. The rifle is zeroed on its line of sight
+#'   (`muzzle_height + sight_height`), as the CLI zeroes, unless
+#'   `inputs$target_height` gives another zero height in the same frame.
+#' @return An object of S3 class `"ballistics_trajectory"`. Its `points` data frame has
+#'   `x` (downrange), `y` (height in the solver's frame: the muzzle starts at
+#'   `muzzle_height`, 0 by default), `z` (lateral, positive right), and `drop`, the drop
+#'   below the line of sight (`line_of_sight_height_m - y`, positive below), the same
+#'   quantity as `solve_v1()`'s `drop_m` and the CLI's Drop column. In imperial, `x` is in
+#'   yards, `y`, `z`, `drop` and `max_height` are in inches, and every converted field is
+#'   named for its unit: `line_of_sight_height_in`, `station_speed_of_sound_fps` and
+#'   `mach_1_2_distance_yd` / `mach_1_0_distance_yd` / `mach_0_9_distance_yd`.
+#' @param wind_segments Optional downrange wind segments: a `data.frame` or list with
+#'   `speed_kmh`, `angle_deg` (wind-FROM, degrees), `until_m` and optional `vertical_mps`.
+#'   These keys state their units and are read in them whatever `units` is.
+#' @param atmo_segments Optional downrange atmosphere segments with `temperature_c`,
+#'   `pressure_hpa`, `humidity_percent` and `until_m`, read in those units whatever `units` is.
 #' @export
 solve_trajectory <- function(inputs = ballistic_inputs(),
                              wind = NULL,
@@ -165,8 +181,15 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
   }
   if (isTRUE(auto_zero) && is.null(inp_si$muzzle_angle)) {
     zd <- if (!is.null(inp_si$target_distance)) inp_si$target_distance else 100.0
-    th <- if (!is.null(inp_si$target_height)) inp_si$target_height else 0.0
-    inp_si$muzzle_angle <- rust_calculate_zero_angle(inp_si, zd, th, w_si, a_si, FALSE)
+    # NULL target height = the line of sight (muzzle height + sight height), as the CLI zeroes.
+    inp_si$muzzle_angle <- rust_calculate_zero_angle(inp_si, zd, inp_si$target_height, w_si, a_si, FALSE)
+    # The engine's `windage_zero_bias_rad`: a zero copied onto separate flight inputs must
+    # also steer the launch by the horizontal POI offset and the lateral sight offset, as the
+    # CLI and WASM auto-zero do; the elevation angle cannot carry it.
+    bias_m <- (inp_si$zero_poi_horizontal_m %||% 0) + (inp_si$sight_offset_lateral_m %||% 0)
+    if (bias_m != 0 && zd > 0) {
+      inp_si$azimuth_angle <- (inp_si$azimuth_angle %||% 0) + bias_m / zd
+    }
   }
   res <- rust_solve_trajectory(inp_si, w_si, a_si, mr_m, time_step, wind_segments, atmo_segments)
   res <- .convert_trajectory_result_units(res, units)
@@ -208,7 +231,7 @@ solve_request_v1 <- function(mass_kg = 0.010886,
                              muzzle_velocity_mps = 807.72,
                              max_range_m = 1000.0,
                              zero_distance_m = 100.0,
-                             sight_height_m = 0.0381,
+                             sight_height_m = 0.05,
                              twist_rate_m_per_turn = 0.254,
                              twist_direction = "right",
                              length_m = NULL,
@@ -269,18 +292,30 @@ decode_solve_request_v1 <- function(request) {
 #' @param request Named R list or JSON string conforming to `SolveRequestV1`.
 #' @param return_envelope Logical; if `TRUE`, returns the `SolveErrorEnvelopeV1`
 #'   list on failure instead of raising an R error.
-#' @return Named list representing `SolveSuccessV1` (with `samples` converted to
-#'   a `data.frame` when non-empty).
+#' @return Named list representing `SolveSuccessV1`: `samples` is a `data.frame` (one row
+#'   per sample; `flags` is a list column) and `resolved_request` is tagged as resolved (see
+#'   [as_resolved_request()]).
 #' @export
 solve_v1 <- function(request, return_envelope = FALSE) {
-  rust_solve_v1(request, isTRUE(return_envelope))
+  res <- rust_solve_v1(request, isTRUE(return_envelope))
+  if (identical(res$status, "ok") && is.list(res$samples) && length(res$samples) > 0L &&
+      !is.data.frame(res$samples)) {
+    res$samples <- .v1_samples_df(res$samples)
+  }
+  if (is.list(res$resolved_request)) {
+    res$resolved_request <- as_resolved_request(res$resolved_request)
+  }
+  res
 }
 
 #' Calculate the zero launch angle (radians)
 #'
 #' @param inputs Ballistic inputs list.
 #' @param target_distance Target distance (m in metric, yd in imperial).
-#' @param target_height Target height relative to bore/ground (m in metric, in in imperial).
+#' @param target_height Zero target height in the engine's sight-line frame (m in metric,
+#'   in in imperial), measured from the same datum as `inputs$muzzle_height`. `NULL` (the
+#'   default) zeroes on the line of sight, `muzzle_height + sight_height`, as the CLI does;
+#'   `0` would be the bore line, one sight height low.
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; if `TRUE`, treats `atmosphere` as already resolved.
@@ -289,7 +324,7 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #' @export
 calculate_zero_angle <- function(inputs = ballistic_inputs(),
                                  target_distance = 100,
-                                 target_height = 0,
+                                 target_height = NULL,
                                  wind = NULL,
                                  atmosphere = NULL,
                                  resolved = FALSE,
@@ -299,7 +334,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   td_m <- if (identical(units, "imperial")) target_distance * 0.9144 else target_distance
-  th_m <- if (identical(units, "imperial")) target_height * 0.0254 else target_height
+  th_m <- .to_si_height(target_height, units)
   rust_calculate_zero_angle(inp_si, td_m, th_m, w_si, a_si, isTRUE(resolved))
 }
 
@@ -307,16 +342,20 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #'
 #' @param inputs Ballistic inputs list.
 #' @param zero_angle_rad Launch angle in radians.
-#' @param target_height Target height (m in metric, in in imperial).
+#' @param target_height Zero target height in the engine's sight-line frame (m in metric,
+#'   in in imperial), measured from the same datum as `inputs$muzzle_height`. `NULL` (the
+#'   default) finds the line-of-sight crossings, `muzzle_height + sight_height`, as the CLI does;
+#'   `0` would find the bore-line crossings.
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; treat atmosphere as already resolved.
 #' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Named list with `near` and `far` zero crossing distances (m or yd).
+#' @return Named list with the near and far zero crossings: `near_m` and `far_m` in metric,
+#'   `near_yd` and `far_yd` in imperial (`NULL` when there is no such crossing).
 #' @export
 calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  zero_angle_rad,
-                                 target_height = 0,
+                                 target_height = NULL,
                                  wind = NULL,
                                  atmosphere = NULL,
                                  resolved = FALSE,
@@ -325,7 +364,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
   inp_si <- .to_si_inputs(inputs, units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
-  th_m <- if (identical(units, "imperial")) target_height * 0.0254 else target_height
+  th_m <- .to_si_height(target_height, units)
   res <- rust_calculate_zero_range_from_angle(
     inp_si, zero_angle_rad, th_m, w_si, a_si, isTRUE(resolved)
   )
@@ -362,7 +401,7 @@ estimate_bc <- function(velocity,
                         mode = c("drop", "velocity"),
                         atmosphere = NULL,
                         zero_range = NULL,
-                        sight_height = if (match.arg(units) == "imperial") 1.5 else 0.0381,
+                        sight_height = if (match.arg(units) == "imperial") 2 else 0.05,
                         units = c("metric", "imperial")) {
   units <- match.arg(units)
   mode <- match.arg(mode)
@@ -373,7 +412,8 @@ estimate_bc <- function(velocity,
     diameter <- diameter * 0.0254
     sight_height <- sight_height * 0.0254
     if (!is.null(zero_range)) zero_range <- zero_range * 0.9144
-    pts_df <- as.data.frame(points)
+    # A list of (range, value) pairs is rows, not columns.
+    pts_df <- as.data.frame(do.call(rbind, .as_pairs(points)))
     pts_df[[1]] <- as.double(pts_df[[1]]) * 0.9144
     pts_df[[2]] <- if (mode == "drop") {
       as.double(pts_df[[2]]) * 0.0254
@@ -399,7 +439,8 @@ interpolate_powder_curve <- function(curve, temps_c) {
 
 #' Parse a powder temperature sweep specification
 #'
-#' @param spec Sweep string (e.g. `"0:100:10"` or `"20,50,80"`).
+#' @param spec Sweep string `"START:END:STEP"` (e.g. `"0:100:10"`), as the CLI's
+#'   `--powder-sweep`.
 #' @return Numeric vector of temperatures.
 #' @export
 parse_powder_sweep <- function(spec) {
@@ -444,7 +485,8 @@ resolve_powder_velocity <- function(base_velocity_mps,
 #' @param initial_state Length-6 numeric vector `c(x, y, z, vx, vy, vz)` (m, m/s).
 #' @param t_span Length-2 numeric vector `c(t_start, t_end)` (s).
 #' @param horiz_m Target horizontal range (m).
-#' @param vert_m Target vertical height (m).
+#' @param vert_m Target vertical height (m). Not read by the engine's fast integrator (only the
+#'   horizontal target range ends the flight); kept for compatibility.
 #' @param atmosphere Optional atmosphere list (station or uniform).
 #' @param wind_segments Optional wind segments `data.frame`/list.
 #' @param atmo_segments Optional downrange atmosphere segments `data.frame`/list.

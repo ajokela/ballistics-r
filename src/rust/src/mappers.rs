@@ -35,6 +35,26 @@ pub fn parse_drag_model(s: &str) -> Result<DragModel> {
     }
 }
 
+/// A wind-shear model name as the engine spells it. The engine maps names by exact match and
+/// flies any other spelling (`"log"`, `"Logarithmic"`, a typo) as NO shear, silently; the R
+/// surfaces accept the same aliases as `wind_shear_profile()` and refuse anything else.
+pub fn canonical_wind_shear_model(s: &str) -> Result<String> {
+    let name = match s.trim().to_ascii_lowercase().as_str() {
+        "none" => "none",
+        "logarithmic" | "log" => "logarithmic",
+        "power" | "power_law" | "powerlaw" => "power_law",
+        "ekman" | "ekman_spiral" | "ekmanspiral" => "ekman_spiral",
+        "custom" | "custom_layers" | "customlayers" => "custom_layers",
+        other => {
+            return Err(err_msg(format!(
+                "Unknown wind shear model '{other}'. Valid values: 'none', 'logarithmic', \
+                 'power_law', 'ekman_spiral', 'custom_layers'"
+            )))
+        }
+    };
+    Ok(name.to_owned())
+}
+
 pub fn drag_model_to_str(dm: DragModel) -> &'static str {
     match dm {
         DragModel::G1 => "G1",
@@ -316,7 +336,9 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_bool(&map, "use_enhanced_spin_drift")? { inp.use_enhanced_spin_drift = v; }
     if let Some(v) = get_bool(&map, "use_form_factor")? { inp.use_form_factor = v; }
     if let Some(v) = get_bool(&map, "enable_wind_shear")? { inp.enable_wind_shear = v; }
-    if let Some(v) = get_string(&map, "wind_shear_model")? { inp.wind_shear_model = v; }
+    if let Some(v) = get_string(&map, "wind_shear_model")? {
+        inp.wind_shear_model = canonical_wind_shear_model(&v)?;
+    }
     if let Some(v) = get_bool(&map, "enable_trajectory_sampling")? {
         inp.enable_trajectory_sampling = v;
     }
@@ -337,6 +359,12 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_bool(&map, "custom_drag_reference")? { inp.custom_drag_reference = v; }
     if let Some(v) = get_string(&map, "bc_type_str")? { inp.bc_type_str = Some(v); }
 
+    // The derived imperial mirror fields, from the SI values, exactly as
+    // `normalize_for_solve` derives them. Entry points that skip that step (the derivative,
+    // jump and fast-integration kernels) otherwise read the DEFAULT bullet's .30 cal / 154 gr.
+    inp.caliber_inches = inp.bullet_diameter / 0.0254;
+    inp.weight_grains = inp.bullet_mass / ballistics_engine::constants::GRAINS_TO_KG;
+
     Ok(inp)
 }
 
@@ -350,6 +378,23 @@ pub fn robj_to_wind_conditions(robj: &Robj) -> Result<WindConditions> {
     if let Some(v) = get_f64(&map, "direction")? { w.direction = v; }
     if let Some(v) = get_f64(&map, "vertical_speed")? { w.vertical_speed = v; }
     Ok(w)
+}
+
+/// The powder model reads the AIR temperature from the inputs (`normalize_for_solve`), but
+/// here the atmosphere is a separate argument. Copy the temperature the solve flies (the
+/// presence rule applied: a typed reading as typed, an omitted one the ICAO value at the
+/// altitude) onto the inputs, as the CLI, the FFI and WASM do; otherwise the powder
+/// sensitivity and curve always evaluate at the inputs' default 15 °C. With no atmosphere the
+/// inputs' own temperature stands.
+pub fn sync_powder_air_temperature(
+    inp: &mut BallisticInputs,
+    atmosphere: &Robj,
+    a: &AtmosphericConditions,
+    presence: StationAtmospherePresence,
+) {
+    if !atmosphere.is_null() {
+        inp.temperature = a.resolved_station(presence).0;
+    }
 }
 
 /// Convert an R named list into `(AtmosphericConditions, StationAtmospherePresence)` so
@@ -392,27 +437,44 @@ pub fn robj_to_atmosphere_with_presence(
     ))
 }
 
+/// Segment keys that state no unit. `speed`, `angle`, `temperature` and the rest used to be
+/// read as km/h, degrees, °C, hPa and percent, while the same names mean m/s (or mph), radians,
+/// °C (or °F) and a fraction elsewhere in the same call, so `angle = pi / 2` flew as 1.6
+/// degrees. Refuse them, naming the key to use.
+fn refuse_unitless_segment_keys(
+    map: &std::collections::HashMap<String, Robj>,
+    what: &str,
+    keys: &[(&str, &str)],
+) -> Result<()> {
+    for (bare, explicit) in keys {
+        if map.contains_key(*bare) {
+            return Err(err_msg(format!(
+                "{what}: the key `{bare}` states no unit; use `{explicit}`"
+            )));
+        }
+    }
+    Ok(())
+}
+
 pub fn parse_wind_segments(robj: &Robj) -> Result<Vec<WindSegment>> {
     if robj.is_null() {
         return Ok(Vec::new());
     }
     if robj.inherits("data.frame") && robj.is_list() {
         let map = robj_to_named_map(robj)?;
+        refuse_unitless_segment_keys(&map, "wind_segments", &[("speed", "speed_kmh"), ("angle", "angle_deg"), ("until", "until_m"), ("vertical", "vertical_mps")])?;
         let speed = get_vec_f64(
             map.get("speed_kmh")
-                .or_else(|| map.get("speed"))
                 .ok_or_else(|| err_msg("wind_segments requires 'speed_kmh'"))?,
             "speed_kmh",
         )?;
         let angle = get_vec_f64(
             map.get("angle_deg")
-                .or_else(|| map.get("angle"))
                 .ok_or_else(|| err_msg("wind_segments requires 'angle_deg'"))?,
             "angle_deg",
         )?;
         let until = get_vec_f64(
             map.get("until_m")
-                .or_else(|| map.get("until"))
                 .ok_or_else(|| err_msg("wind_segments requires 'until_m'"))?,
             "until_m",
         )?;
@@ -438,14 +500,12 @@ pub fn parse_wind_segments(robj: &Robj) -> Result<Vec<WindSegment>> {
         let mut out = Vec::with_capacity(list.len());
         for item in list.values() {
             let m = robj_to_named_map(&item)?;
+            refuse_unitless_segment_keys(&m, "wind segment", &[("speed", "speed_kmh"), ("angle", "angle_deg"), ("until", "until_m"), ("vertical", "vertical_mps")])?;
             let speed_kmh = get_f64(&m, "speed_kmh")?
-                .or(get_f64(&m, "speed")?)
                 .ok_or_else(|| err_msg("wind segment requires 'speed_kmh'"))?;
             let angle_deg = get_f64(&m, "angle_deg")?
-                .or(get_f64(&m, "angle")?)
                 .ok_or_else(|| err_msg("wind segment requires 'angle_deg'"))?;
             let until_m = get_f64(&m, "until_m")?
-                .or(get_f64(&m, "until")?)
                 .ok_or_else(|| err_msg("wind segment requires 'until_m'"))?;
             let vertical_mps = get_f64(&m, "vertical_mps")?.unwrap_or(0.0);
             out.push(WindSegment {
@@ -468,27 +528,24 @@ pub fn parse_atmo_segments(robj: &Robj) -> Result<Vec<AtmoSegment>> {
     }
     if robj.inherits("data.frame") && robj.is_list() {
         let map = robj_to_named_map(robj)?;
+        refuse_unitless_segment_keys(&map, "atmo_segments", &[("temperature", "temperature_c"), ("pressure", "pressure_hpa"), ("humidity", "humidity_percent"), ("until", "until_m")])?;
         let temp = get_vec_f64(
             map.get("temperature_c")
-                .or_else(|| map.get("temperature"))
                 .ok_or_else(|| err_msg("atmo_segments requires 'temperature_c'"))?,
             "temperature_c",
         )?;
         let press = get_vec_f64(
             map.get("pressure_hpa")
-                .or_else(|| map.get("pressure"))
                 .ok_or_else(|| err_msg("atmo_segments requires 'pressure_hpa'"))?,
             "pressure_hpa",
         )?;
         let hum = get_vec_f64(
             map.get("humidity_percent")
-                .or_else(|| map.get("humidity"))
                 .ok_or_else(|| err_msg("atmo_segments requires 'humidity_percent'"))?,
             "humidity_percent",
         )?;
         let until = get_vec_f64(
             map.get("until_m")
-                .or_else(|| map.get("until"))
                 .ok_or_else(|| err_msg("atmo_segments requires 'until_m'"))?,
             "until_m",
         )?;
@@ -503,17 +560,14 @@ pub fn parse_atmo_segments(robj: &Robj) -> Result<Vec<AtmoSegment>> {
         let mut out = Vec::with_capacity(list.len());
         for item in list.values() {
             let m = robj_to_named_map(&item)?;
+            refuse_unitless_segment_keys(&m, "atmo segment", &[("temperature", "temperature_c"), ("pressure", "pressure_hpa"), ("humidity", "humidity_percent"), ("until", "until_m")])?;
             let t = get_f64(&m, "temperature_c")?
-                .or(get_f64(&m, "temperature")?)
                 .ok_or_else(|| err_msg("atmo segment requires 'temperature_c'"))?;
             let p = get_f64(&m, "pressure_hpa")?
-                .or(get_f64(&m, "pressure")?)
                 .ok_or_else(|| err_msg("atmo segment requires 'pressure_hpa'"))?;
             let h = get_f64(&m, "humidity_percent")?
-                .or(get_f64(&m, "humidity")?)
                 .unwrap_or(50.0);
             let u = get_f64(&m, "until_m")?
-                .or(get_f64(&m, "until")?)
                 .ok_or_else(|| err_msg("atmo segment requires 'until_m'"))?;
             out.push((t, p, h, u));
         }

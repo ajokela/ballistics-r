@@ -18,9 +18,12 @@ air_at(
 
 \item{downrange_m}{Numeric vector of downrange distances (m).}
 
-\item{altitude_m}{Numeric vector of altitudes (m).}
+\item{altitude_m}{Numeric vector of altitudes above MEAN SEA LEVEL (m), not above the
+station: the default 0 is sea level, so for a station at 1500 m pass 1500 to read the
+station's own air.}
 
-\item{atmo_segments}{Optional downrange atmosphere segments.}
+\item{atmo_segments}{Optional downrange atmosphere segments (\code{temperature_c},
+\code{pressure_hpa}, \code{humidity_percent}, \code{until_m}).}
 }
 \value{
 A \code{data.frame} with \code{density_kg_m3}, \code{speed_of_sound_mps},

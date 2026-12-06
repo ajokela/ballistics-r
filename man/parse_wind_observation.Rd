@@ -2,12 +2,14 @@
 % Please edit documentation in R/truing.R
 \name{parse_wind_observation}
 \alias{parse_wind_observation}
-\title{Parse a wind-truing observation string (e.g. \code{"600:1.2mil"})}
+\title{Parse a wind-truing observation string (e.g. \code{"600:-8.5"})}
 \usage{
 parse_wind_observation(spec, units = c("imperial", "metric"))
 }
 \arguments{
-\item{spec}{Observation string.}
+\item{spec}{Observation string \verb{RANGE:RIGHT_IN[:SIGMA]}, as the CLI's \code{true-wind --miss}:
+the range (yd in imperial, m in metric) and the miss to the RIGHT in inches (negative =
+left), in both unit systems, with an optional standard deviation in inches.}
 
 \item{units}{Unit system (\code{"imperial"} or \code{"metric"}).}
 }
@@ -15,5 +17,5 @@ parse_wind_observation(spec, units = c("imperial", "metric"))
 Named list (\code{WindObservation}).
 }
 \description{
-Parse a wind-truing observation string (e.g. \code{"600:1.2mil"})
+Parse a wind-truing observation string (e.g. \code{"600:-8.5"})
 }

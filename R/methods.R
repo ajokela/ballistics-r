@@ -6,7 +6,7 @@ print.ballistics_trajectory <- function(x, ...) {
   en_u <- if (u == "imperial") "ft-lb" else "J"
   cat(sprintf("<ballistics_trajectory [%s]>\n", u))
   cat(sprintf("  Max range:       %.2f %s\n", x$max_range, dist_u))
-  cat(sprintf("  Max height:      %.2f %s\n", x$max_height, dist_u))
+  cat(sprintf("  Max height:      %.2f %s\n", x$max_height, if (u == "imperial") "in" else "m"))
   cat(sprintf("  Time of flight:  %.4f s\n", x$time_of_flight))
   cat(sprintf("  Impact velocity: %.1f %s\n", x$impact_velocity, vel_u))
   cat(sprintf("  Impact energy:   %.1f %s\n", x$impact_energy, en_u))
@@ -14,9 +14,16 @@ print.ballistics_trajectory <- function(x, ...) {
   invisible(x)
 }
 
+#' Plot a trajectory
+#'
+#' @param x A `"ballistics_trajectory"`.
+#' @param y What to plot against range: `"drop"` (drop below the line of sight, drawn with
+#'   the axis running downward so the curve falls as the bullet does), `"height"` (the
+#'   solver-frame height `y`), `"velocity"`, `"energy"` or `"windage"`.
+#' @param ... Passed to [graphics::plot()].
 #' @export
 plot.ballistics_trajectory <- function(x,
-                                       y = c("drop", "velocity", "energy", "windage"),
+                                       y = c("drop", "height", "velocity", "energy", "windage"),
                                        ...) {
   y <- match.arg(y)
   u <- attr(x, "units") %||% "metric"
@@ -25,28 +32,36 @@ plot.ballistics_trajectory <- function(x,
   lin_u <- if (u == "imperial") "in" else "m"
   vel_u <- if (u == "imperial") "fps" else "m/s"
   en_u <- if (u == "imperial") "ft-lb" else "J"
+  if (identical(y, "drop") && is.null(pts$drop)) {
+    stop("this trajectory has no `drop` column (no line-of-sight height); use y = \"height\"")
+  }
   yvals <- switch(
     y,
-    drop = pts$y,
+    drop = pts$drop,
+    height = pts$y,
     velocity = pts$velocity_magnitude,
     energy = pts$kinetic_energy,
     windage = pts$z
   )
   ylab <- switch(
     y,
-    drop = sprintf("Vertical position (%s)", lin_u),
+    drop = sprintf("Drop below line of sight (%s)", lin_u),
+    height = sprintf("Height, solver frame (%s)", lin_u),
     velocity = sprintf("Velocity (%s)", vel_u),
     energy = sprintf("Kinetic energy (%s)", en_u),
     windage = sprintf("Lateral deflection (%s)", lin_u)
   )
-  graphics::plot(
+  args <- list(
     pts$x, yvals,
     type = "l",
     xlab = sprintf("Range (%s)", dist_u),
     ylab = ylab,
-    main = sprintf("Ballistic Trajectory (%s)", y),
-    ...
+    main = sprintf("Ballistic Trajectory (%s)", y)
   )
+  if (identical(y, "drop")) args$ylim <- rev(range(yvals, na.rm = TRUE))
+  dots <- list(...)
+  args[names(dots)] <- NULL
+  do.call(graphics::plot, c(args, dots))
   graphics::grid()
   invisible(x)
 }
@@ -86,9 +101,19 @@ plot.ballistics_mc <- function(x, ...) {
 #' @export
 print.ballistics_wez <- function(x, ...) {
   cat("<ballistics_wez>\n")
-  cat(sprintf("  Ranges evaluated: %d\n", length(x$rows)))
-  if (!is.null(x$p_hit_50_range_m)) {
-    cat(sprintf("  50%% P(hit) range: %.1f m\n", x$p_hit_50_range_m))
+  rows <- x$rows
+  cat(sprintf("  Ranges evaluated: %d\n", length(rows)))
+  if (length(rows) > 0L) {
+    imp <- identical(attr(x, "units"), "imperial")
+    r <- vapply(rows, function(row) row$range_m, numeric(1))
+    p <- vapply(rows, function(row) row$p_hit, numeric(1))
+    if (imp) r <- r / 0.9144
+    u <- if (imp) "yd" else "m"
+    cat(sprintf("  %8.1f %s  P(hit) %5.1f%%\n", r, u, 100 * p), sep = "")
+    # The last evaluated range still at or above 50%: the WEZ result carries no such field,
+    # so it is read off the rows.
+    ok <- which(p >= 0.5)
+    if (length(ok) > 0L) cat(sprintf("  P(hit) >= 50%% out to %.1f %s\n", r[max(ok)], u))
   }
   invisible(x)
 }

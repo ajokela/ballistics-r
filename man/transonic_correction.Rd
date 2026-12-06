@@ -18,7 +18,9 @@ transonic_correction(
 
 \item{shape}{Projectile shape string.}
 
-\item{include_wave_drag}{Logical.}
+\item{include_wave_drag}{Logical; add the wave-drag rise. A raw primitive: a \code{base_cd} read
+from a reference G table (e.g. \code{\link[=drag_coefficient]{drag_coefficient()}}) already includes transonic drag, so
+adding wave drag to it counts it twice.}
 }
 \value{
 Numeric vector of corrected drag coefficients.

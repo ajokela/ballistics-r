@@ -15,7 +15,7 @@ perturbation_bisect_axis(
 )
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} or \code{ResolvedSolveRequestV1} list.}
+\item{request}{\code{SolveRequestV1} list, or a resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
 \item{axis}{Continuous axis name.}
 

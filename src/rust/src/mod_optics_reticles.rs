@@ -111,9 +111,20 @@ fn rust_adjustment_display(
     cf: f64,
 ) -> Result<Robj> {
     let u = parse_adjustment_unit(unit)?;
-    let click: Option<ClickValue> = match opt_string(click_spec) {
-        Some(s) => Some(adjustment::parse_click_value(&s).map_err(err_msg)?),
-        None => None,
+    // As the CLI: a click size goes with the clicks unit only, and the clicks unit needs one.
+    // The engine quantizes into whole clicks whenever a click size is present (whatever the
+    // unit), and returns MIL for clicks without one, so either mismatch mislabels the value.
+    let click: Option<ClickValue> = match (u, opt_string(click_spec)) {
+        (AdjustmentUnit::Clicks, Some(s)) => {
+            Some(adjustment::parse_click_value(&s).map_err(err_msg)?)
+        }
+        (AdjustmentUnit::Clicks, None) => {
+            return Err(err_msg(
+                "unit = \"clicks\" needs click_spec, the turret graduation (e.g. \"0.1mil\")",
+            ))
+        }
+        // MIL / MOA output: the CLI passes no click size, so the value is never quantized.
+        (_, _) => None,
     };
     let disp = adjustment::adjustment_display(drop_yd, range_yd, u, click, bias_mil, cf);
     let q_robj = match disp.quantized {

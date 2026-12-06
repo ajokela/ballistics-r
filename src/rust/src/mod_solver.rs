@@ -1,8 +1,11 @@
 use crate::convert::*;
 use crate::mappers::*;
-use ballistics_engine::atmosphere::{AtmoSock, KernelAtmosphere, RelativeHumidity, StationAir};
+use ballistics_engine::atmosphere::{
+    AtmoSock, KernelAtmosphere, PressureReferenceMode, RelativeHumidity, StationAir,
+    StationAtmospherePresence,
+};
 use ballistics_engine::cli_api::{
-    self, TrajectoryResult, TrajectorySolver,
+    self, BallisticInputs, TrajectoryResult, TrajectorySolver,
 };
 use ballistics_engine::constants;
 use ballistics_engine::derivatives;
@@ -28,9 +31,10 @@ pub struct BallisticsSolver {
 impl BallisticsSolver {
     /// Construct a `TrajectorySolver` from R named lists (`inputs`, `wind`, `atmosphere`).
     pub fn new(inputs: Robj, wind: Robj, atmosphere: Robj) -> Result<Self> {
-        let inp = robj_to_ballistic_inputs(&inputs)?;
+        let mut inp = robj_to_ballistic_inputs(&inputs)?;
         let w = robj_to_wind_conditions(&wind)?;
         let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+        sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
         let solver = TrajectorySolver::new_with_station_presence(inp, w, a, presence);
         Ok(Self {
             inner: solver,
@@ -76,8 +80,16 @@ impl BallisticsSolver {
         )
     }
 
+    /// The engine's `effective_drag_coefficient(velocity, speed_of_sound)`, from R's
+    /// `(mach, velocity_mps)`: the speed of sound is `velocity_mps / mach`.
     pub fn effective_drag_coefficient(&self, mach: f64, velocity_mps: f64) -> Robj {
-        opt_f64_to_robj(self.inner.effective_drag_coefficient(mach, velocity_mps))
+        if !(mach.is_finite() && mach > 0.0 && velocity_mps.is_finite()) {
+            return nil_value();
+        }
+        opt_f64_to_robj(
+            self.inner
+                .effective_drag_coefficient(velocity_mps, velocity_mps / mach),
+        )
     }
 
     pub fn position_at_range(&self, target_range_m: f64) -> Result<Robj> {
@@ -126,9 +138,10 @@ fn rust_solve_trajectory(
     wind_segments: Robj,
     atmo_segments: Robj,
 ) -> Result<Robj> {
-    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let mut inp = robj_to_ballistic_inputs(&inputs)?;
     let w = robj_to_wind_conditions(&wind)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
     let mut solver = TrajectorySolver::new_with_station_presence(inp, w, a, presence);
     if let Some(r) = opt_f64(max_range_m) {
         solver.set_max_range(r);
@@ -211,19 +224,30 @@ fn rust_solve_v1(request: Robj, return_envelope: bool) -> Result<Robj> {
     }
 }
 
+/// The zero target height the engine's sight-line zero solvers expect when the caller gives
+/// none: the line of sight, `muzzle_height + sight_height` (the CLI passes
+/// `bore_height + sight_height`, and the engine measures drop as
+/// `line_of_sight_height_m - y`). Zero would be the bore line, one sight height low.
+fn zero_target_height_m(inp: &BallisticInputs, target_height_m: Nullable<f64>) -> f64 {
+    opt_f64(target_height_m).unwrap_or(inp.muzzle_height + inp.sight_height)
+}
+
 /// Calculate zero launch angle (radians) with full atmospheric/wind conditions & presence.
+/// A NULL `target_height_m` zeroes on the line of sight.
 #[extendr]
 fn rust_calculate_zero_angle(
     inputs: Robj,
     target_distance_m: f64,
-    target_height_m: f64,
+    target_height_m: Nullable<f64>,
     wind: Robj,
     atmosphere: Robj,
     resolved: bool,
 ) -> Result<f64> {
-    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let mut inp = robj_to_ballistic_inputs(&inputs)?;
+    let target_height_m = zero_target_height_m(&inp, target_height_m);
     let w = robj_to_wind_conditions(&wind)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
     let res = if resolved {
         cli_api::calculate_zero_angle_with_resolved_conditions(
             inp,
@@ -246,18 +270,21 @@ fn rust_calculate_zero_angle(
 }
 
 /// Calculate near & far zero crossing distances (meters) from an explicit launch angle (radians).
+/// A NULL `target_height_m` finds the line-of-sight crossings.
 #[extendr]
 fn rust_calculate_zero_range_from_angle(
     inputs: Robj,
     zero_angle_rad: f64,
-    target_height_m: f64,
+    target_height_m: Nullable<f64>,
     wind: Robj,
     atmosphere: Robj,
     resolved: bool,
 ) -> Result<Robj> {
-    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let mut inp = robj_to_ballistic_inputs(&inputs)?;
+    let target_height_m = zero_target_height_m(&inp, target_height_m);
     let w = robj_to_wind_conditions(&wind)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
     let res = if resolved {
         cli_api::calculate_zero_range_from_angle_with_resolved_conditions(
             inp,
@@ -380,12 +407,21 @@ pub fn robj_to_kernel_atmosphere(robj: &Robj) -> Result<KernelAtmosphere> {
     let alt = get_f64(&m, "altitude_m")?
         .or(get_f64(&m, "altitude")?)
         .unwrap_or(0.0);
-    let temp = get_f64(&m, "temperature_c")?
-        .or(get_f64(&m, "temperature")?)
-        .unwrap_or(15.0);
-    let press = get_f64(&m, "pressure_hpa")?
-        .or(get_f64(&m, "pressure")?)
-        .unwrap_or(1013.25);
+    let typed_temp = get_f64(&m, "temperature_c")?.or(get_f64(&m, "temperature")?);
+    let typed_press = get_f64(&m, "pressure_hpa")?.or(get_f64(&m, "pressure")?);
+    // The same presence rule as every solve (`atmospheric_conditions()`): a typed reading
+    // flies as typed, an omitted one is the ICAO standard value at the altitude.
+    let presence = StationAtmospherePresence::new(
+        get_bool(&m, "temperature_supplied")?.unwrap_or(typed_temp.is_some()),
+        get_bool(&m, "pressure_supplied")?.unwrap_or(typed_press.is_some()),
+    );
+    let (temp, press) = ballistics_engine::atmosphere::resolve_station_conditions_with_presence(
+        typed_temp.unwrap_or(15.0),
+        typed_press.unwrap_or(1013.25),
+        alt,
+        PressureReferenceMode::Absolute,
+        presence,
+    );
     let hum_pct = get_f64(&m, "humidity_percent")?
         .or(get_f64(&m, "humidity")?)
         .unwrap_or(50.0);
@@ -473,9 +509,10 @@ fn rust_fast_integrate(
         success = sol.success,
         trajectory = y_df,
         t_events = list!(
+            // The engine's event order is [target_hit, max_ord, ground_hit].
             target = sol.t_events[0].clone(),
-            ground = sol.t_events[1].clone(),
-            apex = sol.t_events[2].clone()
+            apex = sol.t_events[1].clone(),
+            ground = sol.t_events[2].clone()
         ),
         interpolated = interpolated
     )
@@ -548,7 +585,10 @@ fn rust_integrate_trajectory(
         enable_coriolis: get_bool(&m, "enable_coriolis")?.unwrap_or(false),
         target_distance_m: get_f64(&m, "target_distance_m")?.unwrap_or(1000.0),
         enable_wind_shear: get_bool(&m, "enable_wind_shear")?.unwrap_or(false),
-        wind_shear_model: get_string(&m, "wind_shear_model")?.unwrap_or_else(|| "none".into()),
+        wind_shear_model: match get_string(&m, "wind_shear_model")? {
+            Some(s) => canonical_wind_shear_model(&s)?,
+            None => "none".into(),
+        },
         shooter_altitude_m: get_f64(&m, "shooter_altitude_m")?.unwrap_or(0.0),
         is_twist_right: get_bool(&m, "is_twist_right")?.unwrap_or(true),
         shooting_angle: get_f64(&m, "shooting_angle")?.unwrap_or(0.0),
@@ -720,14 +760,19 @@ fn rust_sample_trajectory(
         mach_0_9_distance_m: get_f64(&tm, "mach_0_9_distance_m")?,
     };
     let om = robj_to_named_map(&outputs)?;
+    // The line of sight runs from `sight_height_m` at the muzzle to `target_vertical_height_m`
+    // at the target; the solver passes the same value for both (a level line of sight), so an
+    // omitted target height is the sight height, not 0 (which would slope the line down).
+    let sight_height_m = get_f64(&om, "sight_height_m")?.unwrap_or(0.05);
     let to = TrajectoryOutputs {
         target_distance_horiz_m: get_f64(&om, "target_distance_horiz_m")?
             .unwrap_or_else(|| xs.last().copied().unwrap_or(0.0)),
-        target_vertical_height_m: get_f64(&om, "target_vertical_height_m")?.unwrap_or(0.0),
+        target_vertical_height_m: get_f64(&om, "target_vertical_height_m")?
+            .unwrap_or(sight_height_m),
         time_of_flight_s: get_f64(&om, "time_of_flight_s")?
             .unwrap_or_else(|| td.times.last().copied().unwrap_or(0.0)),
         max_ord_dist_horiz_m: get_f64(&om, "max_ord_dist_horiz_m")?.unwrap_or(0.0),
-        sight_height_m: get_f64(&om, "sight_height_m")?.unwrap_or(0.05),
+        sight_height_m,
     };
     let samples = trajectory_sampling::sample_trajectory(&td, &to, step_m, mass_kg)
         .map_err(|e| err_msg(e.to_string()))?;

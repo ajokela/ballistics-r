@@ -25,7 +25,8 @@ fast_integrate(
 
 \item{horiz_m}{Target horizontal range (m).}
 
-\item{vert_m}{Target vertical height (m).}
+\item{vert_m}{Target vertical height (m). Not read by the engine's fast integrator (only the
+horizontal target range ends the flight); kept for compatibility.}
 
 \item{atmosphere}{Optional atmosphere list (station or uniform).}
 

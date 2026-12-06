@@ -28,9 +28,10 @@ spin_decay_rate(
 
 \item{length_inches}{Length (inches).}
 
-\item{bullet_type}{Bullet type string.}
+\item{bullet_type}{Spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or \code{"cast"}.}
 
-\item{bullet_shape}{Bullet shape string.}
+\item{bullet_shape}{Shape for the moment of inertia: \code{"cylinder"}, \code{"ogive"} or
+\code{"boat_tail"}.}
 }
 \value{
 Spin decay rate (rad/s^2).

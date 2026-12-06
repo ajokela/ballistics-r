@@ -13,8 +13,9 @@ solve_v1(request, return_envelope = FALSE)
 list on failure instead of raising an R error.}
 }
 \value{
-Named list representing \code{SolveSuccessV1} (with \code{samples} converted to
-a \code{data.frame} when non-empty).
+Named list representing \code{SolveSuccessV1}: \code{samples} is a \code{data.frame} (one row
+per sample; \code{flags} is a list column) and \code{resolved_request} is tagged as resolved (see
+\code{\link[=as_resolved_request]{as_resolved_request()}}).
 }
 \description{
 Solve a trajectory using the versioned explicit-SI \code{solve_v1} contract

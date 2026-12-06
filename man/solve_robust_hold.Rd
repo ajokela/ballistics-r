@@ -18,11 +18,15 @@ solve_robust_hold(
 
 \item{ranges_m}{Numeric vector of target ranges in meters.}
 
-\item{target}{Optional \code{TargetSpec} list or spec string (e.g. \code{"18x30in"}).}
+\item{target}{Optional \code{TargetSpec} list or spec string (e.g. \code{"rect:18x30"}, inches in
+imperial, cm in metric).}
 
 \item{load}{Named list describing \code{CorridorLoad} (\code{muzzle_velocity_mps}, \code{bc},
 \code{drag_model}, \code{mass_kg}, \code{diameter_m}, \code{zero_distance_m}, \code{sight_height_m},
-atmosphere fields).}
+atmosphere fields \code{temperature_c}, \code{pressure_hpa}, \code{humidity_pct}, \code{altitude_m}), in SI.
+Omitted fields take \code{hold-corridor}'s defaults: drag model G1 and a sight height of
+2 in (imperial) or 50 mm (metric). A typed temperature or pressure flies as typed at
+altitude; an omitted one is the standard atmosphere at \code{altitude_m}.}
 
 \item{format}{Optional output format (\code{NULL} for structured R list, or
 \code{"table"} / \code{"json"} for formatted text).}

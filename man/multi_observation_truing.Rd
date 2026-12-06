@@ -12,7 +12,7 @@ multi_observation_truing(
   mass_gr = 168,
   diameter_in = 0.308,
   zero_yd = 100,
-  sight_in = 1.5,
+  sight_in = 2,
   temperature_f = NULL,
   pressure_inhg = NULL,
   humidity_pct = 50,
@@ -38,7 +38,7 @@ character vector of \code{"range:drop"} strings.}
 
 \item{zero_yd}{Zero distance (yards).}
 
-\item{sight_in}{Sight height (inches).}
+\item{sight_in}{Sight height (inches; default 2, the CLI's).}
 
 \item{temperature_f}{Optional ambient temperature (F).}
 

@@ -2,12 +2,14 @@
 % Please edit documentation in R/uncertainty.R
 \name{parse_target_size}
 \alias{parse_target_size}
-\title{Parse a WEZ target-size specification string (e.g. \code{"10in"}, \code{"18x30in"}, \code{"30cm"})}
+\title{Parse a WEZ target-size specification string (e.g. \code{"18x30"}, \code{"5"})}
 \usage{
 parse_target_size(spec, units = c("metric", "imperial"))
 }
 \arguments{
-\item{spec}{Target size specification string.}
+\item{spec}{Target size, as the CLI's \code{monte-carlo --target-size}: \code{"WIDTHxHEIGHT"} for a
+rectangle, or a single number for a circle of that RADIUS; inches in imperial, cm in
+metric, with no unit suffix.}
 
 \item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
 }
@@ -15,5 +17,5 @@ parse_target_size(spec, units = c("metric", "imperial"))
 Named list describing the metric target geometry.
 }
 \description{
-Parse a WEZ target-size specification string (e.g. \code{"10in"}, \code{"18x30in"}, \code{"30cm"})
+Parse a WEZ target-size specification string (e.g. \code{"18x30"}, \code{"5"})
 }

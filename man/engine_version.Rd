@@ -7,7 +7,9 @@
 engine_version()
 }
 \value{
-Character scalar with the crate version (e.g. \code{"0.51.0"}).
+Character scalar: the \code{ballistics-engine} version this package was built against,
+as the engine itself reports it (e.g. \code{"0.51.0"}). The package's own version is the
+engine's plus an optional fourth, package-only component (e.g. \verb{0.51.0.1}).
 }
 \description{
 Get the underlying ballistics-engine version

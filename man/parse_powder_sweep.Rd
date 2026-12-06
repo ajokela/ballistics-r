@@ -7,7 +7,8 @@
 parse_powder_sweep(spec)
 }
 \arguments{
-\item{spec}{Sweep string (e.g. \code{"0:100:10"} or \code{"20,50,80"}).}
+\item{spec}{Sweep string \code{"START:END:STEP"} (e.g. \code{"0:100:10"}), as the CLI's
+\code{--powder-sweep}.}
 }
 \value{
 Numeric vector of temperatures.

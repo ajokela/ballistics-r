@@ -9,7 +9,9 @@ pitch_damping_coefficient(mach, bullet_type = "match")
 \arguments{
 \item{mach}{Numeric vector of Mach numbers.}
 
-\item{bullet_type}{Bullet type string.}
+\item{bullet_type}{Pitch-damping bullet type: \code{"match"} (the match boat-tail set),
+\code{"match_boat_tail"}, \code{"match_flat_base"}, \code{"vld"}, \code{"hunting"} or \code{"fmj"}. Any other
+name is an error.}
 }
 \value{
 Numeric vector of pitch damping coefficients.

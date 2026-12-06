@@ -32,6 +32,13 @@ fn f64_to_json_number(x: f64) -> Result<Number> {
             "Non-finite numeric value ({x}) cannot be serialized to JSON"
         )));
     }
+    // R has no integer literal by default (`1`, `3` are doubles), and the engine's integer
+    // fields (`schema_version`, counts) refuse `1.0`. A whole number that a double holds
+    // exactly goes over as a JSON integer; every float field still reads it.
+    const EXACT: f64 = 9_007_199_254_740_992.0; // 2^53
+    if x.fract() == 0.0 && x.abs() <= EXACT {
+        return Ok(Number::from(x as i64));
+    }
     Number::from_f64(x).ok_or_else(|| err_msg(format!("Invalid JSON float: {x}")))
 }
 

@@ -7,14 +7,16 @@
 perturbation_with_axis(request, axis, value)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} or \code{ResolvedSolveRequestV1} list.}
+\item{request}{\code{SolveRequestV1} list, or a resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
 \item{axis}{Axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
 
 \item{value}{New axis value.}
 }
 \value{
-Modified \code{SolveRequestV1} list.
+Modified \code{SolveRequestV1} list, rebuilt from the resolved request by the engine's
+reverse conversion (pressure stated as absolute, wind as shooter-relative), so it can be
+solved or passed to any decision-support function as an ordinary request.
 }
 \description{
 Return a copy of a solve request with one \code{InputAxis} modified

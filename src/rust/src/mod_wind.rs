@@ -1,5 +1,7 @@
 use crate::convert::*;
 use crate::mappers::*;
+use ballistics_engine::atmosphere::StationAtmospherePresence;
+use ballistics_engine::terminal_commands::{self, UnitConverter};
 use ballistics_engine::wind::{
     self, ConstantField, EkmanProfile, HeightOffset, LogProfile, ProfileField, ProfileLevel,
     WindField, WindSock,
@@ -305,13 +307,19 @@ fn rust_validate_wind_segments(segments: Robj) -> Result<bool> {
 
 #[extendr]
 fn rust_parse_wind_segment(spec: &str, imperial: bool) -> Result<Robj> {
-    let (seg, has_vertical) = wind::parse_wind_segment_str_detailed(spec, imperial).map_err(err_msg)?;
+    // The engine's flag says whether the ANGLE was written as a clock position (`3oc`,
+    // `10h30`), not whether a vertical component was given; a vertical is the optional 4th
+    // field of `SPEED:ANGLE:UNTIL[:VERTICAL]`.
+    let (seg, angle_was_clock) =
+        wind::parse_wind_segment_str_detailed(spec, imperial).map_err(err_msg)?;
+    let has_explicit_vertical = spec.trim().split(':').count() == 4;
     Ok(list!(
         speed_kmh = seg.speed_kmh,
         angle_deg = seg.angle_deg,
         until_m = seg.until_m,
         vertical_mps = seg.vertical_mps,
-        has_explicit_vertical = has_vertical
+        has_explicit_vertical = has_explicit_vertical,
+        angle_was_clock = angle_was_clock
     )
     .into())
 }
@@ -396,11 +404,12 @@ fn rust_wind_at_position(
 ) -> Result<Vec<f64>> {
     let p = get_vec3(&position, "position")?;
     let segs = parse_wind_segments(&wind_segments)?;
+    let model = canonical_wind_shear_model(wind_shear_model)?;
     let v = wind_shear::get_wind_at_position(
         &p,
         &segs,
         enable_wind_shear,
-        wind_shear_model,
+        &model,
         shooter_altitude_m,
     );
     Ok(vec![v.x, v.y, v.z])
@@ -524,7 +533,16 @@ fn rust_solve_robust_hold(
     };
 
     let lm = robj_to_named_map(&load)?;
-    let (_, presence) = robj_to_atmosphere_with_presence(&load)?;
+    // Station presence from the same keys the values are read from (the documented
+    // `temperature_c` / `pressure_hpa` and their aliases), so a typed value flies as typed at
+    // altitude, as `hold-corridor --temperature/--pressure` does. An explicit
+    // `temperature_supplied` / `pressure_supplied` still wins.
+    let typed_temperature_c = get_f64(&lm, "temperature_c")?.or(get_f64(&lm, "temperature")?);
+    let typed_pressure_hpa = get_f64(&lm, "pressure_hpa")?.or(get_f64(&lm, "pressure")?);
+    let presence = StationAtmospherePresence::new(
+        get_bool(&lm, "temperature_supplied")?.unwrap_or(typed_temperature_c.is_some()),
+        get_bool(&lm, "pressure_supplied")?.unwrap_or(typed_pressure_hpa.is_some()),
+    );
     let mass_kg = get_f64(&lm, "mass_kg")?
         .or(get_f64(&lm, "bullet_mass")?)
         .unwrap_or(0.010886);
@@ -543,21 +561,24 @@ fn rust_solve_robust_hold(
         bc: get_f64(&lm, "bc")?.or(get_f64(&lm, "bc_value")?).unwrap_or(0.5),
         drag_model: match get_string(&lm, "drag_model")?.or(get_string(&lm, "bc_type")?) {
             Some(s) => parse_drag_model(&s)?,
-            None => ballistics_engine::DragModel::G7,
+            // `hold-corridor`'s default, as for every CLI command.
+            None => ballistics_engine::DragModel::G1,
         },
         mass_kg,
         diameter_m,
         bullet_length_m,
         zero_distance_m: get_f64(&lm, "zero_distance_m")?.unwrap_or(100.0),
+        // The sight height every CLI command flies when none is given: 2 in / 50 mm.
         sight_height_m: get_f64(&lm, "sight_height_m")?
             .or(get_f64(&lm, "sight_height")?)
-            .unwrap_or(0.0381),
-        temperature_c: get_f64(&lm, "temperature_c")?
-            .or(get_f64(&lm, "temperature")?)
-            .unwrap_or(15.0),
-        pressure_hpa: get_f64(&lm, "pressure_hpa")?
-            .or(get_f64(&lm, "pressure")?)
-            .unwrap_or(1013.25),
+            .unwrap_or_else(|| {
+                UnitConverter::sight_height_to_metric(
+                    terminal_commands::default_sight_height(u),
+                    u,
+                )
+            }),
+        temperature_c: typed_temperature_c.unwrap_or(15.0),
+        pressure_hpa: typed_pressure_hpa.unwrap_or(1013.25),
         humidity_pct: get_f64(&lm, "humidity_pct")?
             .or(get_f64(&lm, "humidity_percent")?)
             .or(get_f64(&lm, "humidity")?)

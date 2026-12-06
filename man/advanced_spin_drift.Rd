@@ -36,7 +36,8 @@ advanced_spin_drift(
 
 \item{is_right_twist}{Logical.}
 
-\item{bullet_type}{Bullet type string.}
+\item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}, \code{"boat_tail"}), \code{"vld"},
+\code{"hybrid"} or \code{"flat_base"}. Any other name is an error.}
 }
 \value{
 Spin drift in meters.

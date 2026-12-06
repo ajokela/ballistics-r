@@ -40,7 +40,8 @@ yaw_of_repose(
 
 \item{mach}{Mach number.}
 
-\item{bullet_type}{Bullet type string (default \code{"match"}).}
+\item{bullet_type}{Bullet type: \code{"match"} (default), \code{"hunting"}, \code{"fmj"} or \code{"vld"}.
+Any other name is an error.}
 
 \item{use_pitch_damping}{Logical.}
 }

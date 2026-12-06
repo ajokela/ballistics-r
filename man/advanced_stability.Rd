@@ -2,7 +2,7 @@
 % Please edit documentation in R/physics.R
 \name{advanced_stability}
 \alias{advanced_stability}
-\title{Advanced gyroscopic stability accounting for bullet type, boat tail & plastic tip}
+\title{Advanced gyroscopic stability accounting for bullet type and boat tail}
 \usage{
 advanced_stability(
   mass_grains,
@@ -30,17 +30,19 @@ advanced_stability(
 
 \item{air_density_kg_m3}{Air density (kg/m^3).}
 
-\item{temperature_k}{Temperature (K).}
+\item{temperature_k}{Ignored by the engine's model; kept for compatibility.}
 
-\item{bullet_type}{Bullet type string (e.g. \code{"match"}, \code{"hunting"}, \code{"vld"}).}
+\item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}), \code{"vld"}, \code{"hybrid"} or
+\code{"hunting"}. Any other name is an error.}
 
 \item{has_boat_tail}{Logical.}
 
-\item{has_plastic_tip}{Logical.}
+\item{has_plastic_tip}{Ignored by the engine's model; kept for compatibility. See
+\code{\link[=courtney_miller_plastic_tip]{courtney_miller_plastic_tip()}} for a plastic-tip correction.}
 }
 \value{
 Stability factor Sg.
 }
 \description{
-Advanced gyroscopic stability accounting for bullet type, boat tail & plastic tip
+Advanced gyroscopic stability accounting for bullet type and boat tail
 }

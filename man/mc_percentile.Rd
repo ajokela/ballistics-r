@@ -9,7 +9,7 @@ mc_percentile(sorted_values, p)
 \arguments{
 \item{sorted_values}{Sorted numeric vector.}
 
-\item{p}{Percentile in \verb{[0, 100]}.}
+\item{p}{Probability in \verb{[0, 1]} (as \code{\link[stats:quantile]{stats::quantile()}}'s \code{probs}): \code{0.5} is the median.}
 }
 \value{
 Numeric scalar percentile.

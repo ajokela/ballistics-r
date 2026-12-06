@@ -30,7 +30,8 @@ update_spin_rate(
 
 \item{length_inches}{Length (inches).}
 
-\item{bullet_type}{Optional bullet type string.}
+\item{bullet_type}{Optional spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or
+\code{"cast"}.}
 }
 \value{
 Updated spin rate (rad/s).

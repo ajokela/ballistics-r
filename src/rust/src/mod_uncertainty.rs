@@ -1,7 +1,9 @@
 use crate::convert::*;
 use crate::mappers::*;
 use ballistics_engine::atmosphere::RelativeHumidity;
-use ballistics_engine::cli_api;
+use ballistics_engine::cli_api::{
+    self, AtmosphericConditions, BallisticInputs, MonteCarloParams, UnitSystem, WindConditions,
+};
 use ballistics_engine::error_budget::{self, TargetGeometryV1};
 use ballistics_engine::explain;
 use ballistics_engine::mc_stats::{self, BernoulliConfidenceSequence, Welford};
@@ -17,11 +19,24 @@ use ballistics_engine::wez::{self, TargetSizeMetric};
 use extendr_api::prelude::*;
 use extendr_api::Result;
 
-/// Accept either an already-resolved `ResolvedSolveRequestV1` or a `SolveRequestV1`
-/// (solving once via `solve_v1` to resolve defaults/zeroing).
+/// The R class that marks a list as an already-RESOLVED request (`solve_v1()$resolved_request`,
+/// `perturbation_with_axis()`, `as_resolved_request()`).
+const RESOLVED_CLASS: &str = "ballistics_resolved_request";
+
+fn is_tagged_resolved(robj: &Robj) -> bool {
+    robj.class()
+        .map(|mut c| c.any(|x| x == RESOLVED_CLASS))
+        .unwrap_or(false)
+}
+
+/// A `ResolvedSolveRequestV1` from R: a list tagged as resolved is read as one; anything else
+/// is a `SolveRequestV1`, resolved once through `solve_v1`. The two share field names and a
+/// fully specified raw request parses as a resolved one, but they differ in meaning (a
+/// resolved pressure is already QNH-reduced, a resolved wind direction already
+/// shooter-relative), so the shape cannot decide which it is: the tag does.
 fn resolve_request_from_robj(robj: &Robj) -> Result<ResolvedSolveRequestV1> {
-    if let Ok(resolved) = from_robj_json::<ResolvedSolveRequestV1>(robj) {
-        return Ok(resolved);
+    if is_tagged_resolved(robj) {
+        return from_robj_json::<ResolvedSolveRequestV1>(robj);
     }
     let req: SolveRequestV1 = if robj.is_string() && robj.len() == 1 {
         solve_json::decode_solve_request_v1(robj.as_str().unwrap())
@@ -203,6 +218,44 @@ impl ConfidenceSeqHandle {
     }
 }
 
+/// The Monte Carlo launch geometry every other surface flies (the CLI's `monte-carlo`, the FFI
+/// and the WEZ; MBA-967): the bore 1.5 m above the ground, the ground at 0. The engine default
+/// (bore at ground level, ground 100 m below) lets a shot with no target plane fly to the
+/// range cap and report that as its range. A caller's own `muzzle_height` /
+/// `ground_threshold` wins.
+fn apply_mc_launch_geometry(inp: &mut BallisticInputs, inputs: &Robj) -> Result<()> {
+    let m = robj_to_named_map(inputs)?;
+    if !m.contains_key("muzzle_height") {
+        inp.muzzle_height = 1.5;
+    }
+    if !m.contains_key("ground_threshold") {
+        inp.ground_threshold = 0.0;
+    }
+    Ok(())
+}
+
+/// The Monte Carlo base wind: the `wind` argument, or `params$base_wind_speed` /
+/// `params$base_wind_direction` built the way the FFI builds it. The engine's sampler reads
+/// only the wind it is handed, so params-only base wind used to fly as no wind.
+fn mc_base_wind(wind: &Robj, params: &Robj, p: &MonteCarloParams) -> Result<WindConditions> {
+    let pm = robj_to_named_map(params)?;
+    let in_params = pm.contains_key("base_wind_speed") || pm.contains_key("base_wind_direction");
+    if !wind.is_null() {
+        if in_params {
+            return Err(err_msg(
+                "give the base wind once: either `wind` or params$base_wind_speed / \
+                 params$base_wind_direction, not both",
+            ));
+        }
+        return robj_to_wind_conditions(wind);
+    }
+    Ok(WindConditions {
+        speed: p.base_wind_speed,
+        direction: p.base_wind_direction,
+        vertical_speed: 0.0,
+    })
+}
+
 // --- Monte Carlo ---
 
 #[extendr]
@@ -216,7 +269,7 @@ fn rust_run_monte_carlo(
     hit_radius_m: f64,
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = robj_to_wind_conditions(&wind)?;
+    apply_mc_launch_geometry(&mut inp, &inputs)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
     if !atmosphere.is_null() {
         inp.temperature = a.temperature;
@@ -225,6 +278,7 @@ fn rust_run_monte_carlo(
         inp.altitude = a.altitude;
     }
     let p = robj_to_mc_params(&params)?;
+    let w = mc_base_wind(&wind, &params, &p)?;
     let seed_u64 = match opt_f64(seed) {
         Some(s) => Some(f64_to_u64(s, "seed")?),
         None => None,
@@ -252,7 +306,7 @@ fn rust_run_monte_carlo_adaptive(
     seed: f64,
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = robj_to_wind_conditions(&wind)?;
+    apply_mc_launch_geometry(&mut inp, &inputs)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
     if !atmosphere.is_null() {
         inp.temperature = a.temperature;
@@ -261,6 +315,7 @@ fn rust_run_monte_carlo_adaptive(
         inp.altitude = a.altitude;
     }
     let p = robj_to_mc_params(&params)?;
+    let w = mc_base_wind(&wind, &params, &p)?;
     let conv = robj_to_mc_convergence(&convergence)?;
     let seed_u64 = f64_to_u64(seed, "seed")?;
     let report = cli_api::run_monte_carlo_adaptive_seeded_with_station_presence(
@@ -318,7 +373,8 @@ fn rust_calculate_confidence_ellipse(wind_drift_values: Doubles, drop_values: Do
         center_y = cy,
         semi_major = a,
         semi_minor = b,
-        angle_rad = angle
+        // The engine reports the rotation in DEGREES (`rotation_rad.to_degrees()`).
+        angle_rad = angle.to_radians()
     )
     .into()
 }
@@ -373,7 +429,7 @@ fn rust_parse_target_size(spec: &str, units: &str) -> Result<Robj> {
 #[extendr]
 fn rust_compute_wez(
     velocity_mps: f64,
-    angle_rad: f64,
+    angle_rad: Nullable<f64>,
     bc: f64,
     mass_kg: f64,
     diameter_m: f64,
@@ -428,24 +484,68 @@ fn rust_compute_wez(
             }
         } else {
             return Err(err_msg(
-                "target_size must be a spec string (e.g. '10in', '12x18in') or list(radius_m=...) / list(width_m=..., height_m=...)",
+                "target_size must be a spec string (e.g. '12x18' for a 12 x 18 rectangle, or '5' for a circle of RADIUS 5; inches in imperial, cm in metric) or list(radius_m=...) / list(width_m=..., height_m=...)",
             ));
         }
     };
+    // No angle given: zero the rifle the way this WEZ will fly it, level and in still air at
+    // 100 m (100 yd in imperial), on its line of sight. The inputs mirror
+    // `wez::compute_wez_with_humidity`'s own baseline: the Monte Carlo bore height of 1.5 m
+    // (MBA-967), the default sight height and air, and the line of sight the WEZ target box is
+    // centered on, `muzzle_height + sight_height`.
+    let angle_rad = match opt_f64(angle_rad) {
+        Some(a) => a,
+        None => {
+            let zero_inputs = BallisticInputs {
+                muzzle_velocity: velocity_mps,
+                bc_value: bc,
+                bc_type: dm,
+                bullet_mass: mass_kg,
+                bullet_diameter: diameter_m,
+                muzzle_height: 1.5,
+                ground_threshold: 0.0,
+                custom_drag_table: cdt.clone(),
+                cd_scale,
+                humidity_percent: rh.percent(),
+                ..Default::default()
+            };
+            let zero_air = AtmosphericConditions {
+                temperature: zero_inputs.temperature,
+                pressure: zero_inputs.pressure,
+                humidity: zero_inputs.humidity_percent,
+                altitude: zero_inputs.altitude,
+            };
+            let line_of_sight_m = zero_inputs.muzzle_height + zero_inputs.sight_height;
+            let zero_range_m = match u {
+                UnitSystem::Imperial => 91.44,
+                _ => 100.0,
+            };
+            cli_api::calculate_zero_angle_with_conditions(
+                zero_inputs,
+                zero_range_m,
+                line_of_sight_m,
+                WindConditions::default(),
+                zero_air,
+            )
+            .map_err(|e| err_msg(e.to_string()))?
+        }
+    };
+    // `compute_wez_with_humidity` takes every angle in DEGREES (it calls `.to_radians()` on the
+    // aim angle, its SD, the wind direction, its SD and the cant); R passes radians.
     let res = wez::compute_wez_with_humidity(
         velocity_mps,
-        angle_rad,
+        angle_rad.to_degrees(),
         bc,
         mass_kg,
         diameter_m,
         ns,
         velocity_std_mps,
-        angle_std_rad,
+        angle_std_rad.to_degrees(),
         bc_std,
         wind_std_mps,
-        wind_direction_std_rad,
+        wind_direction_std_rad.to_degrees(),
         wind_speed_mps,
-        wind_direction_rad,
+        wind_direction_rad.to_degrees(),
         wind_vertical_mps,
         wind_call_error_mps,
         tsm,
@@ -455,7 +555,7 @@ fn rust_compute_wez(
         dm,
         cdt,
         cd_scale,
-        cant_rad,
+        cant_rad.to_degrees(),
         sight_offset_lateral_m,
         rh,
     )
@@ -588,7 +688,16 @@ fn rust_perturbation_axes_in_group(group: &str) -> Result<Vec<String>> {
 
 #[extendr]
 fn rust_perturbation_evaluate(request: Robj, ranges_m: Doubles) -> Result<Robj> {
-    let req: SolveRequestV1 = from_robj_json(&request)?;
+    // A resolved request goes back through the engine's reverse conversion, which states
+    // pressure as absolute and wind as shooter-relative (its values already are).
+    let req: SolveRequestV1 = if is_tagged_resolved(&request) {
+        SolveRequestV1::from(&from_robj_json::<ResolvedSolveRequestV1>(&request)?)
+    } else if request.is_string() && request.len() == 1 {
+        solve_json::decode_solve_request_v1(request.as_str().unwrap())
+            .map_err(|e| err_msg(format!("{:?}: {}", e.error.code, e.error.message)))?
+    } else {
+        from_robj_json(&request)?
+    };
     let ranges: Vec<f64> = ranges_m.iter().map(|x| x.0).collect();
     let obs = perturbation::evaluate(&req, &ranges).map_err(|e| err_msg(e.to_string()))?;
     let n = obs.len();
@@ -670,16 +779,34 @@ fn rust_perturbation_bisect_axis(
 ) -> Result<Robj> {
     let resolved = resolve_request_from_robj(&request)?;
     let ax = parse_input_axis(axis)?;
+    // An error raised by `predicate` (or a non-logical result) used to read as FALSE and the
+    // bisection returned NULL. Keep the first failure and raise it.
+    let failure: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
     let pred = |obs: &Observation| -> bool {
+        if failure.borrow().is_some() {
+            return false;
+        }
         let obs_robj = observation_to_robj(obs);
-        predicate
-            .call(pairlist!(obs_robj))
-            .ok()
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false)
+        match predicate.call(pairlist!(obs_robj)) {
+            Ok(v) => match v.as_bool() {
+                Some(b) => b,
+                None => {
+                    *failure.borrow_mut() =
+                        Some("predicate did not return a single TRUE or FALSE".to_string());
+                    false
+                }
+            },
+            Err(e) => {
+                *failure.borrow_mut() = Some(format!("predicate raised an error: {e}"));
+                false
+            }
+        }
     };
-    let res = perturbation::bisect_axis(&resolved, ax, range_m, (lower, upper), &pred, tolerance)
-        .map_err(|e| err_msg(e.to_string()))?;
+    let res = perturbation::bisect_axis(&resolved, ax, range_m, (lower, upper), &pred, tolerance);
+    if let Some(msg) = failure.into_inner() {
+        return Err(err_msg(msg));
+    }
+    let res = res.map_err(|e| err_msg(e.to_string()))?;
     Ok(opt_f64_to_robj(res))
 }
 

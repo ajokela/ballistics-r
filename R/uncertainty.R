@@ -24,7 +24,12 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #' @param params Named list of `MonteCarloParams` (`num_simulations`,
 #'   `velocity_std_dev`, `angle_std_dev`, `bc_std_dev`, `wind_speed_std_dev`,
 #'   `target_distance`, `base_wind_speed`, `base_wind_direction`,
-#'   `azimuth_std_dev`).
+#'   `azimuth_std_dev`). The base wind may be given here or as `wind`, not both.
+#'
+#' The launch geometry is the CLI's `monte-carlo` one (and the WEZ's): the bore 1.5 m above
+#' the ground and the ground at 0, unless `inputs` sets `muzzle_height` /
+#' `ground_threshold`. Results are in SI units whatever `units` is (`units` converts the
+#' inputs and `hit_radius`).
 #' @param wind_direction_std_dev Standard deviation of wind direction (radians).
 #' @param seed Optional integer RNG seed for reproducibility.
 #' @param hit_radius Circular hit-zone radius (m in metric, in in imperial).
@@ -134,10 +139,13 @@ sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
 #' Linear-interpolated percentile over a sorted numeric vector
 #'
 #' @param sorted_values Sorted numeric vector.
-#' @param p Percentile in `[0, 100]`.
+#' @param p Probability in `[0, 1]` (as [stats::quantile()]'s `probs`): `0.5` is the median.
 #' @return Numeric scalar percentile.
 #' @export
 mc_percentile <- function(sorted_values, p) {
+  if (!is.numeric(p) || length(p) != 1L || is.na(p) || p < 0 || p > 1) {
+    stop("p is a probability in [0, 1] (0.5 = the median), not a percent")
+  }
   rust_mc_percentile(as.double(sorted_values), p)
 }
 
@@ -153,9 +161,11 @@ wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
   rust_wilson_interval(successes, trials, level)
 }
 
-#' Parse a WEZ target-size specification string (e.g. `"10in"`, `"18x30in"`, `"30cm"`)
+#' Parse a WEZ target-size specification string (e.g. `"18x30"`, `"5"`)
 #'
-#' @param spec Target size specification string.
+#' @param spec Target size, as the CLI's `monte-carlo --target-size`: `"WIDTHxHEIGHT"` for a
+#'   rectangle, or a single number for a circle of that RADIUS; inches in imperial, cm in
+#'   metric, with no unit suffix.
 #' @param units Unit system (`"metric"` or `"imperial"`).
 #' @return Named list describing the metric target geometry.
 #' @export
@@ -167,7 +177,9 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' Compute Weapon Employment Zone (WEZ) hit probability vs. range
 #'
 #' @param velocity Muzzle velocity (m/s in metric, fps in imperial).
-#' @param angle Zero/launch angle in radians (if `NULL`, auto-zeroed at 100 m / 100 yd).
+#' @param angle Zero/launch angle in radians. `NULL` (the default) zeroes the rifle the way the
+#'   WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
+#'   1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.
 #' @param bc Ballistic coefficient.
 #' @param mass Bullet mass (kg in metric, grains in imperial).
 #' @param diameter Bullet diameter (m in metric, inches in imperial).
@@ -181,7 +193,8 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param wind_direction Mean wind direction (radians).
 #' @param wind_vertical Vertical wind (m/s or mph).
 #' @param wind_call_error Wind-call estimation error SD (m/s or mph).
-#' @param target_size Spec string (e.g. `"18x30in"`, `"30cm"`) or list (`radius_m` or `width_m`/`height_m`).
+#' @param target_size Spec string as [parse_target_size()] (`"18x30"`, or `"5"` for a circle of
+#'   radius 5; inches in imperial, cm in metric) or list (`radius_m` or `width_m`/`height_m`).
 #' @param wez_start Start range (m or yd).
 #' @param wez_end End range (m or yd).
 #' @param wez_step Range step (m or yd).
@@ -232,13 +245,6 @@ compute_wez <- function(velocity,
   s_si <- if (units == "imperial") wez_start * 0.9144 else wez_start
   e_si <- if (units == "imperial") wez_end * 0.9144 else wez_end
   st_si <- if (units == "imperial") wez_step * 0.9144 else wez_step
-  if (is.null(angle)) {
-    inp <- ballistic_inputs(
-      bc_value = bc, bc_type = drag_model, bullet_mass = m_si,
-      muzzle_velocity = v_si, bullet_diameter = d_si, sight_height = 0.0381
-    )
-    angle <- rust_calculate_zero_angle(inp, 91.44, 0, NULL, NULL, FALSE)
-  }
   res <- rust_compute_wez(
     v_si, angle, bc, m_si, d_si, num_sims,
     vs_si, angle_std, bc_std, wsd_si, wind_direction_std,
@@ -247,6 +253,7 @@ compute_wez <- function(velocity,
     custom_drag_table, cd_scale, cant, sight_offset_lateral_m,
     humidity_percent, units
   )
+  attr(res, "units") <- units
   class(res) <- c("ballistics_wez", class(res))
   res
 }
@@ -302,7 +309,8 @@ perturbation_axes_in_group <- function(group) {
 
 #' Evaluate a `SolveRequestV1` at explicit downrange distances via the perturbation kernel
 #'
-#' @param request `SolveRequestV1` list or JSON string.
+#' @param request `SolveRequestV1` list or JSON string, or a resolved request (see
+#'   [as_resolved_request()]).
 #' @param ranges_m Numeric vector of downrange distances (m).
 #' @return A `data.frame` with columns `range_m, drop_m, windage_m, time_s, velocity_mps`.
 #' @export
@@ -312,7 +320,7 @@ perturbation_evaluate <- function(request, ranges_m) {
 
 #' Read the value of a single `InputAxis` from a solve request
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1` list.
+#' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Axis name (see [perturbation_axes()]).
 #' @return Scalar value of that axis, or `NULL` if unavailable.
 #' @export
@@ -322,18 +330,41 @@ perturbation_read_axis <- function(request, axis) {
 
 #' Return a copy of a solve request with one `InputAxis` modified
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1` list.
+#' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Axis name (see [perturbation_axes()]).
 #' @param value New axis value.
-#' @return Modified `SolveRequestV1` list.
+#' @return Modified `SolveRequestV1` list, rebuilt from the resolved request by the engine's
+#'   reverse conversion (pressure stated as absolute, wind as shooter-relative), so it can be
+#'   solved or passed to any decision-support function as an ordinary request.
 #' @export
 perturbation_with_axis <- function(request, axis, value) {
   rust_perturbation_with_axis(request, axis, value)
 }
 
+#' Mark a list as an already-resolved solve request
+#'
+#' The decision-support functions ([perturbation_read_axis()], [perturbation_with_axis()],
+#' [perturbation_central_difference()], [perturbation_bisect_axis()], [explain_difference()],
+#' [error_budget()], [tolerance_envelope()], [perturbation_evaluate()]) take either a
+#' `SolveRequestV1` or a resolved request (`ResolvedSolveRequestV1`). The two share field
+#' names but not meaning: a resolved pressure is already QNH-reduced and a resolved wind
+#' direction is already shooter-relative. So a resolved request must say so. The one
+#' returned by [solve_v1()] (`$resolved_request`) already does; use this for one built or read
+#' some other way (e.g. from JSON). Anything untagged is read as a `SolveRequestV1` and
+#' resolved first.
+#'
+#' @param x A `ResolvedSolveRequestV1` list.
+#' @return `x`, with class `"ballistics_resolved_request"` added.
+#' @export
+as_resolved_request <- function(x) {
+  if (!is.list(x)) stop("as_resolved_request() needs a list (a ResolvedSolveRequestV1)")
+  class(x) <- unique(c("ballistics_resolved_request", class(x)))
+  x
+}
+
 #' Compute central-difference drop and windage sensitivities along one `InputAxis`
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1` list.
+#' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Continuous axis name (see [perturbation_axes()]).
 #' @param ranges_m Numeric vector of ranges (m).
 #' @param step Optional finite-difference step size.
@@ -345,7 +376,7 @@ perturbation_central_difference <- function(request, axis, ranges_m, step = NULL
 
 #' Bisect a single continuous `InputAxis` against a monotone R predicate
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1` list.
+#' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Continuous axis name.
 #' @param range_m Evaluation range (m).
 #' @param lower Lower search bound.

@@ -7,7 +7,7 @@
 perturbation_read_axis(request, axis)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} or \code{ResolvedSolveRequestV1} list.}
+\item{request}{\code{SolveRequestV1} list, or a resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
 \item{axis}{Axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
 }

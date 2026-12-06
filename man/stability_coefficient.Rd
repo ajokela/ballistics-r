@@ -21,7 +21,8 @@ stability_coefficient(
 
 \item{pressure_hpa}{Station pressure (hPa).}
 
-\item{density_ratio}{Air density ratio (default \code{1.0}).}
+\item{density_ratio}{Ignored: the engine's Miller correction reads only the temperature and
+pressure. Kept for compatibility.}
 }
 \value{
 Gyroscopic stability factor Sg.

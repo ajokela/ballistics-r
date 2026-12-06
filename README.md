@@ -40,11 +40,11 @@ Download the package archive matching your **OS**, **CPU architecture**, and **R
 
 | Platform | Architecture | File Format | Install Command in R / RStudio |
 | --- | --- | --- | --- |
-| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.51.0_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
-| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.51.0_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.51.0_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
-| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.51.0_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.51.0.1_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
+| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.51.0.1_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.51.0.1_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.51.0.1_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.51.0.1_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
 
 > **RStudio GUI:** You can also click **Tools → Install Packages… → Install from: Package Archive File (.zip; .tar.gz)** and browse to the downloaded file. (Note: on Linux, R's `type = "source"` invokes `R CMD INSTALL`, which automatically detects the precompiled binary tarball and unpacks it without compiling.)
 
@@ -57,7 +57,7 @@ Requires a C compiler (Xcode CLT on macOS, `build-essential` on Linux, Rtools on
 pak::pak("ajokela/ballistics-r")
 
 # From a downloaded source tarball:
-install.packages("ballistics_0.51.0.tar.gz", repos = NULL, type = "source")
+install.packages("ballistics_0.51.0.1.tar.gz", repos = NULL, type = "source")
 
 # Or from a local checkout:
 install.packages(".", repos = NULL, type = "source")
@@ -65,7 +65,7 @@ install.packages(".", repos = NULL, type = "source")
 
 ### Release & Local Build Scripts
 
-- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.51.0 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
+- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.51.0.1 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
 - **R-universe Registry:** Tracked via [`ajokela/ajokela.r-universe.dev`](https://github.com/ajokela/ajokela.r-universe.dev) and published at [https://ajokela.r-universe.dev](https://ajokela.r-universe.dev).
 - **Local package build scripts:**
   - `./scripts/build-macos-binary.sh` — builds and verifies the universal source tarball and host macOS `.tgz`.
@@ -93,7 +93,8 @@ traj <- solve_trajectory(
   auto_zero = TRUE
 )
 print(traj)
-plot(traj, y = "drop")
+plot(traj, y = "drop")              # drop below the line of sight
+head(traj$points[, c("x", "drop", "z")])  # `drop` is the CLI's Drop column
 
 # Imperial convenience mode:
 traj_imp <- solve_trajectory(

@@ -7,7 +7,7 @@
 calculate_zero_angle(
   inputs = ballistic_inputs(),
   target_distance = 100,
-  target_height = 0,
+  target_height = NULL,
   wind = NULL,
   atmosphere = NULL,
   resolved = FALSE,
@@ -19,7 +19,10 @@ calculate_zero_angle(
 
 \item{target_distance}{Target distance (m in metric, yd in imperial).}
 
-\item{target_height}{Target height relative to bore/ground (m in metric, in in imperial).}
+\item{target_height}{Zero target height in the engine's sight-line frame (m in metric,
+in in imperial), measured from the same datum as \code{inputs$muzzle_height}. \code{NULL} (the
+default) zeroes on the line of sight, \code{muzzle_height + sight_height}, as the CLI does;
+\code{0} would be the bore line, one sight height low.}
 
 \item{wind}{Optional wind conditions list.}
 

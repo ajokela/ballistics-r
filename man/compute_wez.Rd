@@ -36,7 +36,9 @@ compute_wez(
 \arguments{
 \item{velocity}{Muzzle velocity (m/s in metric, fps in imperial).}
 
-\item{angle}{Zero/launch angle in radians (if \code{NULL}, auto-zeroed at 100 m / 100 yd).}
+\item{angle}{Zero/launch angle in radians. \code{NULL} (the default) zeroes the rifle the way the
+WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
+1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.}
 
 \item{bc}{Ballistic coefficient.}
 
@@ -64,7 +66,8 @@ compute_wez(
 
 \item{wind_call_error}{Wind-call estimation error SD (m/s or mph).}
 
-\item{target_size}{Spec string (e.g. \code{"18x30in"}, \code{"30cm"}) or list (\code{radius_m} or \code{width_m}/\code{height_m}).}
+\item{target_size}{Spec string as \code{\link[=parse_target_size]{parse_target_size()}} (\code{"18x30"}, or \code{"5"} for a circle of
+radius 5; inches in imperial, cm in metric) or list (\code{radius_m} or \code{width_m}/\code{height_m}).}
 
 \item{wez_start}{Start range (m or yd).}
 

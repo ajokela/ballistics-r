@@ -24,7 +24,7 @@ plan_corrections(
 
 \item{windage_cf}{Windage tracking CF (default \code{1.0}).}
 
-\item{preferences}{Optional \code{Preferences} list (\code{strategy}, etc.).}
+\item{preferences}{Optional \code{Preferences} list: \code{prefer_hold} (logical) and \code{max_hold_mil}.}
 }
 \value{
 Named list (\code{DialPlanReportV1}).

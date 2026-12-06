@@ -2,7 +2,7 @@
 % Please edit documentation in R/wind.R
 \name{parse_wind_direction}
 \alias{parse_wind_direction}
-\title{Parse a wind direction token (degrees or clock position like \code{"3oclock"})}
+\title{Parse a wind direction token (degrees, or a clock position like \code{"3oc"} or \code{"10h30"})}
 \usage{
 parse_wind_direction(token, standalone = FALSE)
 }
@@ -15,5 +15,5 @@ parse_wind_direction(token, standalone = FALSE)
 Named list with \code{degrees} and \code{was_clock}.
 }
 \description{
-Parse a wind direction token (degrees or clock position like \code{"3oclock"})
+Parse a wind direction token (degrees, or a clock position like \code{"3oc"} or \code{"10h30"})
 }

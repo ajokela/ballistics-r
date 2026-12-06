@@ -24,7 +24,7 @@ spin_damping_moment(
 
 \item{length_m}{Length (m).}
 
-\item{bullet_type}{Bullet type string.}
+\item{bullet_type}{Spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or \code{"cast"}.}
 }
 \value{
 Spin-damping moment (N*m).

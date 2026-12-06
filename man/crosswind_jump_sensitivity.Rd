@@ -27,7 +27,8 @@ crosswind_jump_sensitivity(
 \item{is_right_twist}{Logical.}
 }
 \value{
-Jump sensitivity.
+Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
+jump is linear in the crosswind).
 }
 \description{
 Crosswind aerodynamic-jump sensitivity (MOA per m/s)

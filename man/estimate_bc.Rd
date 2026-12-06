@@ -13,7 +13,7 @@ estimate_bc(
   mode = c("drop", "velocity"),
   atmosphere = NULL,
   zero_range = NULL,
-  sight_height = if (match.arg(units) == "imperial") 1.5 else 0.0381,
+  sight_height = if (match.arg(units) == "imperial") 2 else 0.05,
   units = c("metric", "imperial")
 )
 }

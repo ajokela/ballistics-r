@@ -61,7 +61,7 @@ correct_chrono_velocity <- function(measured_velocity,
 #' @param mass Bullet mass (kg or grains).
 #' @param diameter Bullet diameter (m or inches).
 #' @param zero_distance Zero range (m or yd).
-#' @param sight_height Sight height (m or in).
+#' @param sight_height Sight height (m or in; default 0.05 m / 2 in, the CLI's).
 #' @param temperature Optional ambient temperature (C or F).
 #' @param pressure Optional station pressure (hPa or inHg).
 #' @param humidity_pct Relative humidity percent.
@@ -77,7 +77,7 @@ true_velocity <- function(measured_drop_mil,
                           mass = if (match.arg(units) == "imperial") 168 else 0.010886,
                           diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
                           zero_distance = 100,
-                          sight_height = if (match.arg(units) == "imperial") 1.5 else 0.0381,
+                          sight_height = if (match.arg(units) == "imperial") 2 else 0.05,
                           temperature = NULL,
                           pressure = NULL,
                           humidity_pct = 50,
@@ -113,7 +113,7 @@ true_velocity <- function(measured_drop_mil,
 #' @param mass_gr Bullet weight (grains).
 #' @param diameter_in Bullet diameter (inches).
 #' @param zero_yd Zero distance (yards).
-#' @param sight_in Sight height (inches).
+#' @param sight_in Sight height (inches; default 2, the CLI's).
 #' @param temperature_f Optional ambient temperature (F).
 #' @param pressure_inhg Optional station pressure (inHg).
 #' @param humidity_pct Relative humidity percent.
@@ -130,7 +130,7 @@ multi_observation_truing <- function(observations,
                                      mass_gr = 168,
                                      diameter_in = 0.308,
                                      zero_yd = 100,
-                                     sight_in = 1.5,
+                                     sight_in = 2,
                                      temperature_f = NULL,
                                      pressure_inhg = NULL,
                                      humidity_pct = 50,
@@ -206,9 +206,11 @@ true_wind <- function(request, format = NULL, units = c("metric", "imperial")) {
   rust_solve_wind_truing(request, format, units)
 }
 
-#' Parse a wind-truing observation string (e.g. `"600:1.2mil"`)
+#' Parse a wind-truing observation string (e.g. `"600:-8.5"`)
 #'
-#' @param spec Observation string.
+#' @param spec Observation string `RANGE:RIGHT_IN[:SIGMA]`, as the CLI's `true-wind --miss`:
+#'   the range (yd in imperial, m in metric) and the miss to the RIGHT in inches (negative =
+#'   left), in both unit systems, with an optional standard deviation in inches.
 #' @param units Unit system (`"imperial"` or `"metric"`).
 #' @return Named list (`WindObservation`).
 #' @export
@@ -260,7 +262,7 @@ apply_dsf_trajectory <- function(inputs = ballistic_inputs(),
                                  atmosphere = NULL,
                                  max_range_m = 1500) {
   res <- rust_dsf_apply_to_trajectory(inputs, wind, atmosphere, max_range_m, dsf_points)
-  attr(res, "units") <- "metric"
+  res <- .convert_trajectory_result_units(res, "metric")
   class(res) <- c("ballistics_trajectory", class(res))
   res
 }

@@ -150,9 +150,10 @@ fn rust_calculate_lead(
     angle_deg: f64,
     range_m: f64,
 ) -> Result<Robj> {
-    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let mut inp = robj_to_ballistic_inputs(&inputs)?;
     let w = robj_to_wind_conditions(&wind)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
     let sol = moving_target::calculate_lead_with_station_presence(
         inp, w, a, speed_mps, angle_deg, range_m, presence,
     )
@@ -297,9 +298,22 @@ fn rust_bridge_call(request: Robj) -> Result<Robj> {
     json_to_robj(&val)
 }
 
+/// The ballistics-engine version this package was built against, as the engine itself reports
+/// it (every bridge envelope carries `engine_version`). Not this glue crate's own
+/// `CARGO_PKG_VERSION`, which is the R package's and need not match the engine's.
 #[extendr]
-fn rust_engine_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+fn rust_engine_version() -> Result<String> {
+    engine_version_string()
+}
+
+/// See [`rust_engine_version`].
+pub fn engine_version_string() -> Result<String> {
+    let out = bridge::bridge_call(r#"{"api_version":1,"command":"meta.version","request":{}}"#);
+    let v: serde_json::Value = serde_json::from_str(&out).map_err(|e| err_msg(e.to_string()))?;
+    v.get("engine_version")
+        .and_then(|x| x.as_str())
+        .map(str::to_owned)
+        .ok_or_else(|| err_msg("the engine's bridge reported no engine_version"))
 }
 
 extendr_module! {

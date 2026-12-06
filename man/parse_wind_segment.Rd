@@ -7,13 +7,16 @@
 parse_wind_segment(spec, imperial = FALSE)
 }
 \arguments{
-\item{spec}{Wind segment string (e.g. \code{"10:90:500"} or \code{"10@3oclock:500"}).}
+\item{spec}{Wind segment string, \verb{SPEED:ANGLE:UNTIL[:VERTICAL]}, as the CLI's \code{--wind-segment}
+(e.g. \code{"10:90:500"}, \code{"10:3oc:500"}, \code{"10:10h30:500:1"}). The angle is degrees or a clock
+position (\verb{3oc}, \verb{10h30}).}
 
 \item{imperial}{Logical; interpret speed/distance in imperial units (mph/yd).}
 }
 \value{
 Named list with \code{speed_kmh}, \code{angle_deg}, \code{until_m}, \code{vertical_mps},
-and \code{has_explicit_vertical}.
+\code{has_explicit_vertical} (a 4th, vertical field was given) and \code{angle_was_clock} (the
+angle was written as a clock position).
 }
 \description{
 Parse a CLI-style wind segment specification string

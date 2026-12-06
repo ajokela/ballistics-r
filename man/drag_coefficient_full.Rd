@@ -22,7 +22,9 @@ drag_coefficient_full(
 
 \item{drag_model}{Drag model string.}
 
-\item{apply_transonic_correction}{Logical; include transonic wave-drag correction.}
+\item{apply_transonic_correction}{Logical; kept for compatibility. It has no effect on the
+reference G tables, which already include transonic drag (the engine does not add it a
+second time, MBA-1155).}
 
 \item{apply_reynolds_correction}{Logical; include low-Reynolds correction.}
 

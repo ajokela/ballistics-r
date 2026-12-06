@@ -18,7 +18,7 @@ compare_loads(
   windage_click = NULL,
   elevation_cf = 1,
   windage_cf = 1,
-  sight_height = if (match.arg(units) == "imperial") 1.5 else 38.1,
+  sight_height = if (match.arg(units) == "imperial") 2 else 50,
   temperature = NULL,
   pressure = NULL,
   pressure_type = NULL,

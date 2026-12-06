@@ -12,7 +12,7 @@ solve_request_v1(
   muzzle_velocity_mps = 807.72,
   max_range_m = 1000,
   zero_distance_m = 100,
-  sight_height_m = 0.0381,
+  sight_height_m = 0.05,
   twist_rate_m_per_turn = 0.254,
   twist_direction = "right",
   length_m = NULL,

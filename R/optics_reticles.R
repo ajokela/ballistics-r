@@ -116,7 +116,7 @@ revolution_annotation <- function(clicks_from_zero, clicks_per_rev) {
 #' @param range_m Target range (m).
 #' @param elevation_cf Elevation tracking CF (default `1.0`).
 #' @param windage_cf Windage tracking CF (default `1.0`).
-#' @param preferences Optional `Preferences` list (`strategy`, etc.).
+#' @param preferences Optional `Preferences` list: `prefer_hold` (logical) and `max_hold_mil`.
 #' @return Named list (`DialPlanReportV1`).
 #' @export
 plan_corrections <- function(correction,

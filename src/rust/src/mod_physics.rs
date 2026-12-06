@@ -51,6 +51,82 @@ fn parse_precession_params(robj: &Robj) -> Result<PrecessionNutationParams> {
 
 // --- Spin drift ---
 
+
+/// A name from one of the engine's fixed vocabularies, canonicalized. The engine falls back to
+/// generic coefficients for ANY unrecognized name, silently; refuse it here instead.
+fn known_name(what: &str, given: &str, table: &[(&[&str], &'static str)]) -> Result<&'static str> {
+    let key = given.trim().to_ascii_lowercase();
+    for (aliases, canonical) in table {
+        if aliases.contains(&key.as_str()) {
+            return Ok(canonical);
+        }
+    }
+    let valid: Vec<&str> = table.iter().flat_map(|(a, _)| a.iter().copied()).collect();
+    Err(err_msg(format!("Unknown {what} '{given}'. Valid values: {}", valid.join(", "))))
+}
+
+/// Pitch-damping coefficient sets (`pitch_damping::PitchDampingCoefficients`). `match` is the
+/// match boat-tail set, as `spin_drift` maps it, so the same name means the same coefficients
+/// in every function.
+fn pitch_damping_type(s: &str) -> Result<&'static str> {
+    known_name("pitch-damping bullet type", s, &[
+        (&["match", "match_boat_tail"], "match_boat_tail"),
+        (&["match_flat_base"], "match_flat_base"),
+        (&["vld"], "vld"),
+        (&["hunting"], "hunting"),
+        (&["fmj"], "fmj"),
+    ])
+}
+
+/// Spin-decay parameter sets (`spin_decay::SpinDecayParameters`).
+fn spin_decay_type(s: &str) -> Result<&'static str> {
+    known_name("spin-decay bullet type", s, &[
+        (&["match"], "match"),
+        (&["hunting"], "hunting"),
+        (&["fmj"], "fmj"),
+        (&["cast"], "cast"),
+    ])
+}
+
+/// Yaw-of-repose bullet types (`spin_drift::calculate_yaw_of_repose`).
+fn yaw_bullet_type(s: &str) -> Result<&'static str> {
+    known_name("bullet type", s, &[
+        (&["match"], "match"),
+        (&["hunting"], "hunting"),
+        (&["fmj"], "fmj"),
+        (&["vld"], "vld"),
+    ])
+}
+
+/// Advanced spin-drift bullet types (`spin_drift_advanced`).
+fn advanced_spin_type(s: &str) -> Result<&'static str> {
+    known_name("bullet type", s, &[
+        (&["match", "bthp", "boat_tail"], "match"),
+        (&["vld", "very_low_drag"], "vld"),
+        (&["hybrid", "hybrid_ogive"], "hybrid"),
+        (&["flat_base", "fb"], "flat_base"),
+    ])
+}
+
+/// Advanced-stability bullet types (`stability_advanced`).
+fn advanced_stability_type(s: &str) -> Result<&'static str> {
+    known_name("bullet type", s, &[
+        (&["match", "bthp"], "match"),
+        (&["vld", "very_low_drag"], "vld"),
+        (&["hybrid"], "hybrid"),
+        (&["hunting"], "hunting"),
+    ])
+}
+
+/// Moment-of-inertia shapes (`spin_decay` / `pitch_damping`).
+fn inertia_shape(s: &str) -> Result<&'static str> {
+    known_name("projectile shape", s, &[
+        (&["cylinder"], "cylinder"),
+        (&["ogive"], "ogive"),
+        (&["boat_tail"], "boat_tail"),
+    ])
+}
+
 #[extendr]
 fn rust_litz_drift_inches(sg: Doubles, t_s: Doubles) -> Result<Doubles> {
     let n = sg.len().max(t_s.len());
@@ -138,22 +214,25 @@ fn rust_calculate_yaw_of_repose(
     mach: f64,
     bullet_type: &str,
     use_pitch_damping: bool,
-) -> Robj {
-    let (yaw, conv) = spin_drift::calculate_yaw_of_repose(
-        stability_factor,
-        velocity_mps,
-        spin_rate_rad_s,
-        wind_velocity_mps,
-        pitch_rate_rad_s,
-        air_density_kg_m3,
-        caliber_inches,
-        length_inches,
-        mass_grains,
-        mach,
-        bullet_type,
-        use_pitch_damping,
-    );
-    list!(yaw_rad = yaw, convergence_rate = conv).into()
+) -> Result<Robj> {
+    let bullet_type = yaw_bullet_type(bullet_type)?;
+    Ok({
+        let (yaw, conv) = spin_drift::calculate_yaw_of_repose(
+            stability_factor,
+            velocity_mps,
+            spin_rate_rad_s,
+            wind_velocity_mps,
+            pitch_rate_rad_s,
+            air_density_kg_m3,
+            caliber_inches,
+            length_inches,
+            mass_grains,
+            mach,
+            bullet_type,
+            use_pitch_damping,
+        );
+        list!(yaw_rad = yaw, convergence_rate = conv).into()
+    })
 }
 
 #[extendr]
@@ -257,19 +336,22 @@ fn rust_calculate_advanced_spin_drift(
     air_density_kg_m3: f64,
     is_right_twist: bool,
     bullet_type: &str,
-) -> f64 {
-    spin_drift_advanced::calculate_advanced_spin_drift(
-        stability_factor,
-        time_of_flight_s,
-        velocity_mps,
-        muzzle_velocity_mps,
-        spin_rate_rad_s,
-        caliber_m,
-        mass_kg,
-        air_density_kg_m3,
-        is_right_twist,
-        bullet_type,
-    )
+) -> Result<f64> {
+    let bullet_type = advanced_spin_type(bullet_type)?;
+    Ok({
+        spin_drift_advanced::calculate_advanced_spin_drift(
+            stability_factor,
+            time_of_flight_s,
+            velocity_mps,
+            muzzle_velocity_mps,
+            spin_rate_rad_s,
+            caliber_m,
+            mass_kg,
+            air_density_kg_m3,
+            is_right_twist,
+            bullet_type,
+        )
+    })
 }
 
 #[extendr]
@@ -320,16 +402,19 @@ fn rust_calculate_spin_damping_moment(
     caliber_m: f64,
     length_m: f64,
     bullet_type: &str,
-) -> f64 {
-    let params = SpinDecayParameters::from_bullet_type(bullet_type);
-    spin_decay::calculate_spin_damping_moment(
-        spin_rate_rad_s,
-        velocity_mps,
-        air_density_kg_m3,
-        caliber_m,
-        length_m,
-        &params,
-    )
+) -> Result<f64> {
+    let bullet_type = spin_decay_type(bullet_type)?;
+    Ok({
+        let params = SpinDecayParameters::from_bullet_type(bullet_type);
+        spin_decay::calculate_spin_damping_moment(
+            spin_rate_rad_s,
+            velocity_mps,
+            air_density_kg_m3,
+            caliber_m,
+            length_m,
+            &params,
+        )
+    })
 }
 
 #[extendr]
@@ -338,8 +423,11 @@ fn rust_calculate_moment_of_inertia(
     caliber_m: f64,
     length_m: f64,
     shape: &str,
-) -> f64 {
-    spin_decay::calculate_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
+) -> Result<f64> {
+    let shape = inertia_shape(shape)?;
+    Ok({
+        spin_decay::calculate_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
+    })
 }
 
 #[extendr]
@@ -352,18 +440,22 @@ fn rust_calculate_spin_decay_rate(
     length_inches: f64,
     bullet_type: &str,
     bullet_shape: &str,
-) -> f64 {
-    let params = SpinDecayParameters::from_bullet_type(bullet_type);
-    spin_decay::calculate_spin_decay_rate(
-        spin_rate_rad_s,
-        velocity_mps,
-        air_density_kg_m3,
-        mass_grains,
-        caliber_inches,
-        length_inches,
-        &params,
-        bullet_shape,
-    )
+) -> Result<f64> {
+    let bullet_type = spin_decay_type(bullet_type)?;
+    let bullet_shape = inertia_shape(bullet_shape)?;
+    Ok({
+        let params = SpinDecayParameters::from_bullet_type(bullet_type);
+        spin_decay::calculate_spin_decay_rate(
+            spin_rate_rad_s,
+            velocity_mps,
+            air_density_kg_m3,
+            mass_grains,
+            caliber_inches,
+            length_inches,
+            &params,
+            bullet_shape,
+        )
+    })
 }
 
 #[extendr]
@@ -376,18 +468,23 @@ fn rust_update_spin_rate(
     caliber_inches: f64,
     length_inches: f64,
     bullet_type: Nullable<String>,
-) -> f64 {
-    let params = opt_string(bullet_type).map(|s| SpinDecayParameters::from_bullet_type(&s));
-    spin_decay::update_spin_rate(
-        initial_spin_rad_s,
-        time_elapsed_s,
-        velocity_mps,
-        air_density_kg_m3,
-        mass_grains,
-        caliber_inches,
-        length_inches,
-        params.as_ref(),
-    )
+) -> Result<f64> {
+    let params = match opt_string(bullet_type) {
+        Some(t) => Some(SpinDecayParameters::from_bullet_type(spin_decay_type(&t)?)),
+        None => None,
+    };
+    Ok({
+        spin_decay::update_spin_rate(
+            initial_spin_rad_s,
+            time_elapsed_s,
+            velocity_mps,
+            air_density_kg_m3,
+            mass_grains,
+            caliber_inches,
+            length_inches,
+            params.as_ref(),
+        )
+    })
 }
 
 #[extendr]
@@ -399,34 +496,42 @@ fn rust_calculate_spin_decay_correction_factor(
     caliber_inches: f64,
     length_inches: f64,
     bullet_type: Nullable<String>,
-) -> f64 {
-    let params = opt_string(bullet_type).map(|s| SpinDecayParameters::from_bullet_type(&s));
-    spin_decay::calculate_spin_decay_correction_factor(
-        time_elapsed_s,
-        velocity_mps,
-        air_density_kg_m3,
-        mass_grains,
-        caliber_inches,
-        length_inches,
-        params.as_ref(),
-    )
+) -> Result<f64> {
+    let params = match opt_string(bullet_type) {
+        Some(t) => Some(SpinDecayParameters::from_bullet_type(spin_decay_type(&t)?)),
+        None => None,
+    };
+    Ok({
+        spin_decay::calculate_spin_decay_correction_factor(
+            time_elapsed_s,
+            velocity_mps,
+            air_density_kg_m3,
+            mass_grains,
+            caliber_inches,
+            length_inches,
+            params.as_ref(),
+        )
+    })
 }
 
 // --- Pitch damping ---
 
 #[extendr]
-fn rust_calculate_pitch_damping_coefficient(mach: Doubles, bullet_type: &str) -> Doubles {
-    let coeffs = PitchDampingCoefficients::from_bullet_type(bullet_type);
-    Doubles::from_values(mach.iter().map(|m| {
-        if m.is_na() {
-            Rfloat::na()
-        } else {
-            Rfloat::from(pitch_damping::calculate_pitch_damping_coefficient(
-                m.0,
-                &coeffs,
-            ))
-        }
-    }).collect::<Vec<Rfloat>>())
+fn rust_calculate_pitch_damping_coefficient(mach: Doubles, bullet_type: &str) -> Result<Doubles> {
+    let bullet_type = pitch_damping_type(bullet_type)?;
+    Ok({
+        let coeffs = PitchDampingCoefficients::from_bullet_type(bullet_type);
+        Doubles::from_values(mach.iter().map(|m| {
+            if m.is_na() {
+                Rfloat::na()
+            } else {
+                Rfloat::from(pitch_damping::calculate_pitch_damping_coefficient(
+                    m.0,
+                    &coeffs,
+                ))
+            }
+        }).collect::<Vec<Rfloat>>())
+    })
 }
 
 #[extendr]
@@ -438,17 +543,20 @@ fn rust_calculate_pitch_damping_moment(
     length_m: f64,
     mach: f64,
     bullet_type: &str,
-) -> f64 {
-    let coeffs = PitchDampingCoefficients::from_bullet_type(bullet_type);
-    pitch_damping::calculate_pitch_damping_moment(
-        pitch_rate_rad_s,
-        velocity_mps,
-        air_density_kg_m3,
-        caliber_m,
-        length_m,
-        mach,
-        &coeffs,
-    )
+) -> Result<f64> {
+    let bullet_type = pitch_damping_type(bullet_type)?;
+    Ok({
+        let coeffs = PitchDampingCoefficients::from_bullet_type(bullet_type);
+        pitch_damping::calculate_pitch_damping_moment(
+            pitch_rate_rad_s,
+            velocity_mps,
+            air_density_kg_m3,
+            caliber_m,
+            length_m,
+            mach,
+            &coeffs,
+        )
+    })
 }
 
 #[extendr]
@@ -457,8 +565,11 @@ fn rust_calculate_transverse_moment_of_inertia(
     caliber_m: f64,
     length_m: f64,
     shape: &str,
-) -> f64 {
-    pitch_damping::calculate_transverse_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
+) -> Result<f64> {
+    let shape = inertia_shape(shape)?;
+    Ok({
+        pitch_damping::calculate_transverse_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
+    })
 }
 
 #[extendr]
@@ -479,21 +590,24 @@ fn rust_calculate_damped_yaw_of_repose(
     mass_grains: f64,
     mach: f64,
     bullet_type: &str,
-) -> Robj {
-    let (yaw, conv) = pitch_damping::calculate_damped_yaw_of_repose(
-        stability_factor,
-        velocity_mps,
-        spin_rate_rad_s,
-        wind_velocity_mps,
-        pitch_rate_rad_s,
-        air_density_kg_m3,
-        caliber_inches,
-        length_inches,
-        mass_grains,
-        mach,
-        bullet_type,
-    );
-    list!(yaw_rad = yaw, convergence_rate = conv).into()
+) -> Result<Robj> {
+    let bullet_type = pitch_damping_type(bullet_type)?;
+    Ok({
+        let (yaw, conv) = pitch_damping::calculate_damped_yaw_of_repose(
+            stability_factor,
+            velocity_mps,
+            spin_rate_rad_s,
+            wind_velocity_mps,
+            pitch_rate_rad_s,
+            air_density_kg_m3,
+            caliber_inches,
+            length_inches,
+            mass_grains,
+            mach,
+            bullet_type,
+        );
+        list!(yaw_rad = yaw, convergence_rate = conv).into()
+    })
 }
 
 #[extendr]
@@ -665,7 +779,10 @@ fn rust_calculate_sight_correction_for_jump(
     let jc = robj_to_aero_jump(&jump_components)?;
     let (elev, wind) =
         aerodynamic_jump::calculate_sight_correction_for_jump(&jc, zero_range_m, sight_height_m);
-    Ok(list!(elevation_rad = elev, windage_rad = wind).into())
+    // The engine returns the correction in MOA (`-vertical_jump_moa`, `-horizontal_jump_moa`);
+    // the fields are named and documented in radians.
+    let moa_to_rad = std::f64::consts::PI / (180.0 * 60.0);
+    Ok(list!(elevation_rad = elev * moa_to_rad, windage_rad = wind * moa_to_rad).into())
 }
 
 #[extendr]
@@ -677,7 +794,10 @@ fn rust_calculate_crosswind_jump_sensitivity(
     twist_rate_calibers: f64,
     is_right_twist: bool,
 ) -> f64 {
-    aerodynamic_jump::calculate_crosswind_jump_sensitivity(
+    // The engine's sensitivity is MOA per MPH of crosswind (it evaluates a 1 mph crosswind);
+    // R documents MOA per m/s. 1 m/s = 1 / 0.44704 mph, and the jump is linear in crosswind.
+    (1.0 / 0.44704)
+        * aerodynamic_jump::calculate_crosswind_jump_sensitivity(
         muzzle_velocity_mps,
         spin_rate_rad_s,
         caliber_m,
@@ -698,24 +818,44 @@ fn rust_brent_root_find(
     max_iterations: f64,
 ) -> Result<Robj> {
     let max_iter = f64_to_usize(max_iterations, "max_iterations")?;
+    // An error raised by `f` (or a non-numeric result) used to become NaN, which the bracket
+    // test does not catch, so the search reported success. Keep the first failure, stop
+    // evaluating `f`, and raise it.
+    let failure: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
     let res = angle_calculations::brent_root_find(
         |x| {
-            f.call(pairlist!(x))
-                .ok()
-                .and_then(|v| v.as_real().or_else(|| v.as_integer().map(|i| i as f64)))
-                .unwrap_or(f64::NAN)
+            if failure.borrow().is_some() {
+                return f64::NAN;
+            }
+            match f.call(pairlist!(x)) {
+                Ok(v) => match v.as_real().or_else(|| v.as_integer().map(|i| i as f64)) {
+                    Some(y) => y,
+                    None => {
+                        *failure.borrow_mut() =
+                            Some(format!("f({x}) did not return a single number"));
+                        f64::NAN
+                    }
+                },
+                Err(e) => {
+                    *failure.borrow_mut() = Some(format!("f({x}) raised an error: {e}"));
+                    f64::NAN
+                }
+            }
         },
         a,
         b,
         x_tolerance,
         max_iter,
-    )
-    .map_err(err_msg)?;
+    );
+    if let Some(msg) = failure.into_inner() {
+        return Err(err_msg(msg));
+    }
+    let res = res.map_err(err_msg)?;
     Ok(list!(
         angle_rad = res.angle_rad,
         iterations_used = res.iterations_used as i32,
         final_error = res.final_error,
-        success = res.success
+        success = res.success && res.final_error.is_finite()
     )
     .into())
 }
@@ -800,19 +940,22 @@ fn rust_calculate_advanced_stability(
     bullet_type: &str,
     has_boat_tail: bool,
     has_plastic_tip: bool,
-) -> f64 {
-    stability_advanced::calculate_advanced_stability(
-        mass_grains,
-        velocity_fps,
-        twist_rate_inches,
-        caliber_inches,
-        length_inches,
-        air_density_kg_m3,
-        temperature_k,
-        bullet_type,
-        has_boat_tail,
-        has_plastic_tip,
-    )
+) -> Result<f64> {
+    let bullet_type = advanced_stability_type(bullet_type)?;
+    Ok({
+        stability_advanced::calculate_advanced_stability(
+            mass_grains,
+            velocity_fps,
+            twist_rate_inches,
+            caliber_inches,
+            length_inches,
+            air_density_kg_m3,
+            temperature_k,
+            bullet_type,
+            has_boat_tail,
+            has_plastic_tip,
+        )
+    })
 }
 
 #[extendr]

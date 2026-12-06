@@ -97,8 +97,11 @@ local_atmosphere <- function(altitude_m,
 #'   `temperature_c`, `pressure_hpa`, `humidity_percent`) or uniform air
 #'   (`density_kg_m3`, `speed_of_sound_mps`).
 #' @param downrange_m Numeric vector of downrange distances (m).
-#' @param altitude_m Numeric vector of altitudes (m).
-#' @param atmo_segments Optional downrange atmosphere segments.
+#' @param altitude_m Numeric vector of altitudes above MEAN SEA LEVEL (m), not above the
+#'   station: the default 0 is sea level, so for a station at 1500 m pass 1500 to read the
+#'   station's own air.
+#' @param atmo_segments Optional downrange atmosphere segments (`temperature_c`,
+#'   `pressure_hpa`, `humidity_percent`, `until_m`).
 #' @return A `data.frame` with `density_kg_m3`, `speed_of_sound_mps`,
 #'   `temperature_k`, and `pressure_pa`.
 #' @export

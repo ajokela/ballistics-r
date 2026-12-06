@@ -12,7 +12,7 @@ true_velocity(
   mass = if (match.arg(units) == "imperial") 168 else 0.010886,
   diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
   zero_distance = 100,
-  sight_height = if (match.arg(units) == "imperial") 1.5 else 0.0381,
+  sight_height = if (match.arg(units) == "imperial") 2 else 0.05,
   temperature = NULL,
   pressure = NULL,
   humidity_pct = 50,
@@ -36,7 +36,7 @@ true_velocity(
 
 \item{zero_distance}{Zero range (m or yd).}
 
-\item{sight_height}{Sight height (m or in).}
+\item{sight_height}{Sight height (m or in; default 0.05 m / 2 in, the CLI's).}
 
 \item{temperature}{Optional ambient temperature (C or F).}
 

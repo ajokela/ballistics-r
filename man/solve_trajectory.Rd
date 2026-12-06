@@ -27,18 +27,30 @@ solve_trajectory(
 
 \item{time_step}{Optional integration time step in seconds.}
 
-\item{wind_segments}{Optional \code{data.frame} or list of downrange wind segments.}
+\item{wind_segments}{Optional downrange wind segments: a \code{data.frame} or list with
+\code{speed_kmh}, \code{angle_deg} (wind-FROM, degrees), \code{until_m} and optional \code{vertical_mps}.
+These keys state their units and are read in them whatever \code{units} is.}
 
-\item{atmo_segments}{Optional \code{data.frame} or list of downrange atmosphere segments.}
+\item{atmo_segments}{Optional downrange atmosphere segments with \code{temperature_c},
+\code{pressure_hpa}, \code{humidity_percent} and \code{until_m}, read in those units whatever \code{units} is.}
 
 \item{units}{Unit system: \code{"metric"} (SI, default) or \code{"imperial"}.}
 
 \item{auto_zero}{Logical; if \code{TRUE} and \code{inputs$muzzle_angle} is not set,
 automatically solves the zero launch angle at \code{inputs$target_distance}
-before integrating.}
+before integrating. The rifle is zeroed on its line of sight
+(\code{muzzle_height + sight_height}), as the CLI zeroes, unless
+\code{inputs$target_height} gives another zero height in the same frame.}
 }
 \value{
-An object of S3 class \code{"ballistics_trajectory"}.
+An object of S3 class \code{"ballistics_trajectory"}. Its \code{points} data frame has
+\code{x} (downrange), \code{y} (height in the solver's frame: the muzzle starts at
+\code{muzzle_height}, 0 by default), \code{z} (lateral, positive right), and \code{drop}, the drop
+below the line of sight (\code{line_of_sight_height_m - y}, positive below), the same
+quantity as \code{solve_v1()}'s \code{drop_m} and the CLI's Drop column. In imperial, \code{x} is in
+yards, \code{y}, \code{z}, \code{drop} and \code{max_height} are in inches, and every converted field is
+named for its unit: \code{line_of_sight_height_in}, \code{station_speed_of_sound_fps} and
+\code{mach_1_2_distance_yd} / \code{mach_1_0_distance_yd} / \code{mach_0_9_distance_yd}.
 }
 \description{
 Runs \code{ballistics_engine::TrajectorySolver} and returns summary metrics plus

@@ -8,7 +8,7 @@ convert_bc_segments(
   segments,
   source_model = "G1",
   target_model = "G7",
-  speed_of_sound_fps = 1116.45
+  speed_of_sound_fps = 340.29/0.3048
 )
 }
 \arguments{

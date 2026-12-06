@@ -66,7 +66,8 @@ dynamic_stability_spin <- function(bullet_mass_grains, velocity_mps, spin_rate_r
 #' @param length_inches Length (inches).
 #' @param mass_grains Mass (grains).
 #' @param mach Mach number.
-#' @param bullet_type Bullet type string (default `"match"`).
+#' @param bullet_type Bullet type: `"match"` (default), `"hunting"`, `"fmj"` or `"vld"`.
+#'   Any other name is an error.
 #' @param use_pitch_damping Logical.
 #' @return Named list with `yaw_rad` and `convergence_rate`.
 #' @export
@@ -148,7 +149,8 @@ enhanced_spin_drift <- function(bullet_mass_grains, velocity_mps, twist_rate_in,
 #' @param velocity_mps Velocity (m/s).
 #' @param twist_rate Twist rate (inches/turn).
 #' @param is_twist_right Logical.
-#' @param caliber Caliber (m).
+#' @param caliber Ignored: the engine's simple model does not use the caliber. Kept for
+#'   compatibility.
 #' @return Spin drift in meters.
 #' @export
 enhanced_spin_drift_simple <- function(time_s, stability, velocity_mps, twist_rate,
@@ -169,7 +171,8 @@ enhanced_spin_drift_simple <- function(time_s, stability, velocity_mps, twist_ra
 #' @param mass_kg Mass (kg).
 #' @param air_density_kg_m3 Air density (kg/m^3).
 #' @param is_right_twist Logical.
-#' @param bullet_type Bullet type string.
+#' @param bullet_type Bullet type: `"match"` (or `"bthp"`, `"boat_tail"`), `"vld"`,
+#'   `"hybrid"` or `"flat_base"`. Any other name is an error.
 #' @return Spin drift in meters.
 #' @export
 advanced_spin_drift <- function(stability_factor, time_of_flight_s, velocity_mps,
@@ -222,7 +225,7 @@ spin_drift_ml_correction <- function(base_drift, stability, mach, time_s,
 #' @param air_density_kg_m3 Air density (kg/m^3).
 #' @param caliber_m Caliber (m).
 #' @param length_m Length (m).
-#' @param bullet_type Bullet type string.
+#' @param bullet_type Spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or `"cast"`.
 #' @return Spin-damping moment (N*m).
 #' @export
 spin_damping_moment <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
@@ -237,7 +240,8 @@ spin_damping_moment <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3
 #' @param mass_kg Mass (kg).
 #' @param caliber_m Caliber (m).
 #' @param length_m Length (m).
-#' @param shape Bullet shape string (e.g. `"boat_tail"`, `"spitzer"`).
+#' @param shape Shape for the moment of inertia: `"cylinder"`, `"ogive"` or `"boat_tail"`.
+#'   Any other name is an error.
 #' @return Axial moment of inertia (kg*m^2).
 #' @export
 moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "boat_tail") {
@@ -252,8 +256,9 @@ moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "boat_tail")
 #' @param mass_grains Mass (grains).
 #' @param caliber_inches Caliber (inches).
 #' @param length_inches Length (inches).
-#' @param bullet_type Bullet type string.
-#' @param bullet_shape Bullet shape string.
+#' @param bullet_type Spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or `"cast"`.
+#' @param bullet_shape Shape for the moment of inertia: `"cylinder"`, `"ogive"` or
+#'   `"boat_tail"`.
 #' @return Spin decay rate (rad/s^2).
 #' @export
 spin_decay_rate <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
@@ -274,7 +279,8 @@ spin_decay_rate <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
 #' @param mass_grains Mass (grains).
 #' @param caliber_inches Caliber (inches).
 #' @param length_inches Length (inches).
-#' @param bullet_type Optional bullet type string.
+#' @param bullet_type Optional spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or
+#'   `"cast"`.
 #' @return Updated spin rate (rad/s).
 #' @export
 update_spin_rate <- function(initial_spin_rad_s, time_elapsed_s, velocity_mps,
@@ -294,7 +300,8 @@ update_spin_rate <- function(initial_spin_rad_s, time_elapsed_s, velocity_mps,
 #' @param mass_grains Mass (grains).
 #' @param caliber_inches Caliber (inches).
 #' @param length_inches Length (inches).
-#' @param bullet_type Optional bullet type string.
+#' @param bullet_type Optional spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or
+#'   `"cast"`.
 #' @return Spin retention factor in `[0, 1]`.
 #' @export
 spin_decay_correction_factor <- function(time_elapsed_s, velocity_mps, air_density_kg_m3,
@@ -309,7 +316,9 @@ spin_decay_correction_factor <- function(time_elapsed_s, velocity_mps, air_densi
 #' Pitch damping coefficient `C_mq + C_m_alpha_dot` vs. Mach (vectorized)
 #'
 #' @param mach Numeric vector of Mach numbers.
-#' @param bullet_type Bullet type string.
+#' @param bullet_type Pitch-damping bullet type: `"match"` (the match boat-tail set),
+#'   `"match_boat_tail"`, `"match_flat_base"`, `"vld"`, `"hunting"` or `"fmj"`. Any other
+#'   name is an error.
 #' @return Numeric vector of pitch damping coefficients.
 #' @export
 pitch_damping_coefficient <- function(mach, bullet_type = "match") {
@@ -324,7 +333,9 @@ pitch_damping_coefficient <- function(mach, bullet_type = "match") {
 #' @param caliber_m Caliber (m).
 #' @param length_m Length (m).
 #' @param mach Mach number.
-#' @param bullet_type Bullet type string.
+#' @param bullet_type Pitch-damping bullet type: `"match"` (the match boat-tail set),
+#'   `"match_boat_tail"`, `"match_flat_base"`, `"vld"`, `"hunting"` or `"fmj"`. Any other
+#'   name is an error.
 #' @return Pitch damping moment (N*m).
 #' @export
 pitch_damping_moment <- function(pitch_rate_rad_s, velocity_mps, air_density_kg_m3,
@@ -368,7 +379,9 @@ angular_acceleration <- function(moment, moment_of_inertia) {
 #' @param length_inches Length (inches).
 #' @param mass_grains Mass (grains).
 #' @param mach Mach number.
-#' @param bullet_type Bullet type string.
+#' @param bullet_type Pitch-damping bullet type: `"match"` (the match boat-tail set),
+#'   `"match_boat_tail"`, `"match_flat_base"`, `"vld"`, `"hunting"` or `"fmj"`. Any other
+#'   name is an error.
 #' @return Named list with `yaw_rad` and `convergence_rate`.
 #' @export
 damped_yaw_of_repose <- function(stability_factor, velocity_mps, spin_rate_rad_s,
@@ -514,9 +527,10 @@ aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps
 #' @param jump_components Result list from [aerodynamic_jump()].
 #' @param zero_range_m Zero range (m).
 #' @param sight_height_m Sight height (m).
-#' @return Named list with `elevation_rad` and `windage_rad`.
+#' @return Named list with `elevation_rad` and `windage_rad`, the correction in radians (the
+#'   engine works in MOA; 1 MOA = pi / 10800 rad).
 #' @export
-sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight_height_m = 0.0381) {
+sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight_height_m = 0.05) {
   rust_calculate_sight_correction_for_jump(jump_components, zero_range_m, sight_height_m)
 }
 
@@ -528,7 +542,8 @@ sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight
 #' @param mass_kg Mass (kg).
 #' @param twist_rate_calibers Twist rate in calibers/turn.
 #' @param is_right_twist Logical.
-#' @return Jump sensitivity.
+#' @return Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
+#'   jump is linear in the crosswind).
 #' @export
 crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, caliber_m,
                                        mass_kg, twist_rate_calibers, is_right_twist = TRUE) {
@@ -569,7 +584,8 @@ adjusted_muzzle_velocity <- function(inputs = ballistic_inputs()) {
 #' @return Estimated drop in inches.
 #' @export
 quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc) {
-  rust_quick_drop_estimate(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc)
+  # The engine returns meters.
+  rust_quick_drop_estimate(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc) / 0.0254
 }
 
 #' Miller gyroscopic stability coefficient Sg
@@ -578,7 +594,8 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #' @param altitude_m Altitude (m).
 #' @param temperature_c Temperature (C).
 #' @param pressure_hpa Station pressure (hPa).
-#' @param density_ratio Air density ratio (default `1.0`).
+#' @param density_ratio Ignored: the engine's Miller correction reads only the temperature and
+#'   pressure. Kept for compatibility.
 #' @return Gyroscopic stability factor Sg.
 #' @export
 stability_coefficient <- function(inputs = ballistic_inputs(),
@@ -624,7 +641,7 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
   rust_compute_spin_drift(time_s, stability_sg, twist_rate_in, isTRUE(is_twist_right), decay_factor)
 }
 
-#' Advanced gyroscopic stability accounting for bullet type, boat tail & plastic tip
+#' Advanced gyroscopic stability accounting for bullet type and boat tail
 #'
 #' @param mass_grains Bullet weight (grains).
 #' @param velocity_fps Muzzle velocity (fps).
@@ -632,10 +649,12 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
 #' @param caliber_inches Caliber (inches).
 #' @param length_inches Total bullet length (inches).
 #' @param air_density_kg_m3 Air density (kg/m^3).
-#' @param temperature_k Temperature (K).
-#' @param bullet_type Bullet type string (e.g. `"match"`, `"hunting"`, `"vld"`).
+#' @param temperature_k Ignored by the engine's model; kept for compatibility.
+#' @param bullet_type Bullet type: `"match"` (or `"bthp"`), `"vld"`, `"hybrid"` or
+#'   `"hunting"`. Any other name is an error.
 #' @param has_boat_tail Logical.
-#' @param has_plastic_tip Logical.
+#' @param has_plastic_tip Ignored by the engine's model; kept for compatibility. See
+#'   [courtney_miller_plastic_tip()] for a plastic-tip correction.
 #' @return Stability factor Sg.
 #' @export
 advanced_stability <- function(mass_grains, velocity_fps, twist_rate_inches,

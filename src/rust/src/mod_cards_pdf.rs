@@ -1,7 +1,8 @@
 use crate::convert::*;
 use crate::mappers::*;
 use crate::mod_optics_reticles::parse_adjustment_unit;
-use ballistics_engine::adjustment::{self, ClickValue};
+use ballistics_engine::adjustment::{self, AdjustmentUnit, ClickValue};
+use ballistics_engine::atmosphere::StationAtmospherePresence;
 use ballistics_engine::card::{
     self, AdaptiveBudget, AdaptiveRequest, CardAdjustmentUnit, CardRow,
 };
@@ -30,7 +31,14 @@ fn hold_point_to_robj(p: &HoldPoint) -> Robj {
 
 fn parse_hold_curve_load(robj: &Robj) -> Result<HoldCurveLoad> {
     let m = robj_to_named_map(robj)?;
-    let (_, presence) = robj_to_atmosphere_with_presence(robj)?;
+    // Presence from the keys the values are read from (the documented `temperature_c` /
+    // `pressure_hpa` and their aliases): a typed reading flies as typed at altitude.
+    let typed_temperature_c = get_f64(&m, "temperature_c")?.or(get_f64(&m, "temperature")?);
+    let typed_pressure_hpa = get_f64(&m, "pressure_hpa")?.or(get_f64(&m, "pressure")?);
+    let presence = StationAtmospherePresence::new(
+        get_bool(&m, "temperature_supplied")?.unwrap_or(typed_temperature_c.is_some()),
+        get_bool(&m, "pressure_supplied")?.unwrap_or(typed_pressure_hpa.is_some()),
+    );
     Ok(HoldCurveLoad {
         velocity_mps: get_f64(&m, "velocity_mps")?
             .or(get_f64(&m, "muzzle_velocity")?)
@@ -46,16 +54,13 @@ fn parse_hold_curve_load(robj: &Robj) -> Result<HoldCurveLoad> {
             Some(s) => parse_drag_model(&s)?,
             None => ballistics_engine::DragModel::G7,
         },
+        // The CLI's metric default sight height, 50 mm (2 in imperial).
         sight_height_m: get_f64(&m, "sight_height_m")?
             .or(get_f64(&m, "sight_height")?)
-            .unwrap_or(0.0381),
+            .unwrap_or(0.05),
         zero_distance_m: get_f64(&m, "zero_distance_m")?.unwrap_or(100.0),
-        temperature_c: get_f64(&m, "temperature_c")?
-            .or(get_f64(&m, "temperature")?)
-            .unwrap_or(15.0),
-        pressure_hpa: get_f64(&m, "pressure_hpa")?
-            .or(get_f64(&m, "pressure")?)
-            .unwrap_or(1013.25),
+        temperature_c: typed_temperature_c.unwrap_or(15.0),
+        pressure_hpa: typed_pressure_hpa.unwrap_or(1013.25),
         humidity: get_f64(&m, "humidity")?
             .or(get_f64(&m, "humidity_percent")?)
             .unwrap_or(50.0),
@@ -418,13 +423,32 @@ fn rust_generate_dope_card_pdf(config: Robj, rows: Robj, range_unit: &str) -> Re
     } else {
         get_f64(&m, "font_scale")?.unwrap_or(1.0) as f32
     };
+    // The header's air must describe one atmosphere: a pressure given in one unit is restated
+    // in the other, and an omitted density altitude is derived from that air (the engine's
+    // `HeaderAtmosphere::new`), not left at 0 ft beside non-standard readings.
+    const HPA_PER_INHG: f64 = 33.8639;
+    let temperature_f = get_f64(&m, "temperature_f")?.unwrap_or(59.0);
+    let (pressure_inhg, pressure_hpa) =
+        match (get_f64(&m, "pressure_inhg")?, get_f64(&m, "pressure_hpa")?) {
+            (Some(i), Some(h)) => (i, h),
+            (Some(i), None) => (i, i * HPA_PER_INHG),
+            (None, Some(h)) => (h / HPA_PER_INHG, h),
+            (None, None) => (29.92, 1013.25),
+        };
+    let density_altitude_ft = match get_f64(&m, "density_altitude_ft")? {
+        Some(da) => da,
+        None => {
+            pdf_dope_card::HeaderAtmosphere::new(temperature_f, pressure_inhg, pressure_hpa)
+                .density_altitude_ft
+        }
+    };
     let cfg = DopeCardConfig {
         rifle_name: get_string(&m, "rifle_name")?.unwrap_or_else(|| "Rifle".into()),
         location: get_string(&m, "location")?.unwrap_or_default(),
-        density_altitude_ft: get_f64(&m, "density_altitude_ft")?.unwrap_or(0.0),
-        pressure_inhg: get_f64(&m, "pressure_inhg")?.unwrap_or(29.92),
-        pressure_hpa: get_f64(&m, "pressure_hpa")?.unwrap_or(1013.25),
-        temperature_f: get_f64(&m, "temperature_f")?.unwrap_or(59.0),
+        density_altitude_ft,
+        pressure_inhg,
+        pressure_hpa,
+        temperature_f,
         altitude_ft: get_f64(&m, "altitude_ft")?.unwrap_or(0.0),
         wind_speed_mph: get_f64(&m, "wind_speed_mph")?.unwrap_or(0.0),
         target_speed_mph: get_f64(&m, "target_speed_mph")?.unwrap_or(0.0),
@@ -442,8 +466,11 @@ fn rust_generate_dope_card_pdf(config: Robj, rows: Robj, range_unit: &str) -> Re
             .unwrap_or_else(|| "MIL".into()),
         windage_unit_label: get_string(&m, "windage_unit_label")?
             .unwrap_or_else(|| "MIL".into()),
-        engine_version: get_string(&m, "engine_version")?
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").into()),
+        // The engine's own version (this glue crate's is the R package's).
+        engine_version: match get_string(&m, "engine_version")? {
+            Some(v) => v,
+            None => crate::mod_profiles_utilities::engine_version_string()?,
+        },
         table_version: get_string(&m, "table_version")?.unwrap_or_default(),
         truncation_note: get_string(&m, "truncation_note")?.unwrap_or_default(),
     };
@@ -514,15 +541,34 @@ fn rust_terminal_compare(
     let fmt = CommandFormat::parse(format)
         .ok_or_else(|| err_msg(format!("Unknown command format '{format}'")))?;
     let adj_u = parse_adjustment_unit(adjustment_unit)?;
-    let wind_u = parse_adjustment_unit(windage_unit)?;
-    let elev_c = match opt_string(elevation_click) {
-        Some(s) => Some(adjustment::parse_click_value(&s).map_err(err_msg)?),
-        None => None,
+    // As the CLI's `compare` (MBA-1410/1358): the windage unit resolves against the elevation
+    // unit (clicks on windage needs clicks on elevation), the click graduations exist only for
+    // the clicks unit (elevation required, windage falling back to it), and each tracking CF
+    // is in its band. Without these a click size quantized a MIL column into clicks and the
+    // clicks unit without one printed MIL under a CLICKS label.
+    let wind_u = terminal_commands::resolve_windage_unit(
+        adj_u,
+        Some(parse_adjustment_unit(windage_unit)?),
+    )
+    .map_err(err_msg)?;
+    let (elev_c, wind_c) = if matches!(adj_u, AdjustmentUnit::Clicks) {
+        let (e, w) = terminal_commands::resolve_click_flags(
+            opt_string(elevation_click).as_deref(),
+            opt_string(windage_click).as_deref(),
+        )
+        .map_err(err_msg)?;
+        (Some(e), Some(w))
+    } else {
+        (None, None)
     };
-    let wind_c = match opt_string(windage_click) {
-        Some(s) => Some(adjustment::parse_click_value(&s).map_err(err_msg)?),
-        None => None,
-    };
+    for (cf, name) in [(elevation_cf, "elevation_cf"), (windage_cf, "windage_cf")] {
+        if !adjustment::tracking_cf_in_range(cf) {
+            return Err(err_msg(format!(
+                "{name} must be a tracking correction factor strictly between 0.5 and 1.5 \
+                 (got {cf})"
+            )));
+        }
+    }
     let pmode = match opt_string(pressure_type) {
         Some(s) => Some(parse_pressure_mode(&s)?),
         None => None,
@@ -682,10 +728,15 @@ fn rust_unit_convert(value: Doubles, quantity: &str, direction: &str, units: &st
             ("temperature", true) => UnitConverter::temperature_to_metric(x, u),
             ("temperature", false) => UnitConverter::temperature_from_metric(x, u),
             ("temperature_delta", true) => UnitConverter::temperature_delta_to_metric(x, u),
+            // The exact inverses of the engine's `*_to_metric` (no engine `from` exists).
+            ("temperature_delta", false) => match u {
+                ballistics_engine::cli_api::UnitSystem::Metric => x,
+                ballistics_engine::cli_api::UnitSystem::Imperial => x * 9.0 / 5.0,
+            },
             ("pressure", true) => UnitConverter::pressure_to_metric(x, u),
             ("pressure", false) => match u {
                 ballistics_engine::cli_api::UnitSystem::Metric => x,
-                ballistics_engine::cli_api::UnitSystem::Imperial => x / 33.863886666667,
+                ballistics_engine::cli_api::UnitSystem::Imperial => x / 33.8639,
             },
             ("altitude", true) => UnitConverter::altitude_to_metric(x, u),
             ("altitude", false) => match u {

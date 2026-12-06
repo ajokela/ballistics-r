@@ -7,7 +7,8 @@
 perturbation_evaluate(request, ranges_m)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} list or JSON string.}
+\item{request}{\code{SolveRequestV1} list or JSON string, or a resolved request (see
+\code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
 \item{ranges_m}{Numeric vector of downrange distances (m).}
 }

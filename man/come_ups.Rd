@@ -7,9 +7,12 @@
 come_ups(request)
 }
 \arguments{
-\item{request}{Named list matching \code{CardRequestV1} (\code{velocity}, \code{bc},
-\code{drag_model}, \code{mass}, \code{diameter}, \code{sight_height}, \code{zero_distance},
-\code{start}, \code{end}, \code{step}, \code{units}, \code{adjustment_unit}, atmosphere & wind fields).}
+\item{request}{Named list matching \code{CardRequestV1}: \code{muzzle_velocity},
+\code{ballistic_coefficient}, \code{drag_model} (\code{"g1"}, \code{"g7"}, ...), \code{mass}, \code{diameter},
+\code{sight_height}, \code{zero_distance}, \code{start}, \code{end}, \code{step}, \code{units} (\code{"imperial"} or
+\code{"metric"}), \code{adjustment_unit}, and atmosphere and wind fields. An omitted
+\code{sight_height} is the CLI's 2 in (50 mm in metric); \code{elevation_click_value} /
+\code{windage_click_value} apply only to the \code{"clicks"} unit.}
 }
 \value{
 An object of S3 class \code{"ballistics_card"} (\code{CardResponseV1}).

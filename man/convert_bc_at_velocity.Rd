@@ -9,7 +9,7 @@ convert_bc_at_velocity(
   source_model = "G1",
   target_model = "G7",
   velocity_fps = 2650,
-  speed_of_sound_fps = 1116.45
+  speed_of_sound_fps = 340.29/0.3048
 )
 }
 \arguments{
@@ -21,7 +21,8 @@ convert_bc_at_velocity(
 
 \item{velocity_fps}{Velocity in feet per second.}
 
-\item{speed_of_sound_fps}{Speed of sound in feet per second (default \code{1116.45}).}
+\item{speed_of_sound_fps}{Speed of sound in feet per second (default ICAO standard,
+\code{340.29 / 0.3048}, about 1116.437 fps, as the CLI's \code{bc-convert}).}
 }
 \value{
 Named list (\code{ScalarBcConversionV1}).

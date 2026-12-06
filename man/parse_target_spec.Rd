@@ -2,12 +2,13 @@
 % Please edit documentation in R/wind.R
 \name{parse_target_spec}
 \alias{parse_target_spec}
-\title{Parse a target specification string (e.g. \code{"18x30in"}, \code{"10in"}, \code{"30cm"})}
+\title{Parse a target specification string (e.g. \code{"rect:18x30"}, \code{"circle:10"})}
 \usage{
 parse_target_spec(spec, units = c("metric", "imperial"))
 }
 \arguments{
-\item{spec}{Target specification string.}
+\item{spec}{Target specification string, as the CLI's \code{hold-corridor --target}:
+\code{rect:WIDTHxHEIGHT} or \code{circle:DIAMETER}, in inches for imperial and cm for metric.}
 
 \item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
 }
@@ -15,5 +16,5 @@ parse_target_spec(spec, units = c("metric", "imperial"))
 Parsed \code{TargetSpec} list.
 }
 \description{
-Parse a target specification string (e.g. \code{"18x30in"}, \code{"10in"}, \code{"30cm"})
+Parse a target specification string (e.g. \code{"rect:18x30"}, \code{"circle:10"})
 }

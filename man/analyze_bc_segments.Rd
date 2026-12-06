@@ -9,7 +9,7 @@ analyze_bc_segments(
   source_model = "G1",
   target_model = "G7",
   candidates = c("G1", "G7", "G8"),
-  speed_of_sound_fps = 1116.45,
+  speed_of_sound_fps = 340.29/0.3048,
   format = NULL
 )
 }

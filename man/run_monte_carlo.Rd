@@ -25,7 +25,12 @@ run_monte_carlo(
 \item{params}{Named list of \code{MonteCarloParams} (\code{num_simulations},
 \code{velocity_std_dev}, \code{angle_std_dev}, \code{bc_std_dev}, \code{wind_speed_std_dev},
 \code{target_distance}, \code{base_wind_speed}, \code{base_wind_direction},
-\code{azimuth_std_dev}).}
+\code{azimuth_std_dev}). The base wind may be given here or as \code{wind}, not both.
+
+The launch geometry is the CLI's \code{monte-carlo} one (and the WEZ's): the bore 1.5 m above
+the ground and the ground at 0, unless \code{inputs} sets \code{muzzle_height} /
+\code{ground_threshold}. Results are in SI units whatever \code{units} is (\code{units} converts the
+inputs and \code{hit_radius}).}
 
 \item{wind_direction_std_dev}{Standard deviation of wind direction (radians).}
 

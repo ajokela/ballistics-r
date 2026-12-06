@@ -7,7 +7,7 @@
 sight_correction_for_jump(
   jump_components,
   zero_range_m = 100,
-  sight_height_m = 0.0381
+  sight_height_m = 0.05
 )
 }
 \arguments{
@@ -18,7 +18,8 @@ sight_correction_for_jump(
 \item{sight_height_m}{Sight height (m).}
 }
 \value{
-Named list with \code{elevation_rad} and \code{windage_rad}.
+Named list with \code{elevation_rad} and \code{windage_rad}, the correction in radians (the
+engine works in MOA; 1 MOA = pi / 10800 rad).
 }
 \description{
 Sight correction (elevation_rad, windage_rad) for aerodynamic jump

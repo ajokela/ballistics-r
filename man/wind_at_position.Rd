@@ -19,7 +19,9 @@ wind_at_position(
 
 \item{enable_wind_shear}{Logical; apply boundary-layer wind shear.}
 
-\item{wind_shear_model}{Model name (\code{"logarithmic"}, \code{"power_law"}, \code{"ekman_spiral"}, \code{"none"}).}
+\item{wind_shear_model}{Model name: \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or
+\code{"power"}), \code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, any case. Any other name is
+an error (the engine itself would fly it as no shear).}
 
 \item{shooter_altitude_m}{Site altitude (m).}
 }

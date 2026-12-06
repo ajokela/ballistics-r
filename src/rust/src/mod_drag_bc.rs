@@ -434,15 +434,13 @@ fn rust_resolve_projectile_shape(
     caliber_in: f64,
     weight_grains: f64,
     drag_model: &str,
-) -> String {
+) -> Result<String> {
     let bm = opt_string(bullet_model);
-    let sh = transonic_drag::resolve_projectile_shape(
-        bm.as_deref(),
-        caliber_in,
-        weight_grains,
-        drag_model,
-    );
-    shape_to_str(sh).to_string()
+    // The engine compares the model name exactly (`"G7"`); validate and canonicalize it so
+    // `"g7"` resolves the same shape as `"G7"`, as every other drag_model argument does.
+    let dm = drag_model_to_str(parse_drag_model(drag_model)?);
+    let sh = transonic_drag::resolve_projectile_shape(bm.as_deref(), caliber_in, weight_grains, dm);
+    Ok(shape_to_str(sh).to_string())
 }
 
 #[extendr]
@@ -598,8 +596,9 @@ fn rust_estimate_bc_segments(
     model: &str,
     drag_model: &str,
 ) -> Result<Robj> {
+    let dm = drag_model_to_str(parse_drag_model(drag_model)?);
     let segs =
-        BCSegmentEstimator::estimate_bc_segments(base_bc, caliber_in, weight_grains, model, drag_model);
+        BCSegmentEstimator::estimate_bc_segments(base_bc, caliber_in, weight_grains, model, dm);
     bc_segments_data_to_df(&segs)
 }
 
@@ -610,22 +609,23 @@ fn rust_identify_bullet_type(
     caliber_in: f64,
     bc_value: Nullable<f64>,
     drag_model: &str,
-) -> Robj {
+) -> Result<Robj> {
+    let dm = drag_model_to_str(parse_drag_model(drag_model)?);
     let bt = BCSegmentEstimator::identify_bullet_type_for_drag_model(
         model,
         weight_grains,
         caliber_in,
         opt_f64(bc_value),
-        drag_model,
+        dm,
     );
     let f = bt.get_factors();
-    list!(
+    Ok(list!(
         bullet_type = format!("{bt:?}"),
         sectional_density = BCSegmentEstimator::calculate_sectional_density(weight_grains, caliber_in),
         drop = f.drop,
         transition_curve = f.transition_curve
     )
-    .into()
+    .into())
 }
 
 #[extendr]
@@ -644,7 +644,15 @@ fn rust_cluster_bc_predict(
     let corrected = vel.map(|v| {
         c.apply_correction_for_drag_model(bc, caliber_in, weight_grains, v, dm)
     });
-    let mult = vel.map(|v| c.get_bc_multiplier(v, cluster_id));
+    // The velocity ladders are G7-derived; the engine leaves any other BC unchanged (MBA-1179),
+    // so the multiplier actually applied to it is 1.
+    let mult = vel.map(|v| {
+        if dm == ballistics_engine::DragModel::G7 {
+            c.get_bc_multiplier(v, cluster_id)
+        } else {
+            1.0
+        }
+    });
     Ok(list!(
         cluster_id = cluster_id as i32,
         cluster_name = cluster_name,

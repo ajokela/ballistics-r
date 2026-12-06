@@ -284,9 +284,22 @@ fn rust_run_multi_observation_truing(
     dial_cf: f64,
     units: &str,
 ) -> Result<Robj> {
-    let obs = parse_truing_observations(&observations, units)?;
+    let mut obs = parse_truing_observations(&observations, units)?;
     let du = parse_drop_unit(drop_unit)?;
     let dm = parse_drag_model_arg(drag_model)?;
+    // MBA-1358, as the CLI: a dialed (angular) observation is multiplied by the scope's
+    // tracking CF BEFORE the fit, so tracking error is not baked into the trued MV/BC; a tape
+    // measurement (inches) never scales. Report values go back to scope units (÷CF) after.
+    if !ballistics_engine::adjustment::tracking_cf_in_range(dial_cf) {
+        return Err(err_msg(format!(
+            "dial_cf must be a tracking correction factor strictly between 0.5 and 1.5 (got \
+             {dial_cf}); derive it from a tall-target test (tall_target())"
+        )));
+    }
+    let observation_cf = if du == DropUnit::In { 1.0 } else { dial_cf };
+    for o in obs.iter_mut() {
+        o.drop *= observation_cf;
+    }
     let t_sup = opt_f64(temperature_f);
     let p_sup = opt_f64(pressure_inhg);
     let presence = StationAtmospherePresence::new(t_sup.is_some(), p_sup.is_some());
@@ -312,9 +325,7 @@ fn rust_run_multi_observation_truing(
         presence,
     )
     .map_err(|e| err_msg(e.to_string()))?;
-    if (dial_cf - 1.0).abs() > 1e-12 {
-        report = truing::scale_report_dial_values(&report, dial_cf);
-    }
+    report = truing::scale_report_dial_values(&report, observation_cf);
     multi_truing_report_to_robj(&report)
 }
 
@@ -405,9 +416,10 @@ fn rust_dsf_apply_to_trajectory(
     max_range_m: f64,
     dsf_points: Robj,
 ) -> Result<Robj> {
-    let inp = robj_to_ballistic_inputs(&inputs)?;
+    let mut inp = robj_to_ballistic_inputs(&inputs)?;
     let w = robj_to_wind_conditions(&wind)?;
     let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
+    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
     let mut solver =
         ballistics_engine::TrajectorySolver::new_with_station_presence(inp, w, a, presence);
     solver.set_max_range(max_range_m);

@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{unit_convert}
 \alias{unit_convert}
-\title{Convert quantities between metric (SI) and imperial units}
+\title{Convert quantities between the CLI's input units and the engine's internal units}
 \usage{
 unit_convert(
   value,
@@ -19,8 +19,8 @@ unit_convert(
 \code{"sight_height"}, \code{"wind"}, \code{"temperature"}, \code{"temperature_delta"},
 \code{"pressure"}, \code{"altitude"}.}
 
-\item{direction}{Either \code{"to_metric"} (from \code{units} into SI) or
-\code{"from_metric"} (from SI into \code{units}).}
+\item{direction}{Either \code{"to_metric"} (from the \code{units} column into the internal units) or
+\code{"from_metric"} (back).}
 
 \item{units}{Unit system (\code{"imperial"} or \code{"metric"}).}
 }
@@ -28,6 +28,22 @@ unit_convert(
 Converted numeric vector.
 }
 \description{
-Uses \verb{ballistics_engine::terminal_commands::UnitConverter} so conversions
-match the Rust engine bit-for-bit.
+Uses \verb{ballistics_engine::terminal_commands::UnitConverter}, the CLI's own converter, so
+conversions match the CLI bit-for-bit. "Metric" here is the CLI's METRIC INPUT units, not
+SI: bullet mass in grams and diameter and sight height in millimetres.
+}
+\details{
+\tabular{llll}{
+   quantity \tab imperial \tab metric \tab internal \cr
+   velocity \tab fps \tab m/s \tab m/s \cr
+   mass \tab grains \tab g \tab kg \cr
+   distance \tab yd \tab m \tab m \cr
+   diameter \tab in \tab mm \tab m \cr
+   sight_height \tab in \tab mm \tab m \cr
+   wind \tab mph \tab m/s \tab m/s \cr
+   temperature \tab °F \tab °C \tab °C \cr
+   temperature_delta \tab °F \tab °C \tab °C \cr
+   pressure \tab inHg \tab hPa \tab hPa \cr
+   altitude \tab ft \tab m \tab m \cr
+}
 }

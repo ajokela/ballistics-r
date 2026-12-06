@@ -19,12 +19,14 @@ cluster_bc_predict(
 
 \item{bc}{Nominal ballistic coefficient.}
 
-\item{drag_model}{Drag model string.}
+\item{drag_model}{Drag model string (any case).}
 
 \item{velocity_fps}{Optional velocity (fps) to compute multiplier & corrected BC.}
 }
 \value{
-Named list with \code{cluster_id}, \code{cluster_name}, \code{multiplier}, \code{corrected_bc}.
+Named list with \code{cluster_id}, \code{cluster_name}, \code{multiplier}, \code{corrected_bc}. The
+correction is G7-only (its velocity ladders are G7-derived): for any other drag model the
+BC comes back unchanged and \code{multiplier} is 1.
 }
 \description{
 Predict empirical BC degradation cluster and optional velocity-adjusted BC

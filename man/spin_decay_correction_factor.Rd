@@ -27,7 +27,8 @@ spin_decay_correction_factor(
 
 \item{length_inches}{Length (inches).}
 
-\item{bullet_type}{Optional bullet type string.}
+\item{bullet_type}{Optional spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or
+\code{"cast"}.}
 }
 \value{
 Spin retention factor in \verb{[0, 1]}.

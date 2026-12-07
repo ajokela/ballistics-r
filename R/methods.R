@@ -5,12 +5,12 @@ print.ballistics_trajectory <- function(x, ...) {
   vel_u <- if (u == "imperial") "fps" else "m/s"
   en_u <- if (u == "imperial") "ft-lb" else "J"
   cat(sprintf("<ballistics_trajectory [%s]>\n", u))
-  cat(sprintf("  Max range:       %.2f %s\n", x$max_range, dist_u))
-  cat(sprintf("  Max height:      %.2f %s\n", x$max_height, if (u == "imperial") "in" else "m"))
-  cat(sprintf("  Time of flight:  %.4f s\n", x$time_of_flight))
-  cat(sprintf("  Impact velocity: %.1f %s\n", x$impact_velocity, vel_u))
-  cat(sprintf("  Impact energy:   %.1f %s\n", x$impact_energy, en_u))
-  cat(sprintf("  Termination:     %s (%d points)\n", x$termination, nrow(x$points)))
+  cat(sprintf("  Max range:       %.2f %s\n", x[["max_range"]], dist_u))
+  cat(sprintf("  Max height:      %.2f %s\n", x[["max_height"]], if (u == "imperial") "in" else "m"))
+  cat(sprintf("  Time of flight:  %.4f s\n", x[["time_of_flight"]]))
+  cat(sprintf("  Impact velocity: %.1f %s\n", x[["impact_velocity"]], vel_u))
+  cat(sprintf("  Impact energy:   %.1f %s\n", x[["impact_energy"]], en_u))
+  cat(sprintf("  Termination:     %s (%d points)\n", x[["termination"]], nrow(x[["points"]])))
   invisible(x)
 }
 
@@ -27,21 +27,21 @@ plot.ballistics_trajectory <- function(x,
                                        ...) {
   y <- match.arg(y)
   u <- attr(x, "units") %||% "metric"
-  pts <- x$points
+  pts <- x[["points"]]
   dist_u <- if (u == "imperial") "yd" else "m"
   lin_u <- if (u == "imperial") "in" else "m"
   vel_u <- if (u == "imperial") "fps" else "m/s"
   en_u <- if (u == "imperial") "ft-lb" else "J"
-  if (identical(y, "drop") && is.null(pts$drop)) {
+  if (identical(y, "drop") && is.null(pts[["drop"]])) {
     stop("this trajectory has no `drop` column (no line-of-sight height); use y = \"height\"")
   }
   yvals <- switch(
     y,
-    drop = pts$drop,
-    height = pts$y,
-    velocity = pts$velocity_magnitude,
-    energy = pts$kinetic_energy,
-    windage = pts$z
+    drop = pts[["drop"]],
+    height = pts[["y"]],
+    velocity = pts[["velocity_magnitude"]],
+    energy = pts[["kinetic_energy"]],
+    windage = pts[["z"]]
   )
   ylab <- switch(
     y,
@@ -52,13 +52,13 @@ plot.ballistics_trajectory <- function(x,
     windage = sprintf("Lateral deflection (%s)", lin_u)
   )
   args <- list(
-    pts$x, yvals,
+    pts[["x"]], yvals,
     type = "l",
     xlab = sprintf("Range (%s)", dist_u),
     ylab = ylab,
     main = sprintf("Ballistic Trajectory (%s)", y)
   )
-  if (identical(y, "drop")) args$ylim <- rev(range(yvals, na.rm = TRUE))
+  if (identical(y, "drop")) args[["ylim"]] <- rev(range(yvals, na.rm = TRUE))
   dots <- list(...)
   args[names(dots)] <- NULL
   do.call(graphics::plot, c(args, dots))
@@ -68,36 +68,36 @@ plot.ballistics_trajectory <- function(x,
 
 #' @export
 print.ballistics_mc <- function(x, ...) {
-  n <- nrow(x$impacts)
+  n <- nrow(x[["impacts"]])
   cat("<ballistics_mc> Monte Carlo dispersion (metric)\n")
   cat(sprintf("  Simulations:     %d (reached the target distance: %.0f, short: %.1f%%)\n",
-              n, x$target_arrival_count, 100 * (x$target_shortfall_fraction %||% 0)))
-  hit <- x$impacts[x$impacts$reached_target %in% TRUE, , drop = FALSE]
+              n, x[["target_arrival_count"]], 100 * (x[["target_shortfall_fraction"]] %||% 0)))
+  hit <- x[["impacts"]][x[["impacts"]][["reached_target"]] %in% TRUE, , drop = FALSE]
   if (nrow(hit) > 1L) {
     cat(sprintf("  Spread at target: SD vertical %s m, SD lateral %s m (about the mean point)\n",
-                .fmt_sig(stats::sd(hit$y)), .fmt_sig(stats::sd(hit$z))))
+                .fmt_sig(stats::sd(hit[["y"]])), .fmt_sig(stats::sd(hit[["z"]]))))
   }
-  if (!is.null(x$target_plane_cep)) {
-    cat(sprintf("  CEP (median miss): %s m\n", .fmt_sig(x$target_plane_cep)))
+  if (!is.null(x[["target_plane_cep"]])) {
+    cat(sprintf("  CEP (median miss): %s m\n", .fmt_sig(x[["target_plane_cep"]])))
   }
-  if (length(x$impact_velocities) > 1L) {
+  if (length(x[["impact_velocities"]]) > 1L) {
     cat(sprintf("  Impact velocity: mean %s m/s, SD %s m/s (where each trial landed)\n",
-                .fmt_sig(mean(x$impact_velocities)), .fmt_sig(stats::sd(x$impact_velocities))))
+                .fmt_sig(mean(x[["impact_velocities"]])), .fmt_sig(stats::sd(x[["impact_velocities"]]))))
   }
   cat(sprintf(
     "  Hit probability: %.2f%% (95%% Wilson: [%.2f%%, %.2f%%])\n",
-    100 * x$hit_probability,
-    100 * x$hit_probability_wilson_95$lower,
-    100 * x$hit_probability_wilson_95$upper
+    100 * x[["hit_probability"]],
+    100 * x[["hit_probability_wilson_95"]][["lower"]],
+    100 * x[["hit_probability_wilson_95"]][["upper"]]
   ))
   invisible(x)
 }
 
 #' @export
 plot.ballistics_mc <- function(x, ...) {
-  imp <- x$impacts[x$impacts$reached_target, , drop = FALSE]
+  imp <- x[["impacts"]][x[["impacts"]][["reached_target"]], , drop = FALSE]
   graphics::plot(
-    imp$z, imp$y,
+    imp[["z"]], imp[["y"]],
     pch = 16, cex = 0.6, asp = 1,
     xlab = "Lateral deviation (m)",
     ylab = "Vertical deviation (m)",
@@ -111,21 +111,21 @@ plot.ballistics_mc <- function(x, ...) {
 
 #' @export
 print.ballistics_wez <- function(x, ...) {
-  rows <- x$rows
+  rows <- x[["rows"]]
   cat("<ballistics_wez> Hit probability with one hold on the line of sight\n")
   if (length(rows) > 0L) {
     imp <- identical(attr(x, "units"), "imperial")
-    r <- vapply(rows, function(row) row$range_m, numeric(1))
-    p <- vapply(rows, function(row) row$p_hit, numeric(1))
+    r <- vapply(rows, function(row) row[["range_m"]], numeric(1))
+    p <- vapply(rows, function(row) row[["p_hit"]], numeric(1))
     if (imp) r <- r / 0.9144
     u <- if (imp) "yd" else "m"
     share <- function(row, f) {
-      if (isTRUE(row$attribution_unavailable)) "" else sprintf("%.0f%%", 100 * row[[f]])
+      if (isTRUE(row[["attribution_unavailable"]])) "" else sprintf("%.0f%%", 100 * row[[f]])
     }
     tab <- data.frame(
       range = sprintf("%.1f %s", r, u),
       p_hit = sprintf("%.1f%%", 100 * p),
-      main_cause = vapply(rows, function(row) row$dominant_error_source %||% "", character(1)),
+      main_cause = vapply(rows, function(row) row[["dominant_error_source"]] %||% "", character(1)),
       wind_call = vapply(rows, share, character(1), f = "wind_call_share"),
       mv_sd = vapply(rows, share, character(1), f = "mv_sd_share"),
       other = vapply(rows, share, character(1), f = "other_share"),
@@ -158,10 +158,10 @@ print.ballistics_wez <- function(x, ...) {
     }),
     check.names = FALSE
   )
-  n_wind <- max(vapply(rows, function(r) length(r$wind_columns), integer(1)))
+  n_wind <- max(vapply(rows, function(r) length(r[["wind_columns"]]), integer(1)))
   if (n_wind > 0L) {
     m <- t(vapply(rows, function(r) {
-      v <- as.numeric(r$wind_columns)
+      v <- as.numeric(r[["wind_columns"]])
       c(v, rep(NA_real_, n_wind - length(v)))
     }, numeric(n_wind)))
     if (n_wind == 1L) m <- matrix(m, ncol = 1L)
@@ -189,9 +189,9 @@ print.ballistics_wez <- function(x, ...) {
 #' @return A `data.frame`.
 #' @export
 as.data.frame.ballistics_card <- function(x, row.names = NULL, optional = FALSE, ...) {
-  speeds <- x$wind_speeds
-  blocks <- c(list(x$rows), x$extra_angle_rows %||% list())
-  angles <- x$wind_angles_deg
+  speeds <- x[["wind_speeds"]]
+  blocks <- c(list(x[["rows"]]), x[["extra_angle_rows"]] %||% list())
+  angles <- x[["wind_angles_deg"]]
   if (length(angles) > 1L && length(angles) == length(blocks)) {
     dfs <- Map(function(rows, a) {
       d <- .card_block_df(rows, speeds)
@@ -202,24 +202,24 @@ as.data.frame.ballistics_card <- function(x, row.names = NULL, optional = FALSE,
     rownames(out) <- NULL
     return(out)
   }
-  .card_block_df(x$rows, speeds)
+  .card_block_df(x[["rows"]], speeds)
 }
 
 #' @export
 print.ballistics_card <- function(x, ...) {
-  u <- x$units %||% list()
-  title <- switch(x$kind %||% "",
+  u <- x[["units"]] %||% list()
+  title <- switch(x[["kind"]] %||% "",
     come_ups = "Come-up table",
     range_table = "Range table",
     wind_card = "Wind card",
     "Card"
   )
   cat(sprintf("<ballistics_card> %s, zero %s %s\n", title,
-              format(x$zero_distance), u$distance %||% ""))
+              format(x[["zero_distance"]]), u[["distance"]] %||% ""))
   unit_line <- c(
-    range = u$distance, velocity = u$velocity, energy = u$energy,
-    "drop/wind (linear)" = u$drop, elevation = u$elevation_adjustment,
-    windage = u$windage_adjustment, wind = u$wind_speed, time = "s"
+    range = u[["distance"]], velocity = u[["velocity"]], energy = u[["energy"]],
+    "drop/wind (linear)" = u[["drop"]], elevation = u[["elevation_adjustment"]],
+    windage = u[["windage_adjustment"]], wind = u[["wind_speed"]], time = "s"
   )
   unit_line <- unit_line[!vapply(unit_line, is.null, logical(1))]
   cat("Units:", paste(names(unit_line), unlist(unit_line), sep = " ", collapse = ", "), "\n")
@@ -236,66 +236,66 @@ print.ballistics_card <- function(x, ...) {
   } else {
     cat("  (no rows)\n")
   }
-  if (!is.null(x$truncation)) {
-    tr <- x$truncation
+  if (!is.null(x[["truncation"]])) {
+    tr <- x[["truncation"]]
     cat(sprintf("Note: the bullet reached only %s %s; rows stop at %s (asked for %s).\n",
-                format(tr$reach, digits = 4), u$distance %||% "", format(tr$last_row),
-                format(tr$requested_end)))
+                format(tr[["reach"]], digits = 4), u[["distance"]] %||% "", format(tr[["last_row"]]),
+                format(tr[["requested_end"]])))
   }
   invisible(x)
 }
 
 #' @export
 print.ballistics_error_budget <- function(x, ...) {
-  rows <- x$rows
-  n_src <- if (length(rows) > 0L) length(rows[[1]]$sources) else 0L
+  rows <- x[["rows"]]
+  n_src <- if (length(rows) > 0L) length(rows[[1]][["sources"]]) else 0L
   cat(sprintf("<ballistics_error_budget> %d range%s, %d source%s (1-sigma, first-order)\n",
               length(rows), if (length(rows) == 1L) "" else "s",
               n_src, if (n_src == 1L) "" else "s"))
   units <- .axis_units()
   for (row in rows) {
-    e <- row$ellipse_95
-    hit <- if (is.null(row$p_hit)) "" else sprintf(", P(hit) %.1f%%", 100 * row$p_hit)
+    e <- row[["ellipse_95"]]
+    hit <- if (is.null(row[["p_hit"]])) "" else sprintf(", P(hit) %.1f%%", 100 * row[["p_hit"]])
     cat(sprintf(paste0("\n  At %s m: SD drop %s m, SD windage %s m, 95%% ellipse %s x %s m",
                        "%s\n"),
-                format(row$range_m), .fmt_sig(row$sigma_drop_m), .fmt_sig(row$sigma_windage_m),
-                .fmt_sig(e$semi_major_m), .fmt_sig(e$semi_minor_m), hit))
-    if (length(row$sources) > 0L) {
+                format(row[["range_m"]]), .fmt_sig(row[["sigma_drop_m"]]), .fmt_sig(row[["sigma_windage_m"]]),
+                .fmt_sig(e[["semi_major_m"]]), .fmt_sig(e[["semi_minor_m"]]), hit))
+    if (length(row[["sources"]]) > 0L) {
       src <- data.frame(
-        source = vapply(row$sources, function(s) s$axis, character(1)),
-        sigma = vapply(row$sources, function(s) .fmt_sig(s$sigma), character(1)),
-        unit = vapply(row$sources, function(s) units[[s$axis]] %||% "", character(1)),
-        share = sprintf("%.1f%%", 100 * vapply(row$sources, function(s) s$variance_share,
+        source = vapply(row[["sources"]], function(s) s[["axis"]], character(1)),
+        sigma = vapply(row[["sources"]], function(s) .fmt_sig(s[["sigma"]]), character(1)),
+        unit = vapply(row[["sources"]], function(s) units[[s[["axis"]]]] %||% "", character(1)),
+        share = sprintf("%.1f%%", 100 * vapply(row[["sources"]], function(s) s[["variance_share"]],
                                                numeric(1))),
         stringsAsFactors = FALSE
       )
-      gain <- lapply(row$sources, function(s) s$p_hit_gain_if_perfect)
+      gain <- lapply(row[["sources"]], function(s) s[["p_hit_gain_if_perfect"]])
       if (!all(vapply(gain, is.null, logical(1)))) {
-        src$p_hit_gain <- vapply(gain, function(g) {
+        src[["p_hit_gain"]] <- vapply(gain, function(g) {
           if (is.null(g)) "" else sprintf("+%.1f%%", 100 * g)
         }, character(1))
       }
       out <- utils::capture.output(print(src, row.names = FALSE, right = FALSE))
       cat(paste0("    ", out, "\n"), sep = "")
     }
-    if (!is.null(row$priority_statement)) {
-      cat(strwrap(row$priority_statement, width = getOption("width") - 2L, indent = 4L,
+    if (!is.null(row[["priority_statement"]])) {
+      cat(strwrap(row[["priority_statement"]], width = getOption("width") - 2L, indent = 4L,
                   exdent = 4L), sep = "\n")
     }
   }
-  .print_unavailable(x$unavailable_sources, "Not propagated")
+  .print_unavailable(x[["unavailable_sources"]], "Not propagated")
   invisible(x)
 }
 
 #' @export
 print.ballistics_tolerance <- function(x, ...) {
-  axes <- x$axes
+  axes <- x[["axes"]]
   cat(sprintf("<ballistics_tolerance> at %s m, %d input%s, each varied alone\n",
-              format(x$range_m), length(axes), if (length(axes) == 1L) "" else "s"))
+              format(x[["range_m"]]), length(axes), if (length(axes) == 1L) "" else "s"))
   if (length(axes) > 0L) {
     units <- .axis_units()
     bound <- function(a, side) {
-      if (isFALSE(a$nominal_inside_target)) return("nominal misses")
+      if (isFALSE(a[["nominal_inside_target"]])) return("nominal misses")
       if (isTRUE(a[[paste0(side, "_has_no_effect")]])) return("no effect")
       v <- a[[paste0(side, "_bound")]]
       if (is.null(v)) return("none in range")
@@ -304,9 +304,9 @@ print.ballistics_tolerance <- function(x, ...) {
     }
     edge <- function(a, side) a[[paste0(side, "_limiting_boundary")]] %||% ""
     tab <- data.frame(
-      input = vapply(axes, function(a) a$axis, character(1)),
-      unit = vapply(axes, function(a) units[[a$axis]] %||% "", character(1)),
-      nominal = vapply(axes, function(a) .fmt_sig(a$nominal), character(1)),
+      input = vapply(axes, function(a) a[["axis"]], character(1)),
+      unit = vapply(axes, function(a) units[[a[["axis"]]]] %||% "", character(1)),
+      nominal = vapply(axes, function(a) .fmt_sig(a[["nominal"]]), character(1)),
       low = vapply(axes, function(a) bound(a, "near"), character(1)),
       high = vapply(axes, function(a) bound(a, "far"), character(1)),
       leaves_by = vapply(axes, function(a) {
@@ -319,14 +319,14 @@ print.ballistics_tolerance <- function(x, ...) {
     cat(paste0("  low/high: the input value, searching down and up from nominal, at which the\n",
                "  impact leaves the target; \"none in range\" = it stays in across the domain.\n"))
   }
-  .print_unavailable(x$unavailable_axes, "Not evaluated")
+  .print_unavailable(x[["unavailable_axes"]], "Not evaluated")
   invisible(x)
 }
 
 # The unit of each perturbation axis, keyed by axis name, from the engine's own table.
 .axis_units <- function() {
   a <- perturbation_axes()
-  stats::setNames(as.list(a$unit), a$axis)
+  stats::setNames(as.list(a[["unit"]]), a[["axis"]])
 }
 
 # Four significant figures, without scientific notation for ordinary magnitudes.
@@ -339,6 +339,6 @@ print.ballistics_tolerance <- function(x, ...) {
 .print_unavailable <- function(items, label) {
   if (length(items) == 0L) return(invisible(NULL))
   cat(sprintf("  %s:\n", label))
-  for (it in items) cat(sprintf("    %s (%s)\n", it$axis, it$code %||% it$reason %||% ""))
+  for (it in items) cat(sprintf("    %s (%s)\n", it[["axis"]], it[["code"]] %||% it[["reason"]] %||% ""))
   invisible(NULL)
 }

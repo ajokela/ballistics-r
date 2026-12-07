@@ -143,15 +143,15 @@ wind_field <- function(type = c("constant", "profile", "log", "ekman"),
   }
   handle <- switch(
     type,
-    constant = WindFieldHandle$constant(args$wx %||% 0, args$wy %||% 0, args$wz %||% 0),
-    profile = WindFieldHandle$profile(args$levels),
+    constant = WindFieldHandle$constant(args[["wx"]] %||% 0, args[["wy"]] %||% 0, args[["wz"]] %||% 0),
+    profile = WindFieldHandle$profile(args[["levels"]]),
     log = WindFieldHandle$log_profile(
-      args$reference_speed_mps, args$reference_height_m,
-      args$roughness_m, args$direction_from_deg
+      args[["reference_speed_mps"]], args[["reference_height_m"]],
+      args[["roughness_m"]], args[["direction_from_deg"]]
     ),
     ekman = WindFieldHandle$ekman_profile(
-      args$geostrophic_mps, args$latitude_deg,
-      args$eddy_viscosity_m2s, args$direction_from_deg
+      args[["geostrophic_mps"]], args[["latitude_deg"]],
+      args[["eddy_viscosity_m2s"]], args[["direction_from_deg"]]
     )
   )
   if (!is.null(height_offset_m)) {

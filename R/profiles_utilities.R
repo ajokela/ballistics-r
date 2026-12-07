@@ -154,7 +154,7 @@ profile_optic <- function(profile) {
 #' @export
 import_a7p <- function(bytes = NULL, file = NULL, name_override = NULL, zero_click = NULL) {
   if (!is.null(file)) {
-    bytes <- readBin(file, what = "raw", n = file.info(file)$size)
+    bytes <- readBin(file, what = "raw", n = file.info(file)[["size"]])
   }
   rust_import_a7p(bytes, name_override, zero_click)
 }
@@ -179,7 +179,7 @@ import_a7p <- function(bytes = NULL, file = NULL, name_override = NULL, zero_cli
 export_a7p <- function(profile, file = NULL) {
   res <- rust_export_a7p(profile)
   if (!is.null(file)) {
-    writeBin(res$bytes, file)
+    writeBin(res[["bytes"]], file)
   }
   res
 }
@@ -299,8 +299,8 @@ calculate_lead <- function(inputs = ballistic_inputs(),
   rng_m <- if (units == "imperial") range * 0.9144 else range
   res <- rust_calculate_lead(inp_si, w_si, a_si, spd_mps, angle_deg, rng_m)
   if (units == "imperial") {
-    res$lead_in <- res$lead_m / 0.0254
-    res$corrected_range_yd <- res$corrected_range_m / 0.9144
+    res[["lead_in"]] <- res[["lead_m"]] / 0.0254
+    res[["corrected_range_yd"]] <- res[["corrected_range_m"]] / 0.9144
   }
   res
 }
@@ -362,8 +362,8 @@ free_recoil <- function(bullet_mass,
     bm_kg, cm_kg, mv_mps, fm_kg, firearm_type, gas_velocity_factor, gv_mps
   )
   if (units == "imperial") {
-    res$recoil_velocity_fps <- res$recoil_velocity_mps / 0.3048
-    res$recoil_energy_ftlb <- res$recoil_energy_j * 0.73756214927727
+    res[["recoil_velocity_fps"]] <- res[["recoil_velocity_mps"]] / 0.3048
+    res[["recoil_energy_ftlb"]] <- res[["recoil_energy_j"]] * 0.73756214927727
   }
   res
 }

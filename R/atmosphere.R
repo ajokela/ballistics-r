@@ -463,8 +463,8 @@ density_altitude <- function(request = list(atmosphere = as_json_object())) {
   # An empty R list() has no names, so it would travel as a JSON array; the request and its
   # `atmosphere` are both objects, so send an empty one as an object.
   if (is.list(request) && length(request) == 0L) request <- as_json_object()
-  if (is.list(request) && is.list(request$atmosphere) && length(request$atmosphere) == 0L) {
-    request$atmosphere <- as_json_object()
+  if (is.list(request) && is.list(request[["atmosphere"]]) && length(request[["atmosphere"]]) == 0L) {
+    request[["atmosphere"]] <- as_json_object()
   }
   rust_density_altitude_v1(request)
 }

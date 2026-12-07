@@ -178,20 +178,20 @@ render_terminal_chart <- function(series,
 #   here keeps both engines' cards the same.
 .card_request <- function(request) {
   if (!is.list(request)) return(request)
-  imperial <- !identical(tolower(request$units %||% "imperial"), "metric")
-  if (is.null(request$sight_height)) {
-    su <- tolower(request$sight_height_unit %||% if (imperial) "inches" else "mm")
-    request$sight_height <- switch(su,
+  imperial <- !identical(tolower(request[["units"]] %||% "imperial"), "metric")
+  if (is.null(request[["sight_height"]])) {
+    su <- tolower(request[["sight_height_unit"]] %||% if (imperial) "inches" else "mm")
+    request[["sight_height"]] <- switch(su,
       inches = , `in` = , inch = 2,
       cm = , centimeters = , centimetres = 5,
       50
     )
   }
-  elev_unit <- tolower(request$adjustment_unit %||% "mil")
-  wind_unit <- tolower(request$windage_unit %||% elev_unit)
-  if (!identical(elev_unit, "clicks")) request$elevation_click_value <- NULL
-  if (!identical(wind_unit, "clicks")) request$windage_click_value <- NULL
-  request$drag_model <- tolower(request$drag_model %||% "g1")
+  elev_unit <- tolower(request[["adjustment_unit"]] %||% "mil")
+  wind_unit <- tolower(request[["windage_unit"]] %||% elev_unit)
+  if (!identical(elev_unit, "clicks")) request[["elevation_click_value"]] <- NULL
+  if (!identical(wind_unit, "clicks")) request[["windage_click_value"]] <- NULL
+  request[["drag_model"]] <- tolower(request[["drag_model"]] %||% "g1")
   request
 }
 
@@ -393,7 +393,7 @@ wind_card <- function(request) {
 pdf_card <- function(request, stored_card = NULL, file = NULL) {
   res <- rust_pdf_card_v1(.card_request(request), stored_card)
   if (!is.null(file)) {
-    writeBin(res$pdf_bytes, file)
+    writeBin(res[["pdf_bytes"]], file)
   }
   res
 }

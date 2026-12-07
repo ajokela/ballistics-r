@@ -101,7 +101,7 @@ correct_chrono_velocity <- function(measured_velocity,
     t_f, p_in, humidity_pct, a_ft, bc_segments
   )
   if (units == "metric") {
-    res$muzzle_velocity_mps <- res$muzzle_velocity_fps * 0.3048
+    res[["muzzle_velocity_mps"]] <- res[["muzzle_velocity_fps"]] * 0.3048
   }
   res
 }
@@ -189,7 +189,7 @@ true_velocity <- function(measured_drop_mil,
     t_f, p_in, humidity_pct, a_ft, bc_segments
   )
   if (units == "metric") {
-    res$effective_velocity_mps <- res$effective_velocity_fps * 0.3048
+    res[["effective_velocity_mps"]] <- res[["effective_velocity_fps"]] * 0.3048
   }
   res
 }

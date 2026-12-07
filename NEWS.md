@@ -52,6 +52,18 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
   the target's height above the ground, used with `drops_reference = "target"`; to zero high
   or low, set `zero_poi_vertical_m`.
 
+## Field names
+
+- **fixed** A field left out of a list you pass could be answered by another field whose name
+  starts with it, because R's `$` matches a name by its prefix. Two cases moved results: a
+  card request with `sight_height_unit` but no `sight_height` flew the engine's 1.5 in
+  (38 mm) instead of the 2 in (50 mm) the help promises (600 yd: 4.4629 MIL, now 4.3487, the
+  CLI's); and in imperial, `powder_temp_sensitivity` without `powder_temp` was read as the
+  reference temperature too (2700 fps, 1 fps/F, at 95 F: 2794.000 fps, now 2736.000, the same
+  load's metric answer), while a `powder_temp_curve` without `powder_temp` was refused. The
+  package now reads every field by its exact name, and a test fails if it ever reads one with
+  `$` again.
+
 ## Cards
 
 - **changed** `come_ups()`, `range_table()`, `wind_card()` and `pdf_card()` fly the G1 drag

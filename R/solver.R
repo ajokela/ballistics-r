@@ -262,18 +262,18 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
   } else {
     max_range
   }
-  if (isTRUE(auto_zero) && is.null(inp_si$muzzle_angle)) {
-    zd <- if (!is.null(inp_si$target_distance)) inp_si$target_distance else 100.0
+  if (isTRUE(auto_zero) && is.null(inp_si[["muzzle_angle"]])) {
+    zd <- if (!is.null(inp_si[["target_distance"]])) inp_si[["target_distance"]] else 100.0
     # Zero on the line of sight (muzzle height + sight height), as the CLI and the browser
     # terminal do. `inputs$target_height` is the engine's height of the target above the
     # ground, not a zero offset, so it does not move the zero (zero_poi_vertical_m does).
-    inp_si$muzzle_angle <- rust_calculate_zero_angle(inp_si, zd, NULL, w_si, a_si, FALSE)
+    inp_si[["muzzle_angle"]] <- rust_calculate_zero_angle(inp_si, zd, NULL, w_si, a_si, FALSE)
     # The engine's `windage_zero_bias_rad`: a zero copied onto separate flight inputs must
     # also steer the launch by the horizontal POI offset and the lateral sight offset, as the
     # CLI and WASM auto-zero do; the elevation angle cannot carry it.
-    bias_m <- (inp_si$zero_poi_horizontal_m %||% 0) + (inp_si$sight_offset_lateral_m %||% 0)
+    bias_m <- (inp_si[["zero_poi_horizontal_m"]] %||% 0) + (inp_si[["sight_offset_lateral_m"]] %||% 0)
     if (bias_m != 0 && zd > 0) {
-      inp_si$azimuth_angle <- (inp_si$azimuth_angle %||% 0) + bias_m / zd
+      inp_si[["azimuth_angle"]] <- (inp_si[["azimuth_angle"]] %||% 0) + bias_m / zd
     }
   }
   res <- rust_solve_trajectory(inp_si, w_si, a_si, mr_m, time_step, wind_segments, atmo_segments)
@@ -446,12 +446,12 @@ decode_solve_request_v1 <- function(request) {
 #' @export
 solve_v1 <- function(request, return_envelope = FALSE) {
   res <- rust_solve_v1(request, isTRUE(return_envelope))
-  if (identical(res$status, "ok") && is.list(res$samples) && length(res$samples) > 0L &&
-      !is.data.frame(res$samples)) {
-    res$samples <- .v1_samples_df(res$samples)
+  if (identical(res[["status"]], "ok") && is.list(res[["samples"]]) && length(res[["samples"]]) > 0L &&
+      !is.data.frame(res[["samples"]])) {
+    res[["samples"]] <- .v1_samples_df(res[["samples"]])
   }
-  if (is.list(res$resolved_request)) {
-    res$resolved_request <- as_resolved_request(res$resolved_request)
+  if (is.list(res[["resolved_request"]])) {
+    res[["resolved_request"]] <- as_resolved_request(res[["resolved_request"]])
   }
   res
 }
@@ -528,8 +528,8 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
   )
   if (identical(units, "imperial")) {
     return(list(
-      near_yd = if (is.null(res$near_m)) NULL else res$near_m / 0.9144,
-      far_yd = if (is.null(res$far_m)) NULL else res$far_m / 0.9144
+      near_yd = if (is.null(res[["near_m"]])) NULL else res[["near_m"]] / 0.9144,
+      far_yd = if (is.null(res[["far_m"]])) NULL else res[["far_m"]] / 0.9144
     ))
   }
   res
@@ -745,7 +745,7 @@ compute_derivatives <- function(pos,
                                 inputs = ballistic_inputs(),
                                 wind_vector = NULL,
                                 atmosphere = NULL,
-                                bc_used = inputs$bc_value %||% 0.5,
+                                bc_used = inputs[["bc_value"]] %||% 0.5,
                                 omega_vector = NULL,
                                 time_s = 0,
                                 atmo_segments = NULL) {

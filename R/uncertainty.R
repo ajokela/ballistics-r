@@ -161,10 +161,10 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
   p_si <- params
   hr_m <- hit_radius
   if (identical(units, "imperial")) {
-    if (!is.null(p_si$velocity_std_dev)) p_si$velocity_std_dev <- p_si$velocity_std_dev * 0.3048
-    if (!is.null(p_si$wind_speed_std_dev)) p_si$wind_speed_std_dev <- p_si$wind_speed_std_dev * 0.44704
-    if (!is.null(p_si$base_wind_speed)) p_si$base_wind_speed <- p_si$base_wind_speed * 0.44704
-    if (!is.null(p_si$target_distance)) p_si$target_distance <- p_si$target_distance * 0.9144
+    if (!is.null(p_si[["velocity_std_dev"]])) p_si[["velocity_std_dev"]] <- p_si[["velocity_std_dev"]] * 0.3048
+    if (!is.null(p_si[["wind_speed_std_dev"]])) p_si[["wind_speed_std_dev"]] <- p_si[["wind_speed_std_dev"]] * 0.44704
+    if (!is.null(p_si[["base_wind_speed"]])) p_si[["base_wind_speed"]] <- p_si[["base_wind_speed"]] * 0.44704
+    if (!is.null(p_si[["target_distance"]])) p_si[["target_distance"]] <- p_si[["target_distance"]] * 0.9144
     hr_m <- hit_radius * 0.0254
   }
   res <- rust_run_monte_carlo(inp_si, w_si, a_si, p_si, wind_direction_std_dev, seed, hr_m)
@@ -822,12 +822,12 @@ explain_difference <- function(request_a, request_b, ranges_m) {
 .normalize_target_geometry <- function(target) {
   if (is.null(target)) return(NULL)
   if (!is.list(target)) return(target)
-  if (!is.null(target$circle) || !is.null(target$rect)) return(target)
-  if (!is.null(target$radius_m)) {
-    return(list(circle = list(radius_m = target$radius_m)))
+  if (!is.null(target[["circle"]]) || !is.null(target[["rect"]])) return(target)
+  if (!is.null(target[["radius_m"]])) {
+    return(list(circle = list(radius_m = target[["radius_m"]])))
   }
-  if (!is.null(target$width_m) && !is.null(target$height_m)) {
-    return(list(rect = list(width_m = target$width_m, height_m = target$height_m)))
+  if (!is.null(target[["width_m"]]) && !is.null(target[["height_m"]])) {
+    return(list(rect = list(width_m = target[["width_m"]], height_m = target[["height_m"]])))
   }
   target
 }

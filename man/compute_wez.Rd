@@ -75,7 +75,7 @@ imperial). It adds to \code{wind_std} as the root of the sum of squares.}
 \item{target_size}{Target size, one of:
 \itemize{
 \item a text spec as \code{\link[=parse_target_size]{parse_target_size()}}: \code{"18x30"} is a rectangle 18 wide and 30 high,
-\code{"5"} is a circle of radius 5 (not diameter). Inches in imperial, cm in metric.
+\code{"circle:10"} a circle 10 across. Inches in imperial, cm in metric.
 The defaults are \code{"18x30"} (imperial) and \code{"30x50"} (metric).
 \item a list in METRES (not converted by \code{units}): \code{radius_m} (circle), \code{diameter_m}
 (circle) or both \code{width_m} (sideways) and \code{height_m} (up-down) for a rectangle.

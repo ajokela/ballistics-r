@@ -258,7 +258,9 @@ render_terminal_chart <- function(series,
 #' * `elevation_cf`, `windage_cf`: scope tracking correction factors, from a tall-target
 #'   test. Default 1 (the turret moves exactly what it says).
 #' * `zero_set_elevation_bias_mil`, `zero_set_windage_bias_mil`: dial corrections of the
-#'   zero you are using, in mil. Default 0.
+#'   zero you are using, in mil: positive means dial UP (elevation) or RIGHT (windage) more
+#'   than the card otherwise says. A rifle that hits 0.1 mil high and right at its zero takes
+#'   -0.1 on both. Default 0.
 #' * `bc_segments`: a velocity-banded BC, as the CLI's `--bc-segment`: a list of bands, each
 #'   a list with `velocity_min`, `velocity_max` (velocity unit) and `bc`.
 #' * `bc5d_table_path`: path to a BC5D correction table file; ignored when `bc_segments`

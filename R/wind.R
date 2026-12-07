@@ -412,15 +412,13 @@ parse_wind_scenario_set <- function(text, units = c("metric", "imperial")) {
 
 #' Parse a target specification string (e.g. `"rect:18x30"`, `"circle:10"`)
 #'
-#' Be careful with circles. Here `circle:D` is a DIAMETER, and a bare number is an error.
-#' In [parse_target_size()] and the other uncertainty functions a single number is a circle
-#' RADIUS. The two are not the same size: `"circle:10"` here is a 10 cm wide target, but
-#' `parse_target_size("10")` is a circle with a 10 cm radius.
+#' Reads a target the same way as [parse_target_size()] and every other function that takes
+#' a target as text: a circle is given by its diameter, and a bare number is an error.
 #'
 #' @param spec A string, as the CLI's `hold-corridor --target`:
-#'   * `rect:WIDTHxHEIGHT`, for example `"rect:18x30"`: `WIDTH` is the left-right size
-#'     and `HEIGHT` the up-down size. `rectangle` and `X` also work.
-#'   * `circle:DIAMETER`, for example `"circle:10"`: the width of the whole circle (`circ`
+#'   * `WIDTHxHEIGHT` or `rect:WIDTHxHEIGHT`, for example `"18x30"`: `WIDTH` is the
+#'     left-right size and `HEIGHT` the up-down size. `rectangle:` and `X` also work.
+#'   * `circle:DIAMETER`, for example `"circle:10"`: the width of the whole circle (`circ:`
 #'     also works).
 #'
 #'   The numbers must be above 0. They are in inches if `units` is `"imperial"` and in

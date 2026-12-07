@@ -75,7 +75,9 @@ is \code{"clicks"}, and ignored otherwise. Windage falls back to the elevation v
 \item \code{elevation_cf}, \code{windage_cf}: scope tracking correction factors, from a tall-target
 test. Default 1 (the turret moves exactly what it says).
 \item \code{zero_set_elevation_bias_mil}, \code{zero_set_windage_bias_mil}: dial corrections of the
-zero you are using, in mil. Default 0.
+zero you are using, in mil: positive means dial UP (elevation) or RIGHT (windage) more
+than the card otherwise says. A rifle that hits 0.1 mil high and right at its zero takes
+-0.1 on both. Default 0.
 \item \code{bc_segments}: a velocity-banded BC, as the CLI's \code{--bc-segment}: a list of bands, each
 a list with \code{velocity_min}, \code{velocity_max} (velocity unit) and \code{bc}.
 \item \code{bc5d_table_path}: path to a BC5D correction table file; ignored when \code{bc_segments}

@@ -21,6 +21,22 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
   appears only when the flight ended early.
 - **fixed** `wind_card()` in clicks takes `windage_click_value` on its own; it asked for
   `elevation_click_value`.
+- **changed** A target given as text means the same thing everywhere: `"WIDTHxHEIGHT"` or
+  `"rect:WIDTHxHEIGHT"` for a rectangle, `"circle:DIAMETER"` for a circle. `parse_target_size()`
+  and `compute_wez()` read a bare number as a circle's radius, while `parse_target_spec()` and
+  `solve_robust_hold()` read `"circle:10"` as its diameter, so the same 10 was a target twice
+  as wide in one as in the other. A bare number is now an error that gives the conversion:
+  `"5"` (a radius of 5) is `"circle:10"`. Rectangles give the same results as before, and
+  `parse_target_spec()` and `solve_robust_hold()` now also take `"18x30"` without `rect:`.
+- **changed** A card's `zero_set_windage_bias_mil` dials the way its help says: positive means
+  dial right more. The cards added it to their windage columns, which give the drift
+  (positive = the bullet goes right), so a correction moved the windage the wrong way. For a
+  rifle hitting 0.1 mil right at its 100 yd zero (`zero_set_windage_bias_mil = -0.1`), a 10 mph
+  wind from the right at 300 yd read -0.705 mil instead of -0.505, the value the same zero
+  gives as `zero_poi_horizontal`. Elevation was right and does not change.
+- **fixed** `compare_loads()`'s text said "(- is down/left)" under its table, but a positive
+  drop is a bullet below the line of sight. It now gives each column's sign. No number
+  changes.
 
 ## Zeroing
 

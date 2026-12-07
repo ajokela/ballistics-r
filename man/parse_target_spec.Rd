@@ -9,9 +9,9 @@ parse_target_spec(spec, units = c("metric", "imperial"))
 \arguments{
 \item{spec}{A string, as the CLI's \code{hold-corridor --target}:
 \itemize{
-\item \code{rect:WIDTHxHEIGHT}, for example \code{"rect:18x30"}: \code{WIDTH} is the left-right size
-and \code{HEIGHT} the up-down size. \code{rectangle} and \code{X} also work.
-\item \code{circle:DIAMETER}, for example \code{"circle:10"}: the width of the whole circle (\code{circ}
+\item \code{WIDTHxHEIGHT} or \code{rect:WIDTHxHEIGHT}, for example \code{"18x30"}: \code{WIDTH} is the
+left-right size and \code{HEIGHT} the up-down size. \verb{rectangle:} and \code{X} also work.
+\item \code{circle:DIAMETER}, for example \code{"circle:10"}: the width of the whole circle (\verb{circ:}
 also works).
 }
 
@@ -27,8 +27,6 @@ A list, with the sizes always in metres. For a rectangle: \code{shape} (\code{"r
 \code{diameter_m} (the full width). It can be passed as \code{target} to \code{\link[=solve_robust_hold]{solve_robust_hold()}}.
 }
 \description{
-Be careful with circles. Here \code{circle:D} is a DIAMETER, and a bare number is an error.
-In \code{\link[=parse_target_size]{parse_target_size()}} and the other uncertainty functions a single number is a circle
-RADIUS. The two are not the same size: \code{"circle:10"} here is a 10 cm wide target, but
-\code{parse_target_size("10")} is a circle with a 10 cm radius.
+Reads a target the same way as \code{\link[=parse_target_size]{parse_target_size()}} and every other function that takes
+a target as text: a circle is given by its diameter, and a bare number is an error.
 }

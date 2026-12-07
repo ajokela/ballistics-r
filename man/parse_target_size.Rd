@@ -2,15 +2,16 @@
 % Please edit documentation in R/uncertainty.R
 \name{parse_target_size}
 \alias{parse_target_size}
-\title{Parse a WEZ target-size specification string (e.g. \code{"18x30"}, \code{"5"})}
+\title{Parse a WEZ target-size specification string (e.g. \code{"18x30"}, \code{"circle:10"})}
 \usage{
 parse_target_size(spec, units = c("metric", "imperial"))
 }
 \arguments{
-\item{spec}{Target size, as the CLI's \code{monte-carlo --target-size}: \code{"WIDTHxHEIGHT"} for a
-rectangle (\code{"18x30"}: 18 wide, 30 high; the \code{x} may be upper case and spaces are
-ignored), or a single number for a circle of that RADIUS (not diameter). Both must be
-above 0. Inches in imperial, cm in metric, with no unit suffix.}
+\item{spec}{Target size, as the CLI's \code{monte-carlo --target-size}: \code{"WIDTHxHEIGHT"} or
+\code{"rect:WIDTHxHEIGHT"} for a rectangle (\code{"18x30"}: 18 wide, 30 high; the \code{x} may be upper
+case), or \code{"circle:DIAMETER"} for a circle (\code{"circle:10"}: 10 across). Every number must
+be above 0. Inches in imperial, cm in metric, with no unit suffix. A bare number is an
+error: before 0.52.0 it meant a circle's radius, so \code{"5"} then is \code{"circle:10"} now.}
 
 \item{units}{Unit system of the numbers in \code{spec}: \code{"metric"} (cm) or \code{"imperial"}
 (inches).}
@@ -21,5 +22,6 @@ sideways extent, across the windage direction) and \code{height_m} (the up-down 
 circle: \code{shape} (\code{"circle"}), \code{radius_m} and \code{diameter_m} (twice the radius).
 }
 \description{
-Turns the text you would type for a target size into a size in metres.
+Turns the text you would type for a target size into a size in metres. Every function
+that takes a target as text reads it the same way, as does \code{\link[=parse_target_spec]{parse_target_spec()}}.
 }

@@ -383,14 +383,16 @@ wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
   rust_wilson_interval(successes, trials, level)
 }
 
-#' Parse a WEZ target-size specification string (e.g. `"18x30"`, `"5"`)
+#' Parse a WEZ target-size specification string (e.g. `"18x30"`, `"circle:10"`)
 #'
-#' Turns the text you would type for a target size into a size in metres.
+#' Turns the text you would type for a target size into a size in metres. Every function
+#' that takes a target as text reads it the same way, as does [parse_target_spec()].
 #'
-#' @param spec Target size, as the CLI's `monte-carlo --target-size`: `"WIDTHxHEIGHT"` for a
-#'   rectangle (`"18x30"`: 18 wide, 30 high; the `x` may be upper case and spaces are
-#'   ignored), or a single number for a circle of that RADIUS (not diameter). Both must be
-#'   above 0. Inches in imperial, cm in metric, with no unit suffix.
+#' @param spec Target size, as the CLI's `monte-carlo --target-size`: `"WIDTHxHEIGHT"` or
+#'   `"rect:WIDTHxHEIGHT"` for a rectangle (`"18x30"`: 18 wide, 30 high; the `x` may be upper
+#'   case), or `"circle:DIAMETER"` for a circle (`"circle:10"`: 10 across). Every number must
+#'   be above 0. Inches in imperial, cm in metric, with no unit suffix. A bare number is an
+#'   error: before 0.52.0 it meant a circle's radius, so `"5"` then is `"circle:10"` now.
 #' @param units Unit system of the numbers in `spec`: `"metric"` (cm) or `"imperial"`
 #'   (inches).
 #' @return A named list in metres. For a rectangle: `shape` (`"rect"`), `width_m` (the
@@ -442,7 +444,7 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'   imperial). It adds to `wind_std` as the root of the sum of squares.
 #' @param target_size Target size, one of:
 #'   * a text spec as [parse_target_size()]: `"18x30"` is a rectangle 18 wide and 30 high,
-#'     `"5"` is a circle of radius 5 (not diameter). Inches in imperial, cm in metric.
+#'     `"circle:10"` a circle 10 across. Inches in imperial, cm in metric.
 #'     The defaults are `"18x30"` (imperial) and `"30x50"` (metric).
 #'   * a list in METRES (not converted by `units`): `radius_m` (circle), `diameter_m`
 #'     (circle) or both `width_m` (sideways) and `height_m` (up-down) for a rectangle.

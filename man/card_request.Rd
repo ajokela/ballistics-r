@@ -48,8 +48,10 @@ enter feet. Angles (\code{wind_direction_deg}, \code{wind_angles_deg}) are alway
 \section{Optional fields}{
 
 \itemize{
-\item \code{drag_model}: \code{"g1"} (default), \code{"g7"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"}, \code{"gi"}, \code{"gs"}
-or \code{"ra4"}.
+\item \code{drag_model}: \code{"g1"} (default, as the CLI), \code{"g7"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"},
+\code{"gi"}, \code{"gs"} or \code{"ra4"}. Give it whenever your BC is not a G1 BC: a G7 BC flown as G1
+drops far more. (The engine's card service on its own, as Python and Ruby call it, flies
+G7 when the model is left out; these functions send G1, as the CLI does.)
 \item \code{sight_height}: height of the sight's center above the bore's center. Default 2 in
 (50 mm in metric), as the CLI.
 \item \code{zero_poi_vertical}, \code{zero_poi_horizontal}: a deliberate point-of-impact offset at the
@@ -60,7 +62,10 @@ zero distance, positive up and right. Default 0, zeroed dead on.
 (15 °C), 29.92 inHg (1013.25 hPa), 50 \% humidity, altitude 0.
 \item \code{wind_speed}, \code{wind_direction_deg}: the wind for \code{\link[=come_ups]{come_ups()}} and \code{\link[=range_table]{range_table()}}.
 The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
-180 = tailwind, 270 = from the left. Default: no wind. \code{\link[=wind_card]{wind_card()}} ignores both.
+180 = tailwind, 270 = from the left. Default: no wind, and a \code{wind_speed} given without
+a direction blows from 0, a headwind, so the wind column stays 0 (the CLI's \code{come-ups}
+does the same; its \code{range-table} instead assumes 10 mph from 90 when given neither).
+\code{\link[=wind_card]{wind_card()}} ignores both.
 \item \code{wind_speeds}: \code{\link[=wind_card]{wind_card()}} only; the wind speeds to tabulate, one column each.
 \item \code{wind_angles_deg}: \code{\link[=wind_card]{wind_card()}} only; wind-from directions, default \code{90} (a full-value
 wind from the right).

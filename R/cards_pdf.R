@@ -166,8 +166,10 @@ render_terminal_chart <- function(series,
   rust_render_chart(series, width_cells, height_cells, style)
 }
 
-# A card request as the CLI's card commands fly it, filling in two places where the engine's
+# A card request as the CLI's card commands fly it, filling in the places where the engine's
 # card service differs from the CLI:
+# * an omitted `drag_model` is the CLI's G1, not the card service's G7, which the engine
+#   keeps so stored card requests reprint unchanged;
 # * an omitted `sight_height` is the CLI's 2 in / 50 mm (5 cm), in the request's
 #   `sight_height_unit` (inches for imperial, mm for metric), not the card service's
 #   1.5 in, which the engine keeps so stored card requests reprint unchanged;
@@ -189,7 +191,7 @@ render_terminal_chart <- function(series,
   wind_unit <- tolower(request$windage_unit %||% elev_unit)
   if (!identical(elev_unit, "clicks")) request$elevation_click_value <- NULL
   if (!identical(wind_unit, "clicks")) request$windage_click_value <- NULL
-  if (!is.null(request$drag_model)) request$drag_model <- tolower(request$drag_model)
+  request$drag_model <- tolower(request$drag_model %||% "g1")
   request
 }
 
@@ -231,8 +233,10 @@ render_terminal_chart <- function(series,
 #' * `start`, `end`, `step`: the card's first row, last row and row spacing.
 #'
 #' @section Optional fields:
-#' * `drag_model`: `"g1"` (default), `"g7"`, `"g2"`, `"g5"`, `"g6"`, `"g8"`, `"gi"`, `"gs"`
-#'   or `"ra4"`.
+#' * `drag_model`: `"g1"` (default, as the CLI), `"g7"`, `"g2"`, `"g5"`, `"g6"`, `"g8"`,
+#'   `"gi"`, `"gs"` or `"ra4"`. Give it whenever your BC is not a G1 BC: a G7 BC flown as G1
+#'   drops far more. (The engine's card service on its own, as Python and Ruby call it, flies
+#'   G7 when the model is left out; these functions send G1, as the CLI does.)
 #' * `sight_height`: height of the sight's center above the bore's center. Default 2 in
 #'   (50 mm in metric), as the CLI.
 #' * `zero_poi_vertical`, `zero_poi_horizontal`: a deliberate point-of-impact offset at the
@@ -243,7 +247,10 @@ render_terminal_chart <- function(series,
 #'   (15 °C), 29.92 inHg (1013.25 hPa), 50 % humidity, altitude 0.
 #' * `wind_speed`, `wind_direction_deg`: the wind for [come_ups()] and [range_table()].
 #'   The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
-#'   180 = tailwind, 270 = from the left. Default: no wind. [wind_card()] ignores both.
+#'   180 = tailwind, 270 = from the left. Default: no wind, and a `wind_speed` given without
+#'   a direction blows from 0, a headwind, so the wind column stays 0 (the CLI's `come-ups`
+#'   does the same; its `range-table` instead assumes 10 mph from 90 when given neither).
+#'   [wind_card()] ignores both.
 #' * `wind_speeds`: [wind_card()] only; the wind speeds to tabulate, one column each.
 #' * `wind_angles_deg`: [wind_card()] only; wind-from directions, default `90` (a full-value
 #'   wind from the right).

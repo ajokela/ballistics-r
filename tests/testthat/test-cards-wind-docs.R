@@ -30,6 +30,22 @@ test_that("printing a card shows its table, not just a row count", {
   expect_true(any(grepl("11.432", out, fixed = TRUE)))
 })
 
+test_that("a card request without a drag model flies G1, as the CLI and ?card_request say", {
+  req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, mass = 168,
+              diameter = 0.308, zero_distance = 100, start = 600, end = 600, step = 100)
+  plain <- as.data.frame(range_table(req))
+  g1 <- as.data.frame(range_table(c(req, list(drag_model = "G1"))))
+  g7 <- as.data.frame(range_table(c(req, list(drag_model = "g7"))))
+  expect_identical(plain, g1)
+  # The CLI's `range-table -v 2700 -b 0.475 -m 168 -d 0.308 --zero-distance 100
+  # --wind-speed 0` prints 4.349 MIL at 1679 fps at 600 yd; G7 would be 3.490 at 2151.
+  expect_equal(plain$drop_adj, 4.349, tolerance = 0.0005 / 4.349)
+  expect_equal(round(plain$velocity), 1679)
+  expect_gt(plain$drop_adj - g7$drop_adj, 0.8)
+  expect_identical(as.data.frame(come_ups(req)),
+                   as.data.frame(come_ups(c(req, list(drag_model = "g1")))))
+})
+
 test_that("range table and wind card rows become data frames", {
   rt <- as.data.frame(range_table(card_req(wind_speed = 10, wind_direction_deg = 90)))
   expect_equal(names(rt), c("range", "drop_linear", "drop_adj", "wind_linear", "wind_adj",

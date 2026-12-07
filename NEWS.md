@@ -54,6 +54,12 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
 
 ## Cards
 
+- **changed** `come_ups()`, `range_table()`, `wind_card()` and `pdf_card()` fly the G1 drag
+  model when the request leaves out `drag_model`, as the CLI's card commands do and as
+  `?card_request` says. They flew the engine card service's G7, so a G1 BC sent without its
+  model was read as a G7 BC. For 2700 fps, BC 0.475, 168 gr, 0.308 in and a 100 yd zero, with
+  no `drag_model`: at 600 yd the drop was 3.490 MIL at 2151 fps and is now 4.349 MIL at 1679
+  fps, the CLI's `range-table` numbers. A request that names its model is unchanged.
 - Printing a card from `come_ups()`, `range_table()` or `wind_card()` shows its table, zero
   and units; it printed only the number of rows. `as.data.frame()` returns the rows as a data
   frame, with one `wind_<speed>` column per wind speed on a wind card.

@@ -16,7 +16,9 @@ A named list:
 \item \code{dsf}: observed drop divided by predicted drop, no unit.
 \item \code{predicted_drop}, \code{observed_drop}: both in \code{drop_unit}.
 \item \code{drop_unit}: your unit, echoed.
-\item \code{warnings}: character vector of cautions, empty when there are none.
+\item \code{warnings}: character vector of cautions, empty when there are none. One warns that the
+point is less reliable when the flight ended early (the 100 s flight-time limit) close
+past a subsonic \code{range_yd}.
 }
 }
 \description{
@@ -29,9 +31,8 @@ the point to a table with \verb{$upsert()} (\code{\link[=dsf_table]{dsf_table()}
 \code{request} is a named list. Every field is required and an unknown name is an error.
 \itemize{
 \item \code{model}: the load and air, see "Model fields" below. The model assumes no wind, a level
-shot, one BC for all speeds, and a muzzle 60 inches above level ground. The flight ends
-where the bullet reaches that ground, so a range the bullet cannot reach before then gives
-an error such as \verb{trajectory does not reach ...}.
+shot and one BC for all speeds. The flight does not stop at the ground (an observed drop
+shows the bullet got there): it runs to 1000 yards, or 5\% past a farther \code{range_yd}.
 \item \code{range_yd}: range of the observation, yards, above 0.
 \item \code{observed_drop}: the drop you measured at that range, in \code{drop_unit}, positive below the
 line of sight.

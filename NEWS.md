@@ -1,5 +1,27 @@
 # ballistics (development version)
 
+## Engine 0.52.0
+
+The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
+
+- **changed** `solve_v1()`, and every function that takes a `solve_request_v1()` request,
+  zeroes an uphill or downhill shot the way the CLI does when the request has a zero distance
+  and no `shot$target_height_m`: the rifle is zeroed level, then the shot is flown at the
+  angle. Earlier engines aimed that zero at a level line of sight, which cancelled the
+  incline: `solve_request_v1()` with `shot$shooting_angle_rad = 0.3` solved a muzzle angle of
+  -0.2987 rad, 30.9 m below the line of sight at the 100 m zero. It now solves 0.0012939 rad:
+  3.6 mm above the line of sight at 100 m, and 0.112, 0.426 and 1.809 m below it at 200, 300
+  and 500 m. Level shots, and requests that set `target_height_m` or `muzzle_angle_rad`, do
+  not change. The resolved request records the choice as `shot$zero_frame = "level"`.
+- **fixed** `derive_dsf_point()` ended its flight where the bullet fell 60 inches below the
+  muzzle, so it refused the transonic and subsonic ranges it exists for: a 2800 fps .308
+  (G7 0.25, 175 gr, 1.5 in sight height, 100 yd zero) failed past 527 yd with `trajectory
+  does not reach ...`. It now derives a point at 1100 yd (Mach 1.006) and 1300 yd (Mach
+  0.903). A point that derived before derives the same values. Its reliability warning now
+  appears only when the flight ended early.
+- **fixed** `wind_card()` in clicks takes `windage_click_value` on its own; it asked for
+  `elevation_click_value`.
+
 ## Zeroing
 
 - **changed** `calculate_zero_angle()` and `calculate_zero_range()` take `target_height` as
@@ -62,9 +84,6 @@
 
 - Every exported function's help now lists the fields of each list it takes and returns,
   with their units in both unit systems, and states its angle and sign conventions.
-- `?solve_request_v1` notes that an uphill or downhill shot with a zero distance must set
-  `shot$target_height_m`, and gives the formula. Without it, the zero search aims at a level
-  line of sight and cancels the incline.
 
 # ballistics 0.51.0.1
 

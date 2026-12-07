@@ -25,7 +25,8 @@ line of sight), \code{time_of_flight_s}, \code{terminal_speed_mps}, \code{termin
 when they apply, \code{spin_drift_m} (positive right), \code{equivalent_horizontal_range_m}
 (uphill or downhill shots) and \code{aerodynamic_jump_moa} (positive up).
 \item \code{resolved_request}: the request with every default filled in, e.g. the solved
-\code{shot$muzzle_angle_rad} and \code{shot$target_height_m} (see \code{\link[=as_resolved_request]{as_resolved_request()}}).
+\code{shot$muzzle_angle_rad} and \code{shot$target_height_m}, plus \code{shot$zero_frame} for an
+inclined zero (see \code{\link[=as_resolved_request]{as_resolved_request()}}).
 \item \code{assumptions} and \code{warnings}: lists of notices, each with \code{code}, \code{message} and the
 \code{path} of the field it concerns (e.g. a default the engine applied).
 \item \code{reticle_hold}: only when the request has a \code{reticle} block.

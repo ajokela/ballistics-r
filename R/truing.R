@@ -620,9 +620,8 @@ tall_target <- function(request) {
 #' @section Request fields:
 #' `request` is a named list. Every field is required and an unknown name is an error.
 #' * `model`: the load and air, see "Model fields" below. The model assumes no wind, a level
-#'   shot, one BC for all speeds, and a muzzle 60 inches above level ground. The flight ends
-#'   where the bullet reaches that ground, so a range the bullet cannot reach before then gives
-#'   an error such as `trajectory does not reach ...`.
+#'   shot and one BC for all speeds. The flight does not stop at the ground (an observed drop
+#'   shows the bullet got there): it runs to 1000 yards, or 5% past a farther `range_yd`.
 #' * `range_yd`: range of the observation, yards, above 0.
 #' * `observed_drop`: the drop you measured at that range, in `drop_unit`, positive below the
 #'   line of sight.
@@ -639,7 +638,9 @@ tall_target <- function(request) {
 #' * `dsf`: observed drop divided by predicted drop, no unit.
 #' * `predicted_drop`, `observed_drop`: both in `drop_unit`.
 #' * `drop_unit`: your unit, echoed.
-#' * `warnings`: character vector of cautions, empty when there are none.
+#' * `warnings`: character vector of cautions, empty when there are none. One warns that the
+#'   point is less reliable when the flight ended early (the 100 s flight-time limit) close
+#'   past a subsonic `range_yd`.
 #' @seealso [dsf_table()], [apply_dsf_trajectory()], [dsf_window_start()]
 #' @export
 derive_dsf_point <- function(request) {

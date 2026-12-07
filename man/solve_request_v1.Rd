@@ -91,11 +91,14 @@ is right of the bore), \code{req$shot$zero_poi_up_m} / \code{zero_poi_right_m},
 \code{req$projectile$bc_segments} (bands of \code{velocity_min_mps}, \code{velocity_max_mps},
 \code{ballistic_coefficient}, fastest first) or \code{req$projectile$drag_table}.
 
-An uphill or downhill shot with a zero distance also needs \code{req$shot$target_height_m}.
-Without it the zero search aims at the height of a LEVEL line of sight, which cancels
-the incline. Set it to the line of sight's height at the zero distance:
-\code{zero_distance_m * sin(a) + sight_height_m * cos(a)}, where \code{a} is
-\code{shooting_angle_rad} (positive uphill); add \code{muzzle_height_m * cos(a)} if you set one.
+An uphill or downhill shot (\code{req$shot$shooting_angle_rad}, positive uphill) with a zero
+distance and no \code{target_height_m} is zeroed the way the CLI zeroes it: the rifle is
+zeroed level against its line of sight, then the shot is flown at the angle. The
+resolved request echoes this as \code{shot$zero_frame = "level"}. A \code{target_height_m} you
+set instead is a world-vertical height the zero search aims at on the incline (set
+\code{req$shot$zero_frame <- "level"} to read it on a level rifle). Engines before 0.52.0
+aimed an inclined zero without \code{target_height_m} at a level line of sight, which
+cancelled the incline.
 }
 \description{
 Convenience constructor populating all required top-level v1 blocks

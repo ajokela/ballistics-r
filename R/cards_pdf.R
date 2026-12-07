@@ -167,12 +167,13 @@ render_terminal_chart <- function(series,
 }
 
 # A card request as the CLI's card commands fly it, filling in two places where the engine's
-# card service (0.51.0) differs from the CLI:
+# card service differs from the CLI:
 # * an omitted `sight_height` is the CLI's 2 in / 50 mm (5 cm), in the request's
-#   `sight_height_unit` (inches for imperial, mm for metric), not the card service's older
-#   1.5 in;
-# * a click graduation goes with the clicks unit only: the card service quantizes any unit
-#   into clicks when one is present, printing click counts under a MIL or MOA label.
+#   `sight_height_unit` (inches for imperial, mm for metric), not the card service's
+#   1.5 in, which the engine keeps so stored card requests reprint unchanged;
+# * a click graduation goes with the clicks unit only. Engine 0.52.0 ignores one sent with
+#   an angular unit too (0.51.0 printed click counts under a MIL or MOA label); dropping it
+#   here keeps both engines' cards the same.
 .card_request <- function(request) {
   if (!is.list(request)) return(request)
   imperial <- !identical(tolower(request$units %||% "imperial"), "metric")

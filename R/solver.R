@@ -340,11 +340,14 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'   `req$projectile$bc_segments` (bands of `velocity_min_mps`, `velocity_max_mps`,
 #'   `ballistic_coefficient`, fastest first) or `req$projectile$drag_table`.
 #'
-#'   An uphill or downhill shot with a zero distance also needs `req$shot$target_height_m`.
-#'   Without it the zero search aims at the height of a LEVEL line of sight, which cancels
-#'   the incline. Set it to the line of sight's height at the zero distance:
-#'   `zero_distance_m * sin(a) + sight_height_m * cos(a)`, where `a` is
-#'   `shooting_angle_rad` (positive uphill); add `muzzle_height_m * cos(a)` if you set one.
+#'   An uphill or downhill shot (`req$shot$shooting_angle_rad`, positive uphill) with a zero
+#'   distance and no `target_height_m` is zeroed the way the CLI zeroes it: the rifle is
+#'   zeroed level against its line of sight, then the shot is flown at the angle. The
+#'   resolved request echoes this as `shot$zero_frame = "level"`. A `target_height_m` you
+#'   set instead is a world-vertical height the zero search aims at on the incline (set
+#'   `req$shot$zero_frame <- "level"` to read it on a level rifle). Engines before 0.52.0
+#'   aimed an inclined zero without `target_height_m` at a level line of sight, which
+#'   cancelled the incline.
 #' @export
 solve_request_v1 <- function(mass_kg = 0.010886,
                              diameter_m = 0.0078232,
@@ -428,7 +431,8 @@ decode_solve_request_v1 <- function(request) {
 #'     when they apply, `spin_drift_m` (positive right), `equivalent_horizontal_range_m`
 #'     (uphill or downhill shots) and `aerodynamic_jump_moa` (positive up).
 #'   * `resolved_request`: the request with every default filled in, e.g. the solved
-#'     `shot$muzzle_angle_rad` and `shot$target_height_m` (see [as_resolved_request()]).
+#'     `shot$muzzle_angle_rad` and `shot$target_height_m`, plus `shot$zero_frame` for an
+#'     inclined zero (see [as_resolved_request()]).
 #'   * `assumptions` and `warnings`: lists of notices, each with `code`, `message` and the
 #'     `path` of the field it concerns (e.g. a default the engine applied).
 #'   * `reticle_hold`: only when the request has a `reticle` block.

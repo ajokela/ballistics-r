@@ -18,29 +18,48 @@ stability_report(
 )
 }
 \arguments{
-\item{mass}{Bullet mass (grams in metric, grains in imperial).}
+\item{mass}{Bullet mass: grains if \code{units} is \code{"imperial"}, grams if \code{"metric"}.}
 
-\item{diameter}{Bullet diameter (mm in metric, inches in imperial).}
+\item{diameter}{Bullet diameter: inches (imperial), mm (metric).}
 
-\item{length}{Bullet length (mm in metric, inches in imperial).}
+\item{length}{Bullet length: inches (imperial), mm (metric).}
 
-\item{twist_rate}{Barrel twist (mm/turn in metric, in/turn in imperial).}
+\item{twist_rate}{Barrel twist as the length of one full turn: inches per turn
+(imperial), mm per turn (metric). A 1:10 twist is \code{10} in imperial.}
 
-\item{velocity}{Muzzle velocity (m/s in metric, fps in imperial).}
+\item{velocity}{Muzzle velocity: feet per second (imperial), m/s (metric).}
 
-\item{temperature}{Ambient temperature (C in metric, F in imperial).}
+\item{temperature}{Air temperature: degrees F (imperial, default 59), degrees C (metric,
+default 15).}
 
-\item{pressure}{Station pressure (hPa in metric, inHg in imperial).}
+\item{pressure}{Station pressure (the barometer reading at the site): inHg (imperial,
+default 29.92), hPa (metric, default 1013.25).}
 
-\item{altitude}{Altitude (m in metric, ft in imperial).}
+\item{altitude}{Site altitude above sea level: feet (imperial), metres (metric).
+Default 0.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{\code{"metric"} (the default) or \code{"imperial"}.}
 
-\item{format}{Output format (\code{"table"}, \code{"json"}, \code{"csv"}).}
+\item{format}{\code{"table"} (the default), \code{"json"} or \code{"csv"}.}
 }
 \value{
-Formatted report string.
+One string, the report. As \code{"table"}, a boxed text with the stability factor
+\code{Sg}, the status, the twist, the minimum twists for \code{Sg} 1.5 and 1.0, the bullet length
+and the muzzle velocity. As \code{"json"}, an object with \code{stability_factor}, \code{status},
+\code{twist_rate}, \code{twist_rate_unit} (\code{"in/turn"} or \code{"mm/turn"}), \code{min_twist_sg_1_5},
+\code{min_twist_sg_1_0} (in the same unit as \code{twist_rate}), \code{bullet_length},
+\code{bullet_diameter}, \code{bullet_mass}, \code{muzzle_velocity} (as you gave them) and \code{units}.
+As \code{"csv"}, a header line and one row with \code{sg}, \code{status}, \code{twist_rate},
+\code{min_twist_sg1.5}, \code{min_twist_sg1.0}, \code{length} and \code{velocity}.
 }
 \description{
-Formatted gyroscopic stability analysis report (\code{terminal_commands::stability})
+The CLI's \verb{ballistics stability}: the Miller gyroscopic stability factor \code{Sg} of a bullet
+at a given twist. An \code{Sg} of 1.5 or more is "Fully Stable", from 1.0 up to 1.5 is
+"Marginally Stable", and under 1.0 is "UNSTABLE". The report also gives the slowest
+twist (the largest inches or mm per turn) that still reaches an \code{Sg} of 1.5 and of 1.0.
+The table labels the twist \code{RH} (right-hand). The air matters only through temperature,
+pressure and altitude; humidity is not used.
+}
+\details{
+All numbers are in the unit system chosen by \code{units}; each argument gives both.
 }

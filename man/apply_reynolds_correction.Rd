@@ -14,21 +14,22 @@ apply_reynolds_correction(
 )
 }
 \arguments{
-\item{base_cd}{Base drag coefficient.}
+\item{base_cd}{Base drag coefficient (no unit).}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{diameter_inches}{Projectile diameter (inches).}
+\item{diameter_inches}{Projectile diameter, in inches.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{temperature_c}{Ambient temperature (C).}
+\item{temperature_c}{Ambient temperature, in degrees Celsius.}
 
 \item{mach}{Mach number.}
 }
 \value{
-Corrected drag coefficient.
+Corrected drag coefficient (no unit).
 }
 \description{
-Apply low-Reynolds-number drag correction
+Returns \code{base_cd} unchanged for ordinary bullet speeds (Reynolds number 10,000 or more, and
+always above 1000 m/s or Mach 3).
 }

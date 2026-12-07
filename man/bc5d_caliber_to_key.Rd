@@ -10,7 +10,8 @@ bc5d_caliber_to_key(caliber_in)
 \item{caliber_in}{Caliber in inches (e.g. \code{0.308}).}
 }
 \value{
-Integer caliber key.
+Integer caliber key: the caliber in thousandths of an inch, rounded (\code{0.308} gives
+\code{308}).
 }
 \description{
 Convert a caliber in inches to its integer 5D table key

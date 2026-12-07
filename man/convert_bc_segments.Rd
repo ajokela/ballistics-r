@@ -12,17 +12,42 @@ convert_bc_segments(
 )
 }
 \arguments{
-\item{segments}{A \code{data.frame} or list of \verb{\{velocity_min, velocity_max, bc_value\}}.}
+\item{segments}{A \code{data.frame}, or a list of named lists, with one row (or element) per band
+and these required fields:
+\itemize{
+\item \code{velocity_min}: lower edge of the band, in feet per second.
+\item \code{velocity_max}: upper edge of the band, in feet per second (above \code{velocity_min}).
+\item \code{bc_value}: ballistic coefficient over the band, lb/in^2, above 0. (\code{bc} is accepted as an
+alias.)
+}
+
+Velocities are ALWAYS fps, with no unit-system option. Bands must not overlap and may be
+given in any order. The bands must lie inside both drag tables' Mach range.}
 
 \item{source_model}{Source drag model.}
 
 \item{target_model}{Target drag model.}
 
-\item{speed_of_sound_fps}{Speed of sound in fps.}
+\item{speed_of_sound_fps}{Speed of sound, in feet per second, used to turn velocity into Mach
+(default about 1116.437 fps).}
 }
 \value{
-Named list (\code{BandedBcConversionV1}).
+A named list (\code{BandedBcConversionV1}) of:
+\itemize{
+\item \code{schema_version}: integer, currently \code{1}.
+\item \code{source_drag_model}, \code{target_drag_model}: model names.
+\item \code{speed_of_sound_fps}: the value used, fps.
+\item \code{mach_min}, \code{mach_max}: the Mach range the bands cover.
+\item \code{segments}: a list, one per input band, in the order you gave them, each a list of
+\code{velocity_min_fps}, \code{velocity_max_fps} (fps), \code{source_bc} (your BC), \code{target_bc} (the
+converted BC, lb/in^2) and \code{relative_rms} (how well the one constant \code{target_bc} matches the
+source over that band: the root-mean-square relative error in retardation, 0 is perfect).
+\item \code{relative_rms}: the same error across all bands together.
+\item \code{integration_evaluations}: integer count of the model evaluations used.
+}
 }
 \description{
-Convert velocity-banded BC segments between reference drag families
+Takes a BC that changes with velocity (a list of velocity bands, each with its own BC) in one
+drag model, and gives each band a constant BC in another model that behaves the same over the
+band.
 }

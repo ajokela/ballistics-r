@@ -7,12 +7,40 @@
 atmo_sock(segments)
 }
 \arguments{
-\item{segments}{A \code{data.frame} or list with columns/fields \code{temperature_c},
-\code{pressure_hpa}, \code{humidity_percent}, and \code{until_m}.}
+\item{segments}{A \code{data.frame}, or a list of named lists, with one row (or element) per zone
+and these four required fields:
+\itemize{
+\item \code{temperature_c}: temperature in degrees Celsius.
+\item \code{pressure_hpa}: absolute station pressure in hPa.
+\item \code{humidity_percent}: relative humidity, percent (\verb{0..100}; a sensor reading from \code{-5} to
+\code{105} is accepted).
+\item \code{until_m}: distance downrange, in metres, where the zone ends. Must be above 0; \code{Inf} is
+allowed. The unit is metres in both unit systems.
+}
+
+The old unit-less names (\code{temperature}, \code{pressure}, \code{humidity}, \code{until}) are refused.}
 }
 \value{
-An opaque handle of class \code{"AtmoSockHandle"}.
+A handle of class \code{"AtmoSockHandle"} with these methods:
+\itemize{
+\item \code{is_empty()}: \code{TRUE} when there are no zones (which means "use the station's own air").
+\item \code{atmo_for_range(downrange_m)}: the zone that applies at \code{downrange_m} (metres). Returns a
+named list of \code{temperature_c} (degrees Celsius), \code{pressure_hpa} (hPa) and
+\code{humidity_percent} (percent). An empty handle returns standard sea-level air
+(15 C, 1013.25 hPa, 50 percent).
+}
+
+Pass the handle's zones to \code{\link[=air_at]{air_at()}} through its \code{atmo_segments} argument.
 }
 \description{
-Create a downrange atmosphere-segment (\code{AtmoSock}) handle
+An "atmosphere sock" lets the air change along the shot, in steps: for example thinner,
+colder air over the first 300 m of a canyon shot and different air beyond. Each step is a
+zone with its own weather. Zones are given in the order of their \code{until_m}, and they can be
+passed in any order, because they are sorted for you.
+}
+\details{
+A zone applies to every distance LESS than its \code{until_m}. Beyond the last zone's \code{until_m}
+the last zone keeps applying (the air never "ends", unlike a wind segment). Each zone's
+temperature, pressure and humidity are the weather at the station's own altitude; the engine
+lapses them up or down from there for the bullet's actual height.
 }

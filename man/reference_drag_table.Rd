@@ -7,10 +7,12 @@
 reference_drag_table(drag_model = "G7")
 }
 \arguments{
-\item{drag_model}{Drag model string (\code{"G1"}, \code{"G7"}, etc.).}
+\item{drag_model}{Drag model string: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"}, \code{"GI"},
+\code{"GS"} or \code{"RA4"} (any case).}
 }
 \value{
-A \code{data.frame} with columns \code{mach} and \code{cd}.
+A \code{data.frame} with columns \code{mach} (Mach number) and \code{cd} (drag coefficient, no
+unit), one row per table point, in increasing Mach order.
 }
 \description{
 Retrieve a built-in reference \verb{(mach, cd)} drag table as a \code{data.frame}

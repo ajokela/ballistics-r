@@ -13,24 +13,29 @@ unit_convert(
 )
 }
 \arguments{
-\item{value}{Numeric vector of values to convert.}
+\item{value}{Numeric vector of values to convert. \code{NA} stays \code{NA}.}
 
 \item{quantity}{One of \code{"velocity"}, \code{"mass"}, \code{"distance"}, \code{"diameter"},
 \code{"sight_height"}, \code{"wind"}, \code{"temperature"}, \code{"temperature_delta"},
 \code{"pressure"}, \code{"altitude"}.}
 
 \item{direction}{Either \code{"to_metric"} (from the \code{units} column into the internal units) or
-\code{"from_metric"} (back).}
+\code{"from_metric"} (back, from the internal units into the \code{units} column).}
 
-\item{units}{Unit system (\code{"imperial"} or \code{"metric"}).}
+\item{units}{The unit system of the \code{units} column: \code{"imperial"} or \code{"metric"}. With
+\code{"metric"}, quantities that are already internal (velocity, distance, wind, temperature,
+pressure, altitude) come back unchanged, and only mass, diameter and sight height change
+(g or mm to kg or m).}
 }
 \value{
-Converted numeric vector.
+Converted numeric vector, the same length as \code{value}, in the unit named by \code{direction}.
 }
 \description{
 Uses \verb{ballistics_engine::terminal_commands::UnitConverter}, the CLI's own converter, so
 conversions match the CLI bit-for-bit. "Metric" here is the CLI's METRIC INPUT units, not
-SI: bullet mass in grams and diameter and sight height in millimetres.
+SI: bullet mass in grams and diameter and sight height in millimetres. The "internal" column
+is what the engine works in (note that temperature is degrees Celsius, not kelvin, and
+pressure is hPa).
 }
 \details{
 \tabular{llll}{
@@ -46,4 +51,14 @@ SI: bullet mass in grams and diameter and sight height in millimetres.
    pressure \tab inHg \tab hPa \tab hPa \cr
    altitude \tab ft \tab m \tab m \cr
 }
+
+
+\code{temperature_delta} is a temperature DIFFERENCE (for example a powder sensitivity step), so it
+has no 32 degree offset: 10 degrees Fahrenheit is 5.56 degrees Celsius.
+}
+\examples{
+unit_convert(2800, "velocity")                       # fps to m/s: 853.44
+unit_convert(175, "mass")                            # grains to kg: 0.01134
+unit_convert(59, "temperature")                      # 59 F to 15 C
+unit_convert(0.0113, "mass", "from_metric", "metric") # kg to g: 11.3
 }

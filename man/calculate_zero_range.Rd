@@ -7,7 +7,7 @@
 calculate_zero_range(
   inputs = ballistic_inputs(),
   zero_angle_rad,
-  target_height = NULL,
+  target_height = 0,
   wind = NULL,
   atmosphere = NULL,
   resolved = FALSE,
@@ -19,10 +19,9 @@ calculate_zero_range(
 
 \item{zero_angle_rad}{Launch angle in radians.}
 
-\item{target_height}{Zero target height in the engine's sight-line frame (m in metric,
-in in imperial), measured from the same datum as \code{inputs$muzzle_height}. \code{NULL} (the
-default) finds the line-of-sight crossings, \code{muzzle_height + sight_height}, as the CLI does;
-\code{0} would find the bore-line crossings.}
+\item{target_height}{Height relative to the line of sight whose crossings are wanted,
+positive above it (m in metric, in in imperial). \code{0} (the default) finds the
+line-of-sight crossings, as the CLI's \code{zero --from-angle} does; \code{NULL} means \code{0}.}
 
 \item{wind}{Optional wind conditions list.}
 

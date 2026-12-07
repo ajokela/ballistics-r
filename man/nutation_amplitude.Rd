@@ -13,19 +13,22 @@ nutation_amplitude(
 )
 }
 \arguments{
-\item{initial_disturbance_rad}{Initial disturbance (rad).}
+\item{initial_disturbance_rad}{Initial disturbance, in radians.}
 
-\item{time_s}{Time (s).}
+\item{time_s}{Time, in seconds.}
 
-\item{nutation_frequency}{Nutation frequency (rad/s).}
+\item{nutation_frequency}{Nutation frequency, in radians per second (see
+\code{\link[=epicyclic_frequencies]{epicyclic_frequencies()}}).}
 
-\item{damping_factor}{Damping fraction.}
+\item{damping_factor}{Damping fraction (no unit); the decay rate is
+\code{damping_factor * nutation_frequency}, per second.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 }
 \value{
-Nutation amplitude (rad).
+Nutation amplitude, in radians.
 }
 \description{
-Damped nutation amplitude at time \code{t}
+The size of the fast nodding motion, which dies out exponentially. The result never exceeds 0.1
+rad, and is 0 if \code{nutation_frequency} or \code{spin_rate_rad_s} is 0.
 }

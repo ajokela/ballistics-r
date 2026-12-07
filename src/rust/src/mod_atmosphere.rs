@@ -275,6 +275,7 @@ fn rust_air_at(
         s.validate().map_err(|e| err_msg(e.to_string()))?;
         Some(s)
     };
+    let uniform = matches!(ka, KernelAtmosphere::Uniform { .. });
     let n = downrange_m.len().max(altitude_m.len());
     if (downrange_m.len() != 1 && downrange_m.len() != n)
         || (altitude_m.len() != 1 && altitude_m.len() != n)
@@ -298,7 +299,9 @@ fn rust_air_at(
             rho.push(Rfloat::from(loc.density_kg_m3));
             sos.push(Rfloat::from(loc.speed_of_sound_mps));
             tk.push(Rfloat::from(loc.temperature_k));
-            ppa.push(Rfloat::from(loc.pressure_pa));
+            // Uniform air does not model pressure, and the engine reports 0.0 for it: give NA,
+            // so a stand-in cannot pass for a reading.
+            ppa.push(if uniform { Rfloat::na() } else { Rfloat::from(loc.pressure_pa) });
         }
     }
     make_data_frame(

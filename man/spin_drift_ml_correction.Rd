@@ -14,21 +14,30 @@ spin_drift_ml_correction(
 )
 }
 \arguments{
-\item{base_drift}{Base drift (m).}
+\item{base_drift}{Base spin drift, in metres.}
 
-\item{stability}{Sg.}
+\item{stability}{Gyroscopic stability Sg (no unit).}
 
 \item{mach}{Mach number.}
 
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{mass_grains}{Bullet weight (grains).}
+\item{mass_grains}{Bullet weight, in grains.}
 }
 \value{
-Corrected spin drift (m).
+Corrected spin drift, in metres (the same sign as \code{base_drift}).
 }
 \description{
-Apply empirical ML correction to spin drift
+Despite the name, there is no machine-learning model here yet: it multiplies the drift by simple
+rule-of-thumb factors, and leaves it unchanged when none apply:
+\itemize{
+\item times 0.92 when \code{stability} is above 2.5 and \code{mach} is below 1;
+\item times 1.08 when \code{time_s} is above 2 and \code{mach} is below 0.9;
+\item times 0.88 when \code{caliber_inches} is below 0.264 and \code{mass_grains} is below 100.
+}
+}
+\details{
+More than one can apply. The solver does not use this.
 }

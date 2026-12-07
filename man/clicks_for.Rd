@@ -7,15 +7,22 @@
 clicks_for(drop_yd, range_yd, click_spec = "0.1mil")
 }
 \arguments{
-\item{drop_yd}{Linear drop (in the same length unit as \code{range_yd}).}
+\item{drop_yd}{Linear drop, in the same length unit as \code{range_yd}. Positive is below the line
+of sight, which gives a positive (up) click count. Only the ratio of drop to range matters.}
 
-\item{range_yd}{Range (same length unit as \code{drop_yd}).}
+\item{range_yd}{Range, in the same length unit as \code{drop_yd}. A range under 1 gives 0 clicks.}
 
-\item{click_spec}{Click graduation string.}
+\item{click_spec}{Click graduation string such as \code{"0.1mil"} (the default); see
+\code{\link[=parse_click_value]{parse_click_value()}}.}
 }
 \value{
-Signed click count.
+A signed click count (a number). The sign of \code{drop_yd} is kept.
 }
 \description{
-Compute whole turret clicks for a linear drop at a range
+Turns a linear drop (for example inches or yards below the line of sight) at a range into a
+whole number of clicks, in the click's own base unit, rounded to the nearest click (ties
+away from zero).
+}
+\seealso{
+\code{\link[=quantize_angle]{quantize_angle()}}, \code{\link[=adjustment_display]{adjustment_display()}}
 }

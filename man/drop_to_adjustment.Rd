@@ -7,15 +7,19 @@
 drop_to_adjustment(drop_yd, range_yd, unit = c("mil", "moa", "smoa", "iphy"))
 }
 \arguments{
-\item{drop_yd}{Numeric vector of drops (same unit as \code{range_yd}).}
+\item{drop_yd}{Numeric vector of linear drops, in the same length unit as \code{range_yd}
+(positive below the line of sight). Length 1 or the same length as \code{range_yd}.}
 
-\item{range_yd}{Numeric vector of ranges.}
+\item{range_yd}{Numeric vector of ranges, in the same length unit as \code{drop_yd}. Length 1 or
+the same length as \code{drop_yd}. A range under 1 gives 0. \code{NA} gives \code{NA}.}
 
-\item{unit}{One of \code{"mil"}, \code{"moa"}, \code{"smoa"}, \code{"iphy"}.}
+\item{unit}{Unit of the result: \code{"mil"}, \code{"moa"}, \code{"smoa"} or \code{"iphy"} (\code{"iphy"} equals
+\code{"smoa"}, the number of inches per 100 yards).}
 }
 \value{
-Numeric vector of angular adjustments.
+A numeric vector of angular adjustments in \code{unit}, positive for an up correction.
 }
 \description{
-Convert linear drop and range into angular turret adjustment (vectorized)
+Computes \code{drop / range * factor}, where the factor is 1000 for mil, 3438 for MOA and 3600
+for SMOA and IPHY (see \code{\link[=adjustment_factor]{adjustment_factor()}}). It does not apply any tracking correction.
 }

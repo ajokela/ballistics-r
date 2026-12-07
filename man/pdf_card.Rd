@@ -2,12 +2,13 @@
 % Please edit documentation in R/cards_pdf.R
 \name{pdf_card}
 \alias{pdf_card}
-\title{Generate a printable PDF dope card via \code{card_service::pdf_card_v1}}
+\title{Printable PDF dope card}
 \usage{
 pdf_card(request, stored_card = NULL, file = NULL)
 }
 \arguments{
-\item{request}{Named list matching \code{CardRequestV1} (including optional \code{pdf} options).}
+\item{request}{Named list of card settings, as for \code{\link[=come_ups]{come_ups()}}, plus optional \code{pdf}
+label and font options. See \link{card_request}.}
 
 \item{stored_card}{Optional \code{StoredCardV1} list to render pre-computed rows directly.}
 
@@ -18,5 +19,5 @@ Named list with \code{pdf_bytes} (R \code{raw}), \code{page_count}, \code{row_co
 \code{source}, \code{unprintable_title_chars}, \code{truncation}.
 }
 \description{
-Generate a printable PDF dope card via \code{card_service::pdf_card_v1}
+Printable PDF dope card
 }

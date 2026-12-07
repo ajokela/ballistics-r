@@ -14,28 +14,121 @@ solve_robust_hold(
 )
 }
 \arguments{
-\item{scenarios}{A parsed \code{WindScenarioSetV1} list or raw scenario JSON text.}
+\item{scenarios}{The wind guesses, one of:
+\itemize{
+\item the list from \code{\link[=parse_wind_scenario_set]{parse_wind_scenario_set()}};
+\item one string of JSON text in that function's format (the \code{units} argument then sets
+the unit of the SPEED and UNTIL in its segment text);
+\item a list you build: \code{scenarios}, a list of at most 8 scenarios, each a list with a
+unique \code{name} and \code{segments} (wind segments as in \link{wind_segments}, with the fixed
+units \code{speed_kmh}, \code{angle_deg}, \code{until_m}; a scenario needs at least one), plus
+optionally \code{nominal} (the \code{name} of your best guess; it is only the baseline for
+the comparison, never weighted) and \code{version} (1).
+}}
 
-\item{ranges_m}{Numeric vector of target ranges in meters.}
+\item{ranges_m}{Numeric vector of the ranges to report, in metres: at most 64, each above
+0, none repeated. The bullet must reach all of them.}
 
-\item{target}{Optional \code{TargetSpec} list or spec string (e.g. \code{"rect:18x30"}, inches in
-imperial, cm in metric).}
+\item{target}{Optional target the corridor is judged against; \code{NULL} (the default) for
+none. Either a string \code{"rect:WIDTHxHEIGHT"} or \code{"circle:DIAMETER"}, in inches
+(imperial) or centimetres (metric), see \code{\link[=parse_target_spec]{parse_target_spec()}}; or a list as that
+function returns: \code{list(shape = "rect", width_m, height_m)} or
+\code{list(shape = "circle", diameter_m)}, in metres. A circle is given by its DIAMETER
+here, and a bare number is not accepted. The target decides which measure is minimized:
+with a rectangle, or with no target, each axis on its own; with a circle, the straight
+distance.}
 
-\item{load}{Named list describing \code{CorridorLoad} (\code{muzzle_velocity_mps}, \code{bc},
-\code{drag_model}, \code{mass_kg}, \code{diameter_m}, \code{zero_distance_m}, \code{sight_height_m},
-atmosphere fields \code{temperature_c}, \code{pressure_hpa}, \code{humidity_pct}, \code{altitude_m}), in SI.
-Omitted fields take \code{hold-corridor}'s defaults: drag model G1 and a sight height of
-2 in (imperial) or 50 mm (metric). A typed temperature or pressure flies as typed at
-altitude; an omitted one is the standard atmosphere at \code{altitude_m}.}
+\item{load}{A named list for the rifle and the air. Every field is optional; a missing
+one takes the default shown. The units are fixed (SI) whatever \code{units} is. Use exactly
+these names: a misspelt or unlisted name is not an error, it is just not read.
+\itemize{
+\item \code{muzzle_velocity_mps}: muzzle velocity, m/s. Default 800.
+\item \code{bc}: ballistic coefficient, for \code{drag_model}. Default 0.5.
+\item \code{drag_model}: \code{"g1"} (default), \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g7"}, \code{"g8"}, \code{"gi"}, \code{"gs"}
+or \code{"ra4"}; any case.
+\item \code{mass_kg}: bullet mass, kg. Default 0.010886 (168 grains).
+\item \code{diameter_m}: bullet diameter, metres. Default 0.00782.
+\item \code{bullet_length_m}: bullet length, metres. Default: estimated from the mass and
+diameter.
+\item \code{zero_distance_m}: the zero distance, metres. Default 100.
+\item \code{sight_height_m}: the height of the sight above the bore, metres. Default 2 in
+(0.0508) if \code{units} is \code{"imperial"}, 50 mm (0.05) if \code{"metric"}.
+\item \code{temperature_c}: temperature, degrees C. \code{pressure_hpa}: station pressure (a
+barometer reading at the site), hPa. A value you give flies as given at
+\code{altitude_m}. If you omit it, the standard atmosphere at \code{altitude_m} is used (15 C
+and 1013.25 hPa at sea level).
+\item \code{humidity_pct}: relative humidity, a percentage from 0 to 100. Default 50.
+\item \code{altitude_m}: site altitude above sea level, metres. Default 0.
+}}
 
-\item{format}{Optional output format (\code{NULL} for structured R list, or
-\code{"table"} / \code{"json"} for formatted text).}
+\item{format}{\code{NULL} (the default) for the structured list, \code{"table"} for a text report
+or \code{"json"} for the same report as JSON text (a character string).}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{\code{"metric"} (the default) or \code{"imperial"}. It sets the unit of the SPEED and
+UNTIL in JSON text, of the numbers in a target string, the default sight height, and
+the distances and sizes printed by \code{format = "table"} (yards and inches, or metres and
+centimetres). Lists you build, \code{target} lists, \code{ranges_m} and \code{load} are not affected.}
 }
 \value{
-Structured \code{RobustHoldReportV1} list, or formatted string if \code{format} is set.
+A list (or a string if \code{format} is set) with:
+\itemize{
+\item \code{version}: 1.
+\item \code{ranges_m}: the ranges you asked for, metres, in your order.
+\item \code{scenario_names}: the scenario names, sorted by name. Rows list the scenarios in
+this order, whatever order you gave them.
+\item \code{nominal}: your nominal name; only present if you gave one.
+\item \code{target}: your target as a list in metres; only present if you gave one.
+\item \code{metric}: \code{"rectangular"} (each axis on its own: no target, or a rectangle) or
+\code{"circular"} (the straight distance: a circle).
+\item \code{rows}: one list per range, in your order, with:
+\itemize{
+\item \code{range_m}: the range, metres.
+\item \code{scenarios}: one list per scenario with \code{name}, \code{elevation_mil} and \code{windage_mil}.
+\code{elevation_mil} is how far the bullet is below the line of sight, as an angle:
+positive means hold UP. \code{windage_mil} is the wind drift as an angle: positive means
+the wind pushes the bullet to the RIGHT (a wind from the left) and negative to the
+left (a wind from the right). It is the drift itself, not the correction, so you
+aim the other way to cancel it.
+\item \code{elevation_min_mil}, \code{elevation_max_mil}, \code{windage_min_mil}, \code{windage_max_mil}: the
+smallest and largest value over the scenarios, the corridor.
+\item \code{minimax_elevation_mil}, \code{minimax_windage_mil}: the single point, in the same
+signs, that keeps the worst scenario as close as possible. For a rectangle it is
+the middle of the corridor on each axis; for a circle, the centre of the smallest
+circle that holds every scenario.
+\item \code{worst_case_miss_mil}: how far the worst scenario is from that point, in mil: the
+larger of the two axes for a rectangle, the straight distance for a circle.
+\code{worst_case_elevation_miss_mil} and \code{worst_case_windage_miss_mil} give each axis on
+its own (always present).
+\item \code{worst_case_scenario}: the name of the scenario farthest from that point (the first
+by name in a tie).
+\item \code{nominal_worst_case_miss_mil}: the same worst-case distance if you held on the
+nominal scenario's point instead; only present if you gave a \code{nominal}.
+\item \code{fits_target}: \code{TRUE} if holding at the minimax point puts every scenario inside
+the target at that range (touching the edge counts); only present if you gave a
+\code{target}.
+}
+}
 }
 \description{
-Solve robust minimax hold corridors across named segmented-wind scenarios
+You have a few concrete guesses at the wind (a low call, a high call) and no way to say
+which is likelier. This flies the bullet through each guess and reports, at each range,
+how far apart the guesses put the bullet (the corridor) and the one hold that keeps the
+worst case closest to the aim point (the minimax hold). It does not weigh the scenarios
+or give probabilities; the corridor is only the span of the guesses you supplied.
+}
+\details{
+The rifle is zeroed once, in calm air, at \code{zero_distance_m}, and every scenario uses
+that zero. A "mil" is a milliradian: 1 mil is 1 m at 1000 m, so a hold of \code{m} mil at
+\code{r} metres is \code{m * r / 1000} metres on the target.
+}
+\examples{
+txt <- paste0('{"version": 1, "nominal": "low", "scenarios": [',
+              '{"name": "low", "segments": ["5:90:400", "3:90:800"]},',
+              '{"name": "high", "segments": ["12:90:400", "9:270:800"]}]}')
+sc <- parse_wind_scenario_set(txt, units = "imperial")
+r <- solve_robust_hold(sc, ranges_m = c(300, 600), target = "rect:18x30",
+                       load = list(muzzle_velocity_mps = 800, bc = 0.25,
+                                   drag_model = "g7"), units = "imperial")
+r$rows[[1]]$minimax_windage_mil
+r$rows[[1]]$fits_target
 }

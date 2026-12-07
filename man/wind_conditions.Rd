@@ -14,7 +14,8 @@ wind_conditions(speed = 0, direction = 0, vertical_speed = 0)
 \item{vertical_speed}{Vertical wind component (m/s in metric, mph in imperial; positive = updraft).}
 }
 \value{
-Named list of wind conditions.
+A named list with \code{speed}, \code{direction} and \code{vertical_speed}, as given. The
+function you pass it to converts the speeds according to its own \code{units}.
 }
 \description{
 Construct a \code{WindConditions} configuration list

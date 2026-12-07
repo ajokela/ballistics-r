@@ -7,14 +7,34 @@
 solve_trajectory_mc(inputs = ballistic_inputs(), atmosphere = NULL)
 }
 \arguments{
-\item{inputs}{\code{BallisticInputs} list (SI).}
+\item{inputs}{Shot list from \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI: metres, m/s, kg, radians.
+\code{target_distance} (m) is where the result is read. It must be above 0.}
 
-\item{atmosphere}{Optional \code{AtmosphericConditions} list (SI).}
+\item{atmosphere}{Optional air list in SI: \code{temperature} (degrees C), \code{pressure} (station
+pressure, hPa), \code{humidity} (0 to 100 percent) and \code{altitude} (m). It replaces the air
+fields in \code{inputs}.}
 }
 \value{
-Named list (\code{TrajectoryOutput}: \code{drop}, \code{wind_drift}, \code{time},
-\code{velocity}, \code{energy}, \code{mach}, \code{spin_drift}, \code{distance}).
+A named list of numbers, all read at the target distance:
+\itemize{
+\item \code{drop}: metres below the horizontal line of sight (positive = below).
+\item \code{wind_drift}: total sideways miss in metres, positive = right (a wind from the right
+gives a negative value). It includes \code{spin_drift} when that is enabled.
+\item \code{time}: time of flight (s).
+\item \code{velocity}: speed (m/s).
+\item \code{energy}: kinetic energy (J).
+\item \code{mach}: speed as a Mach number.
+\item \code{spin_drift}: the part of the sideways drift caused by bullet spin (m). It is 0
+unless \code{inputs$use_enhanced_spin_drift} is \code{TRUE}.
+\item \code{distance}: the downrange distance reached (m).
+}
 }
 \description{
-Single-shot Monte Carlo kernel evaluation (\code{monte_carlo::solve_trajectory_for_monte_carlo})
+Flies one shot, with no random spread, to \code{inputs$target_distance} and reports the
+result there. This is the one-trial solver that Monte Carlo runs repeat. There is no
+\code{units} argument: everything is SI. Unlike \code{\link[=run_monte_carlo]{run_monte_carlo()}} it does not set the bore
+height; it flies \code{inputs$muzzle_angle} and \code{inputs$muzzle_height} as given (the rifle is
+not zeroed). The wind is a constant wind from \code{inputs$wind_speed} (m/s) and
+\code{inputs$wind_angle} (radians, wind-FROM: 0 = headwind, pi/2 = from the right). It is an
+error if the bullet does not reach the target distance.
 }

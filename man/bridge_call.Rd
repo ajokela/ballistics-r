@@ -7,19 +7,40 @@
 bridge_call(request, raw_json = FALSE)
 }
 \arguments{
-\item{request}{Either a named R list (e.g. \code{list(api_version = 1L, command = "meta.capabilities")})
-or a raw UTF-8 JSON envelope string.}
+\item{request}{Either a named list or one JSON text string, in the envelope form:
+\itemize{
+\item \code{api_version}: whole number, \code{1L}.
+\item \code{command}: text, the command name (for example \code{"meta.version"}).
+\item \code{request}: a list of that command's arguments. Use an empty named list for no arguments
+(a plain \code{list()} is sent as \verb{[]}, an array, not an object; see \code{\link[=as_json_object]{as_json_object()}}).
+}}
 
-\item{raw_json}{Logical; if \code{TRUE} and \code{request} is a JSON string, returns
-the raw JSON response string directly without parsing into R objects.}
+\item{raw_json}{Logical. If \code{TRUE}, \code{request} must be a single JSON string, and the reply is
+returned as the raw JSON string, not parsed. Default \code{FALSE}.}
 }
 \value{
-Parsed R list response envelope (with \code{ok}, \code{api_version},
-\code{engine_version}, \code{command}, \code{result} / \code{error}), or a JSON string if
-\code{raw_json = TRUE}.
+With \code{raw_json = FALSE}, a named list (the response envelope):
+\itemize{
+\item \code{ok}: logical, \code{TRUE} if the command worked.
+\item \code{api_version}: whole number.
+\item \code{engine_version}: text, the engine version, for example \code{"0.51.0"}.
+\item \code{command}: text, the command that ran (not set for an unknown command).
+\item \code{result}: the command's answer (when \code{ok} is \code{TRUE}).
+\item \code{error}: when \code{ok} is \code{FALSE}, a list with \code{code} (text such as \code{"unknown_command"})
+and \code{message}.
+With \code{raw_json = TRUE}, a JSON string with the same fields.
+}
 }
 \description{
-Exposes all 23+ bridge commands (\code{meta.capabilities}, \code{meta.version}, \code{solve},
-\code{atmosphere.density_altitude}, \verb{card.*}, \verb{profile.*}, \verb{reticle.*}, \verb{true.*},
-\code{bc5d.info}) in-process without subprocess or C-FFI overhead.
+The bridge is one entry point that runs many engine commands from a request in a standard
+envelope and returns a response in a standard envelope. It runs inside R, with no other
+program involved. Ask for \code{list(api_version = 1L, command = "meta.capabilities", request = list())} to see the commands this build supports (24 in this version, among them
+\code{meta.version}, \code{solve}, \code{atmosphere.density_altitude}, \verb{card.*}, \verb{profile.*}, \verb{reticle.*},
+\verb{true.*} and \code{bc5d.info}). An unknown command gives \code{ok = FALSE} and a message that lists
+the ones that exist. Each command's own \code{request} fields and units are the engine's, in
+SI units unless that command says otherwise; they are not converted by this package.
+}
+\examples{
+req <- list(api_version = 1L, command = "meta.version", request = setNames(list(), character(0)))
+bridge_call(req)$result
 }

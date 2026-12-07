@@ -7,15 +7,19 @@
 sample_points_for_viz(wind_drift, drop, max_points = 500)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of lateral impacts.}
+\item{wind_drift}{Numeric vector of sideways positions of the impacts.}
 
-\item{drop}{Numeric vector of vertical impacts.}
+\item{drop}{Numeric vector of vertical positions of the impacts, the same length as
+\code{wind_drift}.}
 
-\item{max_points}{Maximum number of points to return.}
+\item{max_points}{Most points to return: a whole number.}
 }
 \value{
-A \code{data.frame} with columns \code{wind_drift} and \code{drop}.
+A \code{data.frame} with columns \code{wind_drift} and \code{drop}, in the units you passed in,
+one row per kept point.
 }
 \description{
-Subsample 2D Monte Carlo impact points for plotting
+Thins a long list of impacts so a plot stays light. If there are \code{max_points} or fewer,
+all points are returned. Otherwise it keeps evenly spaced points (every n-th one, in the
+original order); it does not pick at random.
 }

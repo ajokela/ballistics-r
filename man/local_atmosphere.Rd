@@ -14,21 +14,28 @@ local_atmosphere(
 )
 }
 \arguments{
-\item{altitude_m}{Target altitude (m).}
+\item{altitude_m}{The altitude you want the air at, in metres above mean sea level.}
 
-\item{base_alt_m}{Base station altitude (m).}
+\item{base_alt_m}{Base station altitude, in metres above mean sea level.}
 
-\item{base_temp_c}{Base station temperature (C).}
+\item{base_temp_c}{Base station temperature, in degrees Celsius.}
 
-\item{base_press_hpa}{Base station pressure (hPa).}
+\item{base_press_hpa}{Base station absolute pressure, in hPa.}
 
-\item{base_ratio}{Base station density ratio.}
+\item{base_ratio}{Base station air density divided by 1.225 kg/m^3 (\code{1} is standard
+sea-level air). You must supply the value that matches the base temperature, pressure and
+humidity; it is used as given, not recomputed. \code{\link[=station_air]{station_air()}} will compute it for you.}
 
-\item{humidity_percent}{Optional relative humidity percent (if \code{NULL}, uses dry legacy path).}
+\item{humidity_percent}{Relative humidity at the base station, percent \verb{0..100} (default
+\code{50}). Pass \code{NULL} for the older dry-air calculation.}
 }
 \value{
-Named list with \code{density_kg_m3} and \code{speed_of_sound_mps}.
+A named list with \code{density_kg_m3} (air density at \code{altitude_m}, kg/m^3) and
+\code{speed_of_sound_mps} (m/s).
 }
 \description{
-Local atmosphere lapse from base station conditions
+Starts from the air at a base (station) altitude and works out the air at another altitude
+above sea level, using the standard fall of temperature and pressure with height. This is
+the older "give me a base density ratio" interface. Prefer \code{\link[=station_air]{station_air()}} and
+\verb{$air_at()}, or \code{\link[=air_at]{air_at()}}, for new code.
 }

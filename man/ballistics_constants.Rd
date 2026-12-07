@@ -7,9 +7,37 @@
 ballistics_constants()
 }
 \value{
-Named list of all physical and numerical constants exported by
-\code{ballistics_engine::constants} and core solver limits.
+A named list of 35 numbers (all single numbers). The names and meanings are:
+\itemize{
+\item Gravity and unit factors: \code{G_ACCEL_MPS2} (standard gravity, 9.80665 m/s^2), \code{MPS_TO_FPS}
+(3.28084, feet per second in one m/s), \code{FPS_TO_MPS} (0.3048), \code{GRAINS_TO_KG} (kilograms per
+grain), \code{GRAMS_PER_GRAIN}, \code{GRAINS_PER_GRAM}.
+\item Powder reference temperature: \code{DEFAULT_POWDER_REFERENCE_TEMP_F} (70 degrees Fahrenheit) and
+\code{DEFAULT_POWDER_REFERENCE_TEMP_C} (the same, in degrees Celsius).
+\item Air and drag: \code{STANDARD_AIR_DENSITY} and \code{AIR_DENSITY_SEA_LEVEL} (both 1.225 kg/m^3),
+\code{SPEED_OF_SOUND_MPS} (340.29 m/s, the fixed value used only for some rough legacy
+estimates), \code{ICAO_DENSITY_LB_FT3} (ICAO standard air density, lb/ft^3), \code{ASM_DENSITY_LB_FT3}
+(Army Standard Metro density, lb/ft^3), \code{ASM_TO_ICAO_BC} (multiply an ASM-referenced
+ballistic coefficient by this to get an ICAO-referenced one; the ratio of the two densities)
+and \code{CD_TO_RETARD} (the constant that turns a drag coefficient into retardation).
+\item Numerical guards: \code{NUMERICAL_TOLERANCE}, \code{MIN_VELOCITY_THRESHOLD} (m/s),
+\code{MIN_DIVISION_THRESHOLD}, \code{ROOT_FINDING_TOLERANCE}, \code{MIN_MACH_THRESHOLD}.
+\item Fallback ballistic coefficients (a stand-in when none is given), by bullet weight:
+\code{BC_FALLBACK_ULTRA_LIGHT} (up to 50 grains), \code{BC_FALLBACK_LIGHT} (50 to 100),
+\code{BC_FALLBACK_MEDIUM} (100 to 150), \code{BC_FALLBACK_HEAVY} (150 to 200),
+\code{BC_FALLBACK_VERY_HEAVY} (over 200); by calibre: \code{BC_FALLBACK_SMALL_CALIBER} (.224 in and
+smaller), \code{BC_FALLBACK_MEDIUM_CALIBER} (.243), \code{BC_FALLBACK_LARGE_CALIBER} (.264 to .284),
+\code{BC_FALLBACK_XLARGE_CALIBER} (.308 and larger); and \code{BC_FALLBACK_CONSERVATIVE} (general).
+\item Solver limits: \code{MAX_TRAJECTORY_POINTS} (250000, the most points one solve may keep; a
+solve that would need more is an error) and \code{MAX_TRAJECTORY_SAMPLES} (250000, the same
+ceiling for one sampling request), \code{DEFAULT_HIT_RADIUS_M} (0.3 m, the default hit radius
+around the point of aim), \code{TARGET_NOT_REACHED_SENTINEL_M} (-1e9 m, the marker for a
+Monte Carlo shot that never reached the target plane) and
+\code{ZERO_RANGE_FROM_ANGLE_MAX_RANGE_M} (2000 m, the solve range used when working out a zero
+range from a bore angle).
+}
 }
 \description{
-Physical and numerical constants from \code{ballistics-engine}
+These are the fixed numbers the engine itself uses. They are for reference; changing nothing
+here changes the engine.
 }

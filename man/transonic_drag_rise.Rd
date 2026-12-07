@@ -9,11 +9,13 @@ transonic_drag_rise(mach, shape = "boat_tail")
 \arguments{
 \item{mach}{Numeric vector of Mach numbers.}
 
-\item{shape}{Projectile shape (\code{"spitzer"}, \code{"boat_tail"}, \code{"flat_base"}, \code{"round_nose"}).}
+\item{shape}{Projectile shape (\code{"spitzer"}, \code{"boat_tail"}, \code{"flat_base"}, \code{"round_nose"}). An
+unrecognised name is treated as \code{"spitzer"}.}
 }
 \value{
-Numeric vector of transonic drag rise factors.
+Numeric vector of transonic drag rise factors (no unit, 1 or more), one per \code{mach}.
 }
 \description{
-Transonic wave-drag rise factor vs. Mach (vectorized)
+How much extra drag the shock waves add near the speed of sound, as a multiplier on Cd. It is
+1 below a critical Mach number and above the transonic band, and peaks near Mach 1.
 }

@@ -7,13 +7,14 @@
 drag_coefficient(mach, drag_model = "G7")
 }
 \arguments{
-\item{mach}{Numeric vector of Mach numbers.}
+\item{mach}{Numeric vector of Mach numbers (speed divided by the speed of sound). Outside the
+table's range the first or last value is held.}
 
 \item{drag_model}{One of \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"},
-\code{"GI"}, \code{"GS"}, \code{"RA4"}.}
+\code{"GI"}, \code{"GS"}, \code{"RA4"} (any case).}
 }
 \value{
-Numeric vector of drag coefficients.
+Numeric vector of drag coefficients (no unit), one per \code{mach}. \code{NA} gives \code{NA}.
 }
 \description{
 Evaluate standard reference drag coefficient Cd(Mach) (vectorized)

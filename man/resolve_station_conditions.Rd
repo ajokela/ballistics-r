@@ -14,21 +14,31 @@ resolve_station_conditions(
 )
 }
 \arguments{
-\item{temperature_c}{Temperature in Celsius.}
+\item{temperature_c}{Temperature in degrees Celsius.}
 
-\item{pressure_hpa}{Pressure in hPa.}
+\item{pressure_hpa}{Pressure in hPa. Absolute station pressure when \code{pressure_mode} is
+\code{"absolute"}, a sea-level QNH when it is \code{"qnh"}.}
 
-\item{altitude_m}{Station altitude in meters.}
+\item{altitude_m}{Station altitude above mean sea level, in metres.}
 
-\item{pressure_mode}{\code{"absolute"} or \code{"qnh"}.}
+\item{pressure_mode}{\code{"absolute"} (the default) or \code{"qnh"}.}
 
-\item{temperature_supplied}{Logical; whether temperature was explicitly supplied.}
+\item{temperature_supplied}{Logical; \code{TRUE} when \code{temperature_c} is a real reading. When
+\code{FALSE}, a temperature equal to the sea-level default (15 C, within 0.1) at an altitude
+above 1 m is replaced by the standard temperature for the altitude.}
 
-\item{pressure_supplied}{Logical; whether pressure was explicitly supplied.}
+\item{pressure_supplied}{Logical; \code{TRUE} when \code{pressure_hpa} is a real reading. When
+\code{FALSE}, a pressure equal to the sea-level default (1013.25 hPa, within 0.5) at an
+altitude above 1 m is replaced by the standard pressure for the altitude.}
 }
 \value{
-Named list with resolved \code{temperature_c} and \code{pressure_hpa}.
+A named list with the resolved \code{temperature_c} (degrees Celsius) and \code{pressure_hpa}
+(absolute station pressure, hPa).
 }
 \description{
-Resolve station temperature and pressure honoring presence and pressure mode
+Decides which temperature and pressure a shot will really fly. If you did not supply a
+value, the engine treats it as missing and uses the standard value for the altitude (about
+6.5 C colder per 1000 m). If you did supply it, it flies exactly as given, even if it
+happens to equal the sea-level default. A pressure declared as a QNH is first reduced to
+station pressure (see \code{\link[=reduce_qnh]{reduce_qnh()}}).
 }

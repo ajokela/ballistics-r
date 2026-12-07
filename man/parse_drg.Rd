@@ -12,8 +12,14 @@ parse_drg(text = NULL, file = NULL)
 \item{file}{Optional path to a \code{.drg} file.}
 }
 \value{
-Named list with \code{name} and \code{points} (\code{data.frame(mach, cd)}).
+A named list with \code{name} (the first skipped header line, or \code{NULL} when the file has
+none) and \code{points} (a \code{data.frame} with columns \code{mach} and \code{cd}, in increasing Mach order;
+\code{cd} has no unit).
 }
 \description{
-Parse a \code{.drg} Doppler drag-curve text file or string
+A \code{.drg} file is a small vendor text format for a drag curve measured by Doppler radar. Any
+leading title or header lines are skipped; after that, every line must be two numbers
+separated by whitespace, a comma or a semicolon. The columns may be in either order (the one
+that always increases is Mach). The decimal separator must be a point. It needs 2 to 4096
+rows.
 }

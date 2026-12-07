@@ -7,11 +7,12 @@
 sanitize_profile_name(raw)
 }
 \arguments{
-\item{raw}{Character scalar.}
+\item{raw}{Character scalar: the name you typed.}
 }
 \value{
-Sanitized profile name string.
+A character string: the name that is safe to use as a file name.
 }
 \description{
-Sanitize a profile name for safe filesystem storage
+Replaces characters that are not safe in a file name (such as \code{/}, \code{:} and \verb{?}) with an
+underscore. For example \code{"My Rifle/308: test?"} becomes \code{"My Rifle_308_ test_"}.
 }

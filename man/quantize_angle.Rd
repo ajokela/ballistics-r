@@ -7,13 +7,21 @@
 quantize_angle(angle, click_spec = "0.1mil")
 }
 \arguments{
-\item{angle}{Angle in the click's own base unit.}
+\item{angle}{Angle in the click's own base unit: mil for \code{"0.1mil"}, MOA for \code{"0.25moa"}, and
+so on. The sign is kept (positive for up or right dial).}
 
-\item{click_spec}{Click graduation string (e.g. \code{"0.1mil"}).}
+\item{click_spec}{Click graduation string such as \code{"0.1mil"} (the default); see
+\code{\link[=parse_click_value]{parse_click_value()}}.}
 }
 \value{
-Named list with \code{clicks} and \code{residual}.
+A named list:
+\itemize{
+\item \code{clicks}: the whole number of clicks, signed (stored as a number).
+\item \code{residual}: the angle left over, in the same base unit as \code{angle}, so that
+\code{angle = clicks * size + residual}. Its size is at most half a click.
+}
 }
 \description{
-Quantize an angular correction onto a turret click detent lattice
+Rounds an angle to a whole number of turret clicks and reports what is left over. Rounding
+is to the nearest click, and a tie goes away from zero (so -2.5 clicks becomes -3).
 }

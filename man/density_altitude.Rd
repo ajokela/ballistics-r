@@ -4,16 +4,59 @@
 \alias{density_altitude}
 \title{Run the versioned \code{atmosphere.density_altitude} v1 service}
 \usage{
-density_altitude(request)
+density_altitude(request = list(atmosphere = as_json_object()))
 }
 \arguments{
-\item{request}{Named list conforming to \code{DensityAltitudeRequestV1} (containing
-\code{atmosphere} with explicit-SI \code{temperature_k}, \code{pressure_pa},
-\code{relative_humidity} fraction \verb{0..1}, \code{altitude_m}, \code{pressure_reference}).}
+\item{request}{A named list with one element, \code{atmosphere}, itself a named list. All of its
+fields are optional, and all are in SI units (note: humidity is a FRACTION here, not a
+percent; sending \code{50} is refused):
+\itemize{
+\item \code{altitude_m}: station altitude above mean sea level, metres (default \code{0}).
+\item \code{temperature_k}: temperature, KELVIN (default: the standard temperature for the
+altitude).
+\item \code{pressure_pa}: pressure, PASCALS (default: the standard pressure for the altitude).
+\item \code{relative_humidity}: fraction \verb{0..1} (default \code{0.5}).
+\item \code{pressure_reference}: \code{"absolute"} (default; \code{pressure_pa} is station pressure) or
+\code{"qnh"} (\code{pressure_pa} is a sea-level altimeter setting, reduced to station pressure
+before use).
+}
+
+Unknown field names (for example \code{temperature_c}) are refused. An empty \code{list()} (for the
+request or for \code{atmosphere}) is refused with "expected an object", so give \code{atmosphere}
+at least one field.}
 }
 \value{
-Named list representing \code{DensityAltitudeResponseV1}.
+A named list (\code{DensityAltitudeResponseV1}) with:
+\itemize{
+\item \code{atmosphere}: the air after resolution, a list of \code{altitude_m} (m), \code{temperature_k} (K),
+\code{pressure_pa} (Pa, station pressure, already reduced if a QNH was sent),
+\code{relative_humidity} (fraction) and, when you sent it, \code{pressure_reference} (echoed as
+you sent it; do not feed the response back in as a request).
+\item \code{pressure_altitude}: a list of \code{m} (metres) and \code{ft} (feet), the NWS pressure altitude
+of the station pressure.
+\item \code{density_altitude}: a list of two figures, each a list of \code{m} and \code{ft}:
+\code{faa_rule} (pressure altitude plus 120 ft per degree Celsius above standard; ignores
+humidity) and \code{density_matched} (the standard-atmosphere height with the same real air
+density, humidity included).
+\item \code{air_density_kg_m3}: moist-air density, kg/m^3, the density the solver uses at the
+muzzle.
+\item \code{assumptions}: a list (empty when you gave everything) of notes about each default
+applied or QNH reduction made, each with \code{code}, \code{message} and \code{path} (where in the
+request it applied, for example \code{"$.atmosphere.temperature_k"}).
+}
 }
 \description{
-Run the versioned \code{atmosphere.density_altitude} v1 service
+Reports the pressure altitude, both kinds of density altitude and the air density for one
+station, using the same rules as a full trajectory solve. Every field you leave out is
+filled in the way a solve would fill it, and the response lists what it filled in.
+}
+\examples{
+# A shooter at 1500 m, 288 K, 840 hPa, 50 percent humidity
+r <- density_altitude(list(atmosphere = list(
+  altitude_m = 1500, temperature_k = 288.15, pressure_pa = 84000,
+  relative_humidity = 0.5
+)))
+r$density_altitude$faa_rule$ft
+r$density_altitude$density_matched$m
+r$air_density_kg_m3
 }

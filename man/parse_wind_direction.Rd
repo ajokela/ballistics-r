@@ -7,13 +7,26 @@
 parse_wind_direction(token, standalone = FALSE)
 }
 \arguments{
-\item{token}{Direction string.}
+\item{token}{A string with one direction, in one of these forms:
+\itemize{
+\item a number, always degrees: \code{"90"}. It is returned as written, not wrapped into 0 to
+360 (\code{"450"} gives 450, \code{"-90"} gives -90);
+\item a clock position with an hour from 1 to 12, as \code{"3oc"} or as hour, \code{h}, minutes
+(\code{"10h30"}; minutes 0 to 59). Upper and lower case both work. The clock is as seen
+by the shooter, with 12 o'clock straight ahead (a headwind): \code{"12oc"} is 0, \code{"3oc"}
+is 90, \code{"6oc"} is 180, \code{"9oc"} is 270 and \code{"10h30"} is 315. Each hour is 30 degrees
+and each minute is half a degree.
+}}
 
-\item{standalone}{Logical; use standalone parser rules.}
+\item{standalone}{Logical. If \code{TRUE}, the colon form \code{"10:30"} (hour:minutes, 315
+degrees) is also accepted. It is off by default because in a wind segment such as
+\code{"10:30:500"} a colon separates the fields, so \code{10:30} there means speed 10, angle 30.}
 }
 \value{
-Named list with \code{degrees} and \code{was_clock}.
+A named list with \code{degrees} (the direction in degrees, wind FROM) and \code{was_clock}
+(\code{TRUE} if it was written as a clock position).
 }
 \description{
-Parse a wind direction token (degrees, or a clock position like \code{"3oc"} or \code{"10h30"})
+Turns what a shooter might write into degrees, wind FROM: 0 = headwind, 90 = from the
+right, 180 = tailwind, 270 = from the left.
 }

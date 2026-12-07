@@ -12,17 +12,29 @@ render_terminal_chart(
 )
 }
 \arguments{
-\item{series}{Named list of 2-column \code{data.frame}s or matrices \verb{(x, y)}.}
+\item{series}{A NAMED list. Each element is one series of \verb{(x, y)} points and its name
+is printed as the label (an unnamed series is labelled \code{NA}). Each element is one of:
+a \code{data.frame} (the first two columns are \code{x} and \code{y}), a numeric matrix with exactly
+two columns, or a list of length-2 \code{c(x, y)} pairs. \code{NA} and
+infinite values are skipped. The units are whatever you give; the chart only shows the
+ranges.}
 
-\item{width_cells}{Width in terminal character cells.}
+\item{width_cells}{Width of the plot area in character cells, a whole number. Default 60.}
 
-\item{height_cells}{Height in terminal character cells.}
+\item{height_cells}{Height of the plot area in character cells, a whole number.
+Default 18.}
 
-\item{style}{\code{"braille"} or \code{"ascii"}.}
+\item{style}{\code{"braille"} (the default) or \code{"ascii"}; see \code{\link[=terminal_canvas]{terminal_canvas()}}.}
 }
 \value{
-Character scalar containing the rendered chart.
+One string (with no trailing newline): the plot area inside a frame, so it is
+\code{width_cells + 2} characters wide and \code{height_cells + 2} lines tall. The top border
+shows the series names and the y range (\verb{y:[min, max]}); the bottom border shows the x
+range (\verb{x:[min, max]}). Larger y is nearer the top. If every point has the same x (or
+the same y), that axis is widened by 0.5 each side.
 }
 \description{
-Render a multi-series Unicode Braille or ASCII chart string
+Draws one or more series of points in a frame. The axes are scaled to fit all the data
+together. Each point is one dot and points are not joined, so a series with few points
+looks like scattered dots; a trajectory with hundreds of points looks like a curve.
 }

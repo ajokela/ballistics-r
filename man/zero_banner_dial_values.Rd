@@ -13,13 +13,23 @@ zero_banner_dial_values(
 \arguments{
 \item{angle_deg}{Zero angle in degrees.}
 
-\item{angle_rad}{Zero angle in radians.}
+\item{angle_rad}{The same zero angle in radians. It is not checked against \code{angle_deg}, so
+pass the same angle (the default is \code{angle_deg} converted).}
 
-\item{elevation_cf}{Elevation tracking correction factor.}
+\item{elevation_cf}{Elevation tracking correction factor, no unit (default 1); see
+\code{\link[=tall_target]{tall_target()}}.}
 }
 \value{
-Named list with \code{moa} and \code{mil}.
+A named list:
+\itemize{
+\item \code{moa}: \code{angle_deg * 60 / elevation_cf}, true MOA (60 per degree, not the 3438 factor of
+\code{\link[=adjustment_factor]{adjustment_factor()}}).
+\item \code{mil}: \code{angle_rad * 1000 / elevation_cf}.
+}
 }
 \description{
-Compute zero-banner dial readouts \verb{(moa, mil)} adjusted by elevation CF
+Gives the dial setting that holds the rifle's zero angle, in MOA and in mil. The zero angle
+is the angle between the bore line and the line of sight. The setting is the true angle
+divided by the elevation tracking correction factor (CF), so a scope that under-tracks (CF
+below 1) needs more dial.
 }

@@ -7,11 +7,66 @@
 dial_plan(request)
 }
 \arguments{
-\item{request}{Named list matching \code{DialPlanRequestV1}.}
+\item{request}{Named list as described above.}
 }
 \value{
-Named list (\code{DialPlanReportV1}).
+A named list in the same form as \code{\link[=plan_corrections]{plan_corrections()}} returns; see "Result fields"
+there. Its \code{range_m} is \code{range_yd} converted to metres.
 }
 \description{
-Compute a dial/hold/hybrid engagement plan via \code{truing_service::dial_plan_v1}
+Turns a correction (how far the impact must move, in mil) into ranked plans: dial it on the
+turret, hold it in the reticle, or dial what the turret can reach and hold the rest. It is
+\code{\link[=plan_corrections]{plan_corrections()}} with the range in yards.
+}
+\section{Request fields}{
+
+\code{request} is a named list. An unknown name is an error.
+\itemize{
+\item \code{correction} (required): \code{list(elevation_mil = , windage_mil = )}, both required. True
+angles in mil. \code{elevation_mil} is positive when the impact must move UP (bullet landed
+low); \code{windage_mil} is positive when it must move RIGHT. Never scaled by a tracking CF.
+\item \code{optic} (required): the turret and reticle geometry, see "Optic profile" below.
+\item \code{range_yd} (required): range in yards (not metres), 0 or more. It is converted to metres
+for the report.
+\item \code{elevation_cf}, \code{windage_cf} (optional, default 1): tracking correction factors from
+\code{\link[=tall_target]{tall_target()}}, positive. A true angle divided by the CF gives the dial setting.
+\item \code{preferences} (optional): \code{list(prefer_hold = , max_hold_mil = )}. \code{prefer_hold} is
+required if you give \code{preferences}: \code{TRUE} prefers holding when plans tie, \code{FALSE}
+prefers dialing. \code{max_hold_mil} is optional: a cap on any hold, true mil.
+}
+}
+
+\section{Optic profile}{
+
+\code{optic} is a named list that describes a scope's turrets and reticle. Angles are in mil.
+Turret values are in DIAL space (the numbers engraved on the turret), while
+\code{reticle_hold_bounds} is in TRUE angle. A tracking CF links the two: true angle = dial
+value times CF. Unknown field names are an error.
+\itemize{
+\item \code{elevation_click}, \code{windage_click} (required): the size of one click as a string such as
+\code{"0.1mil"} or \code{"0.25moa"}; see \code{\link[=parse_click_value]{parse_click_value()}}. The size must be above 0.
+\item \code{zero_stop} (required): \code{TRUE} or \code{FALSE}, whether the elevation turret stops at zero. It
+is a note only: \code{\link[=plan_corrections]{plan_corrections()}} does not read it.
+\item \code{clicks_per_revolution} (optional): whole number of clicks, 1 or more, in one full turret
+turn. Needed to report \code{end_revolution} in a plan.
+\item \code{elevation_travel} (optional): \code{list(down_mil = , up_mil = )}. How far the turret can
+still turn below (\code{down_mil}) and above (\code{up_mil}) the current zero, in dial mil. Both are
+0 or more.
+\item \code{windage_travel} (optional): the same, where \code{down_mil} is the travel to the LEFT and
+\code{up_mil} the travel to the RIGHT of the current zero.
+\item \code{turret_state} (optional): \code{list(elevation_mil = , windage_mil = )}. Where the turret is
+set now, in dial mil from zero. Signed: positive is dialed up or right. When a travel is
+also given, the setting must lie within it.
+\item \code{reticle_hold_bounds} (optional):
+\code{list(up_mil = , down_mil = , left_mil = , right_mil = )}. How far from the reticle
+centre you can usefully hold, in true mil. Each is 0 or more. Give it from the scope's
+specification, not from the marks of a reticle drawing.
+}
+
+A missing optional field means "not known", not "unlimited": \code{\link[=plan_corrections]{plan_corrections()}} says so in
+\code{limits_hit} instead of assuming.
+}
+
+\seealso{
+\code{\link[=plan_corrections]{plan_corrections()}}, \code{\link[=tall_target]{tall_target()}}
 }

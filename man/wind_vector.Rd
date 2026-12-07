@@ -7,15 +7,20 @@
 wind_vector(speed_mps, direction_rad, vertical_mps = 0)
 }
 \arguments{
-\item{speed_mps}{Horizontal wind speed (m/s).}
+\item{speed_mps}{Horizontal wind speed, in m/s.}
 
-\item{direction_rad}{Wind-FROM direction in radians (\code{0} = headwind, \code{pi/2} = from right).}
+\item{direction_rad}{The direction the wind blows FROM, in radians: \code{0} = headwind,
+\code{pi/2} = from the right, \code{pi} = tailwind, \code{3 * pi / 2} = from the left.}
 
-\item{vertical_mps}{Vertical wind component (m/s; positive = updraft).}
+\item{vertical_mps}{Vertical wind, in m/s. Positive is an updraft. Default 0.}
 }
 \value{
-Length-3 numeric vector \code{c(wx, wy, wz)} (m/s).
+A numeric vector \code{c(wx, wy, wz)}, the velocity of the air in m/s: \code{wx} along
+downrange (negative is a headwind), \code{wy} up, \code{wz} to the right (negative is air moving
+left). \code{wx = -speed_mps * cos(direction_rad)}, \code{wy = vertical_mps} and
+\code{wz = -speed_mps * sin(direction_rad)}. A 10 m/s wind from the right,
+\code{wind_vector(10, pi / 2)}, is \code{c(0, 0, -10)}.
 }
 \description{
-Convert wind speed, direction (radians), and vertical speed to a 3D wind vector
+Note that the direction is in RADIANS here. The segment functions take degrees.
 }

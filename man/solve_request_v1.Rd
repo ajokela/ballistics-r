@@ -29,42 +29,82 @@ solve_request_v1(
 
 \item{diameter_m}{Projectile diameter (m).}
 
-\item{drag_model}{Reference drag model string (e.g. \code{"g7"}, \code{"g1"}).}
+\item{drag_model}{Reference drag model: \code{"g1"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g7"}, \code{"g8"},
+\code{"gi"}, \code{"gs"} or \code{"ra4"} (any case).}
 
-\item{ballistic_coefficient}{Ballistic coefficient.}
+\item{ballistic_coefficient}{Ballistic coefficient against \code{drag_model} (lb/in^2).}
 
 \item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
 
-\item{max_range_m}{Maximum integration range (m).}
+\item{max_range_m}{Where the solve stops (m).}
 
-\item{zero_distance_m}{Zero range (m).}
+\item{zero_distance_m}{Zero range (m). The solve finds the bore angle that crosses the line
+of sight there.}
 
-\item{sight_height_m}{Sight height above bore (m).}
+\item{sight_height_m}{Height of the sight's centre above the bore's centre (m).}
 
-\item{twist_rate_m_per_turn}{Optional barrel twist (m/turn).}
+\item{twist_rate_m_per_turn}{Barrel twist, metres of travel per turn (0.254 = 1:10 in).
+\code{NULL} means 1:12 in, with an assumption noted in the result.}
 
-\item{twist_direction}{\code{"right"} or \code{"left"}.}
+\item{twist_direction}{\code{"right"} or \code{"left"}, viewed from the breech.}
 
-\item{length_m}{Optional projectile length (m).}
+\item{length_m}{Optional projectile length (m), used by the spin effects.}
 
-\item{atmosphere}{Named list for \code{AtmosphereV1} (SI: \code{temperature_k}, \code{pressure_pa},
-\code{relative_humidity} in \verb{0..1}, \code{altitude_m}).}
+\item{atmosphere}{Named list; every field is optional:
+\itemize{
+\item \code{temperature_k} (kelvin; °C + 273.15) and \code{pressure_pa} (pascals; hPa × 100). An
+omitted one is the standard (ICAO) value at \code{altitude_m}.
+\item \code{pressure_reference}: \code{"absolute"} (station pressure, the default) or \code{"qnh"} (a
+sea-level-corrected altimeter setting, reduced to the station using \code{altitude_m}).
+\item \code{relative_humidity}: a FRACTION from 0 to 1 (0.5 = 50 \%).
+\item \code{altitude_m}: the station altitude (m).
+\item \code{latitude_rad}: radians, positive north; required by \code{effects$coriolis}.
+}}
 
-\item{wind}{Named list for \code{WindV1} (\code{speed_mps}, \code{direction_from_rad},
-\code{vertical_speed_mps}, or \code{segments}).}
+\item{wind}{Named list. An empty list (\code{\link[=as_json_object]{as_json_object()}}, the default) is still air. A
+constant wind gives \code{speed_mps} and \code{direction_from_rad} (radians, the direction the wind
+blows FROM: 0 = headwind, \code{pi / 2} = from the right), and optionally
+\code{vertical_speed_mps} (positive up). Wind that changes with range gives instead
+\code{segments}, a list of segments each with \code{until_distance_m} (where it ends),
+\code{speed_mps}, \code{direction_from_rad} and optional \code{vertical_speed_mps}. Note these names
+differ from \link{wind_segments} (km/h and degrees). \code{wind_reference = "compass"} reads every
+direction as a compass bearing, which then needs \code{shot.shot_azimuth_rad}.}
 
-\item{solver}{Named list for \code{SolverV1} (\code{method}, \code{time_step_s}).}
+\item{solver}{Named list: \code{method} (\code{"rk45"}, the default, \code{"rk4"} or \code{"euler"}) and
+\code{time_step_s} (the fixed step for RK4 and Euler, s).}
 
-\item{effects}{Named list for \code{EffectsV1}.}
+\item{effects}{Named list of \code{TRUE}/\code{FALSE} switches, all off by default: \code{coriolis}
+(needs \code{atmosphere$latitude_rad}), \code{magnus}, \code{enhanced_spin_drift} (not with \code{magnus}),
+\code{aerodynamic_jump}; and \code{wind_shear_model}: \code{"none"} (default), \code{"logarithmic"},
+\code{"power_law"} or \code{"ekman_spiral"}.}
 
-\item{sampling}{Named list for \code{SamplingV1} (\code{interval_m}).}
+\item{sampling}{Named list: \code{interval_m}, the spacing of the output rows (m).}
 }
 \value{
-Named list ready for \code{\link[=solve_v1]{solve_v1()}}.
+A named list of the request blocks \code{schema_version}, \code{projectile}, \code{rifle},
+\code{shot}, \code{atmosphere}, \code{wind}, \code{solver}, \code{effects} and \code{sampling}. Edit it before passing
+it to \code{\link[=solve_v1]{solve_v1()}} to reach the fields this constructor does not set, e.g.
+\code{req$shot$shooting_angle_rad} (uphill positive, radians), \code{req$shot$cant_angle_rad},
+\code{req$shot$muzzle_angle_rad} (a fixed bore angle instead of a zero search),
+\code{req$rifle$muzzle_height_m}, \code{req$rifle$sight_offset_lateral_m} (positive when the sight
+is right of the bore), \code{req$shot$zero_poi_up_m} / \code{zero_poi_right_m},
+\code{req$projectile$bc_segments} (bands of \code{velocity_min_mps}, \code{velocity_max_mps},
+\code{ballistic_coefficient}, fastest first) or \code{req$projectile$drag_table}.
+
+An uphill or downhill shot with a zero distance also needs \code{req$shot$target_height_m}.
+Without it the zero search aims at the height of a LEVEL line of sight, which cancels
+the incline. Set it to the line of sight's height at the zero distance:
+\code{zero_distance_m * sin(a) + sight_height_m * cos(a)}, where \code{a} is
+\code{shooting_angle_rad} (positive uphill); add \code{muzzle_height_m * cos(a)} if you set one.
 }
 \description{
 Convenience constructor populating all required top-level v1 blocks
 (\code{schema_version}, \code{projectile}, \code{rifle}, \code{shot}, \code{atmosphere}, \code{wind},
 \code{solver}, \code{effects}, \code{sampling}) for \code{\link[=solve_v1]{solve_v1()}}, \code{\link[=error_budget]{error_budget()}},
 \code{\link[=explain_difference]{explain_difference()}}, \code{\link[=tolerance_envelope]{tolerance_envelope()}}, and \verb{perturbation_*()}.
+}
+\details{
+Every number is SI (kg, m, m/s, K, Pa, radians) and every name says its unit; there is no
+\code{units} argument. The defaults describe a .308 175 gr load (G7 0.243 at 2650 fps) zeroed
+at 100 m in sea-level standard air.
 }

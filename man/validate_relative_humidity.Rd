@@ -7,13 +7,18 @@
 validate_relative_humidity(value, is_fraction = FALSE)
 }
 \arguments{
-\item{value}{Humidity value (\verb{0..100} percent, or \verb{0..1} fraction if \code{is_fraction = TRUE}).}
+\item{value}{Humidity: percent \verb{0..100} (accepted from \code{-5} to \code{105}), or a fraction \verb{0..1}
+(accepted from \code{-0.05} to \code{1.05}) when \code{is_fraction = TRUE}.}
 
-\item{is_fraction}{Logical; \code{TRUE} for \verb{0..1} fraction wire unit.}
+\item{is_fraction}{Logical; \code{TRUE} when \code{value} is a \verb{0..1} fraction instead of a percent.}
 }
 \value{
-Named list with flown \code{percent} and \code{fraction}.
+A named list with \code{percent} (\verb{0..100}) and \code{fraction} (\verb{0..1}), both clamped into
+range, so a reading of \code{103} percent returns \code{percent = 100}, \code{fraction = 1}.
 }
 \description{
-Validate a relative humidity reading (with sensor-band tolerance)
+Checks a humidity number and returns it both ways. Sensors can read slightly outside the
+possible range (above 100 in fog, below 0 in very dry air), so a reading within 5 percentage
+points of the range is accepted and clamped. A value further out is almost always a unit
+mistake (a percent given as a fraction, or the reverse) and is an error.
 }

@@ -12,17 +12,21 @@ precession_with_damping(
 )
 }
 \arguments{
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{spin_inertia}{Axial inertia Ix (kg*m^2).}
+\item{spin_inertia}{Axial moment of inertia Ix, in kg*m^2 (see \code{\link[=moment_of_inertia]{moment_of_inertia()}}).}
 
-\item{transverse_inertia}{Transverse inertia Iy (kg*m^2).}
+\item{transverse_inertia}{Transverse moment of inertia Iy, in kg*m^2 (see
+\code{\link[=transverse_moment_of_inertia]{transverse_moment_of_inertia()}}).}
 
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 }
 \value{
-Precession frequency (rad/s).
+Precession frequency, in radians per second. Same as \code{precession_rad_s} from
+\code{\link[=epicyclic_frequencies]{epicyclic_frequencies()}}.
 }
 \description{
-Precession frequency helper from \code{pitch_damping}
+A legacy name for the slow-mode precession frequency: the rate at which the bullet's nose
+circles slowly around its path. Damping does not change it. Returns 0 when \code{stability_factor}
+is 1 or below.
 }

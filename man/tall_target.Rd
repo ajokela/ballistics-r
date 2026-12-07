@@ -7,12 +7,44 @@
 tall_target(request)
 }
 \arguments{
-\item{request}{Named list matching \code{TallTargetRequestV1} (\code{dialed},
-\code{measured}, \code{range}, \code{unit}, \code{metric}).}
+\item{request}{Named list. Every field is required and an unknown name is an error.
+\itemize{
+\item \code{dialed}: how much you dialed, in \code{unit}; above 0.
+\item \code{measured}: how far the impact moved, above 0. Inches when \code{metric} is \code{FALSE},
+centimetres when \code{metric} is \code{TRUE}.
+\item \code{range}: distance to the tall target, at least 1. Yards when \code{metric} is \code{FALSE}, metres
+when \code{TRUE}.
+\item \code{unit}: the angular unit of \code{dialed}: \code{"mil"}, \code{"moa"} (true MOA), \code{"smoa"} (shooter's
+MOA, one inch per 100 yards) or \code{"iphy"} (same as \code{"smoa"}). Upper case also works.
+\code{"clicks"} is refused: convert clicks to an angle first.
+\item \code{metric}: \code{TRUE} or \code{FALSE}, choosing the units of \code{measured} and \code{range} above.
+}}
 }
 \value{
-Named list (\code{TallTargetResultV1}).
+A named list:
+\itemize{
+\item \code{dialed}: your \code{dialed}, echoed, in \code{unit}.
+\item \code{actual}: the angle the scope really delivered, in \code{unit}.
+\item \code{correction_factor}: \code{actual} divided by \code{dialed}, no unit.
+\item \code{within_accepted_band}: \code{TRUE} if the factor is strictly between 0.5 and 1.5. Outside it,
+suspect the test, not the scope.
+}
 }
 \description{
-Compute scope tracking correction factor from a tall-target test
+A tall-target test checks how far a scope really moves the point of impact when you dial.
+You dial a known amount on a tall target, shoot, and measure how far the impact moved. The
+result is the tracking correction factor (CF): the angle the turret really delivers divided
+by the angle you dialed. 0.95 means the scope under-tracks and delivers 95 percent of what
+you dialed.
+}
+\section{How to use the factor}{
+
+Pass it as \code{dial_cf} to \code{\link[=multi_observation_truing]{multi_observation_truing()}} and as \code{elevation_cf} or \code{windage_cf}
+to \code{\link[=plan_corrections]{plan_corrections()}} or \code{\link[=dial_plan]{dial_plan()}}. A true angle divided by the CF gives the setting to
+dial, so an under-tracking scope (CF below 1) needs more dial.
+}
+
+\examples{
+# Dialed 10 mil at 100 yards; the impact moved 34.2 inches.
+tall_target(list(dialed = 10, measured = 34.2, range = 100, unit = "mil", metric = FALSE))
 }

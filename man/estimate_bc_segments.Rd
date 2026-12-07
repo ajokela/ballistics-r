@@ -13,19 +13,23 @@ estimate_bc_segments(
 )
 }
 \arguments{
-\item{base_bc}{Nominal BC.}
+\item{base_bc}{Nominal BC (the published value), lb/in^2.}
 
-\item{caliber_in}{Bullet diameter (inches).}
+\item{caliber_in}{Bullet diameter, in inches.}
 
-\item{weight_grains}{Bullet mass (grains).}
+\item{weight_grains}{Bullet mass, in grains.}
 
 \item{model}{Bullet model string (e.g. \code{"ELD-M"}, \code{"SMK"}).}
 
-\item{drag_model}{Drag model string (e.g. \code{"G7"}).}
+\item{drag_model}{Drag model string (e.g. \code{"G7"}) that \code{base_bc} is in.}
 }
 \value{
-A \code{data.frame} with columns \code{velocity_min}, \code{velocity_max}, \code{bc_value}.
+A \code{data.frame} with one row per band, the fastest first, and columns \code{velocity_min}
+and \code{velocity_max} (feet per second, always) and \code{bc_value} (lb/in^2). It can be passed as
+\code{bc_segments_data} in \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
 }
 \description{
-Empirically estimate velocity-banded BC segments from bullet characteristics
+Builds a plausible velocity-banded BC schedule from one nominal BC, using the bullet's type
+(guessed from the model name, weight, caliber and BC), because a real bullet's BC drops as it
+slows. It is an estimate, not a measurement.
 }

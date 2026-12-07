@@ -504,6 +504,20 @@ pub fn robj_to_f64_pairs(robj: &Robj, name: &str) -> Result<Vec<(f64, f64)>> {
         return Ok(c1.into_iter().zip(c2).collect());
     }
     if robj.is_matrix() {
+        // A whole-number matrix (`matrix(1:10, ncol = 2)`) is an integer matrix in R; read it
+        // as doubles, as an integer data.frame column already is.
+        if let Ok(m) = RMatrix::<i32>::try_from(robj.clone()) {
+            if m.ncols() != 2 {
+                return Err(err_msg(format!("'{name}' matrix must have 2 columns")));
+            }
+            let mut out = Vec::with_capacity(m.nrows());
+            for i in 0..m.nrows() {
+                // R's integer NA is i32::MIN; it becomes NaN, as a double NA would.
+                let f = |v: i32| if v == i32::MIN { f64::NAN } else { f64::from(v) };
+                out.push((f(m[[i, 0]]), f(m[[i, 1]])));
+            }
+            return Ok(out);
+        }
         let m: RMatrix<f64> = robj
             .clone()
             .try_into()

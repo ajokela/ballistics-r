@@ -7,12 +7,91 @@
 validate_profile(profile)
 }
 \arguments{
-\item{profile}{Named list matching \code{ProfileData} (or JSON string).}
+\item{profile}{A profile as a named list (or a JSON string). Required fields are \code{name},
+\code{velocity}, \code{bc}, \code{mass}, \code{diameter} and \code{drag_model}; a missing one is an error
+("missing field"). Units follow the profile's own \code{units} field:
+\itemize{
+\item \code{name} (text, required): profile name.
+\item \code{velocity} (required): muzzle velocity. fps (imperial) or m/s (metric).
+\item \code{bc} (required): ballistic coefficient, in lb/in^2 and the same in both systems.
+\item \code{mass} (required): bullet mass. Grains (imperial) or grams (metric).
+\item \code{diameter} (required): bullet diameter. Inches (imperial) or millimetres (metric).
+\item \code{drag_model} (text, required): \code{"G1"}, \code{"G7"} and so on. \code{"CUSTOM"} means \code{drag_curve}
+below holds the drag data.
+\item \code{twist_rate} (optional): barrel twist as the length for one full turn. Inches per turn
+(imperial, 10 for a 1:10 barrel) or millimetres per turn (metric, 254 for 1:10).
+\item \code{twist_right} (optional, logical): \code{TRUE} for a right-hand twist.
+\item \code{bullet_length} (optional): inches (imperial) or millimetres (metric).
+\item \code{sight_height} (optional): height of the scope axis above the bore. Inches (imperial) or
+millimetres (metric).
+\item \code{zero_distance} (optional) and \code{auto_zero} (optional): the range the rifle is zeroed at.
+Yards (imperial) or metres (metric).
+\item \code{units} (text, default \code{"imperial"}): \code{"imperial"} or \code{"metric"}. Anything else is
+reported as a warning by \code{\link[=validate_profile]{validate_profile()}}.
+\item \code{temperature} (default 59 in imperial): air temperature. Degrees F (imperial) or C
+(metric).
+\item \code{pressure} (default 29.92 in imperial): air pressure. Inches of mercury (imperial) or hPa
+(metric).
+\item \code{temperature_supplied}, \code{pressure_supplied} (optional, logical): \code{TRUE} when the stored
+temperature or pressure was a real reading, not the default. If absent, a default-looking
+value at a real altitude is treated as the standard atmosphere for that altitude.
+\item \code{humidity}: relative humidity as a PERCENT from 0 to 100 (50 means 50 percent) in BOTH
+unit systems. The default is 50. A reading a little outside 0 to 100 (a sensor error) is
+kept and flown as 0 or 100. A value well outside is refused.
+\item \code{altitude} (default 0): feet (imperial) or metres (metric).
+\item \code{density_altitude} (optional): the density altitude, same units as \code{altitude}. When set
+it replaces \code{altitude} and \code{pressure}.
+\item \code{pressure_reference} (optional): \code{"absolute"} (the default) or \code{"qnh"} (a pressure
+corrected to sea level, as weather reports give it).
+\item \code{bc_reference} (optional): \code{"icao"} (the default) or \code{"army-standard-metro"}, the
+standard atmosphere the BC is quoted in.
+\item \code{wind_speed} (optional): mph (imperial) or m/s (metric).
+\item \code{wind_direction} (optional): degrees, the direction the wind blows FROM, as the command
+line's \code{--wind-direction}: 0 is a headwind, 90 from the right, 180 a tailwind, 270 from
+the left.
+\item \code{shooting_angle} (optional): degrees, positive uphill, negative downhill.
+\item \code{elevation_click}, \code{windage_click} (optional, text): turret click size such as \code{"0.1mil"}
+or \code{"0.25moa"}. It is the same in both unit systems.
+\item \code{bc_segments} (optional): a list of velocity-banded BCs, each \code{list(bc =, velocity_mps =)}.
+\code{velocity_mps} is ALWAYS metres per second, whatever \code{units} says.
+\item \code{drag_curve} (optional): a custom drag curve, a list of \code{list(mach =, cd =)} points. Both
+are plain numbers with no unit.
+\item \code{use_bc_segments} (optional, logical), \code{bullet_name}, \code{created} (optional text).
+\item \code{zero_poi_up_m}, \code{zero_poi_right_m} (optional): a deliberate offset of the point of
+impact at the zero range, in METRES whatever \code{units} says. Positive is up and right.
+\item \code{sight_offset_lateral_m} (optional): sideways offset of the scope from the bore, in
+METRES whatever \code{units} says. Positive means the sight is to the right of the bore.
+\item \code{elevation_cf}, \code{windage_cf} (optional): scope tracking correction factors, no unit, each
+between 0.5 and 1.5 (0.95 means the scope moves 5 percent less than dialed).
+\item Optic fields (optional, see \code{\link[=profile_optic]{profile_optic()}}): \code{clicks_per_revolution}, \code{zero_stop},
+\code{elevation_travel_up_mil}, \code{elevation_travel_down_mil}, \code{windage_travel_left_mil},
+\code{windage_travel_right_mil}, \code{turret_elevation_dialed_mil}, \code{turret_windage_dialed_mil},
+\code{hold_bound_up_mil}, \code{hold_bound_down_mil}, \code{hold_bound_left_mil}, \code{hold_bound_right_mil}.
+All angles are in milliradians (mil), whatever \code{units} says.
+\item Also accepted: \code{zero_sets}, \code{dsf_points}, \code{reticle}.
+}}
 }
 \value{
-Named list with \code{valid}, \code{warnings}, \code{air_refusal}, \code{flown_humidity},
-and \code{flown_humidity_note}.
+A named list:
+\itemize{
+\item \code{valid}: \code{TRUE} when there are no warnings.
+\item \code{warnings}: character vector, one message per problem (empty when valid).
+\item \code{air_refusal}: \code{NULL} when the air is fine. Otherwise a list with \code{path} (where the bad
+value is, for example \code{"$.humidity"}), \code{message} and \code{reason} (a short code such as
+\code{"HumidityPercentOutOfRange"} or \code{"AtOrBelowAbsoluteZero"}).
+\item \code{flown_humidity}: the humidity in percent a flight of this profile would use, or \code{NULL}
+if the humidity is refused.
+\item \code{flown_humidity_note}: only set when the stored humidity is slightly outside 0 to 100
+and gets clamped: it holds the value used (0 or 100). Otherwise \code{NULL}.
+}
 }
 \description{
-Validate a saved ballistic profile (\code{ProfileData})
+Checks a profile the way the command line does when it loads one: the \code{units} text, the
+humidity, whether the air can exist (for example, 100 percent humidity at 100 degrees C
+cannot), the scope tracking factors, and the optic fields. It does not run a trajectory.
+A profile that is not valid is still returned; read \code{warnings} to see why.
+}
+\examples{
+validate_profile(list(name = "my 308", velocity = 2650, bc = 0.5, mass = 175,
+                      diameter = 0.308, drag_model = "G7"))$valid
 }

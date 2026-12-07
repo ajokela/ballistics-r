@@ -12,17 +12,29 @@ convert_bc_at_mach(
 )
 }
 \arguments{
-\item{source_bc}{Source ballistic coefficient.}
+\item{source_bc}{Source ballistic coefficient, in lb/in^2 (the usual small-arms unit).}
 
 \item{source_model}{Source drag model (e.g. \code{"G1"}).}
 
 \item{target_model}{Target drag model (e.g. \code{"G7"}).}
 
-\item{mach}{Mach number.}
+\item{mach}{Mach number (speed divided by the speed of sound) where the two match.}
 }
 \value{
-Named list (\code{ScalarBcConversionV1}).
+A named list (\code{ScalarBcConversionV1}) of:
+\itemize{
+\item \code{schema_version}: integer, currently \code{1}.
+\item \code{source_drag_model}, \code{target_drag_model}: the model names as the engine spells them.
+\item \code{source_bc}, \code{target_bc}: the BC in each model, lb/in^2.
+\item \code{mach}: the Mach number used.
+\item \code{source_cd}, \code{target_cd}: the drag coefficient of each model at that Mach (no unit).
+\item \code{conversion_ratio}: \code{target_cd / source_cd}. The BCs scale by the same ratio:
+\code{target_bc = source_bc * conversion_ratio} (a G1 BC of 0.5 is about 0.25 in G7 at Mach 2).
+}
 }
 \description{
-Convert a scalar BC between drag-model families at a given Mach number
+A ballistic coefficient (BC) is only meaningful against a drag model, such as G1 or G7. The
+same bullet has a different number in each. This gives the BC in the target model that matches
+the source one at ONE Mach number (it is not exact at other speeds; for a velocity-banded
+schedule use \code{\link[=convert_bc_segments]{convert_bc_segments()}}).
 }

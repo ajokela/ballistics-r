@@ -12,17 +12,17 @@ apply_form_factor(
 )
 }
 \arguments{
-\item{cd_base}{Base drag coefficient.}
+\item{cd_base}{Base drag coefficient (no unit).}
 
-\item{bullet_name}{Optional bullet name string.}
+\item{bullet_name}{Optional bullet name string. With \code{NULL} no correction is made.}
 
 \item{drag_model}{Drag model string.}
 
-\item{use_form_factor}{Logical.}
+\item{use_form_factor}{Logical; with \code{FALSE} \code{cd_base} is returned unchanged.}
 }
 \value{
-Adjusted drag coefficient.
+Adjusted drag coefficient (no unit).
 }
 \description{
-Apply form factor to a base drag coefficient
+Multiplies \code{cd_base} by \code{\link[=default_form_factor]{default_form_factor()}}. The solvers do not use it.
 }

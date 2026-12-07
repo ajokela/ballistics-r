@@ -2,7 +2,7 @@
 % Please edit documentation in R/optics_reticles.R
 \name{parse_click_value}
 \alias{parse_click_value}
-\title{Parse a turret click graduation specification (e.g. \code{"0.1mil"}, \code{"0.25moa"}, \code{"1/8moa"})}
+\title{Parse a turret click graduation specification (e.g. \code{"0.1mil"}, \code{"0.25moa"})}
 \usage{
 parse_click_value(spec)
 }
@@ -10,8 +10,19 @@ parse_click_value(spec)
 \item{spec}{Click graduation string.}
 }
 \value{
-Named list with \code{size}, \code{base}, and \code{size_mil}.
+A named list:
+\itemize{
+\item \code{size}: the click size, in \code{base} units.
+\item \code{base}: \code{"mil"}, \code{"moa"} or \code{"smoa"}.
+\item \code{size_mil}: the click size converted to mil (using the factors of \code{\link[=adjustment_factor]{adjustment_factor()}}).
+}
 }
 \description{
-Parse a turret click graduation specification (e.g. \code{"0.1mil"}, \code{"0.25moa"}, \code{"1/8moa"})
+A click graduation is the size of one turret click, written as a number followed by its
+unit with no space: \code{"0.1mil"}, \code{"0.25moa"}, \code{"0.125smoa"}. The unit suffix is required and
+may be \code{mil}, \code{moa}, \code{smoa} or \code{iphy} (\code{iphy} is read as \code{smoa}), in any letter case. The
+size must be above 0. Fractions such as \code{"1/8moa"} are not accepted; write \code{"0.125moa"}.
+}
+\seealso{
+\code{\link[=quantize_angle]{quantize_angle()}}, \code{\link[=clicks_for]{clicks_for()}}
 }

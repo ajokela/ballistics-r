@@ -12,17 +12,29 @@ recommend_bc_family(
 )
 }
 \arguments{
-\item{segments}{Velocity-banded BC segments \code{data.frame}/list.}
+\item{segments}{Velocity-banded BC segments: a \code{data.frame} or list with \code{velocity_min} and
+\code{velocity_max} (both fps, always) and \code{bc_value} (lb/in^2). See \code{\link[=convert_bc_segments]{convert_bc_segments()}}.}
 
-\item{source_model}{Source drag model.}
+\item{source_model}{Source drag model the \code{bc_value}s are in.}
 
-\item{candidates}{Character vector of candidate drag models.}
+\item{candidates}{Character vector of candidate drag models to try.}
 
-\item{speed_of_sound_fps}{Speed of sound in fps.}
+\item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 }
 \value{
-Named list (\code{BcFamilyRecommendationV1}).
+A named list (\code{BcFamilyRecommendationV1}) of:
+\itemize{
+\item \code{schema_version}: integer, currently \code{1}.
+\item \code{source_drag_model}, \code{speed_of_sound_fps}, \code{mach_min}, \code{mach_max}: as in
+\code{\link[=convert_bc_segments]{convert_bc_segments()}}.
+\item \code{fits}: a list, one per candidate, best fit first, each a list of \code{candidate_drag_model},
+\code{fitted_bc} (the best constant BC in that model, lb/in^2), \code{relative_rms} (the
+root-mean-square relative retardation error; 0 is perfect) and \code{integration_evaluations}.
+\item \code{recommended}: the first entry of \code{fits}, the best candidate.
+}
 }
 \description{
-Recommend the best-fitting reference drag family for velocity-banded BC segments
+For each candidate drag model, finds the single constant BC that best matches your banded
+schedule, and ranks the candidates. The best fit is the model whose curve shape is closest to
+how your bullet's BC varies with speed.
 }

@@ -7,13 +7,20 @@
 station_for_density_altitude(density_altitude_m, explicit_temperature_c = NULL)
 }
 \arguments{
-\item{density_altitude_m}{Target density altitude in meters.}
+\item{density_altitude_m}{Target density altitude, in metres.}
 
-\item{explicit_temperature_c}{Optional explicit temperature override in Celsius.}
+\item{explicit_temperature_c}{Optional temperature in degrees Celsius. When given, the
+pressure (and so the station altitude) is solved to match the density altitude at that
+temperature.}
 }
 \value{
-Named list with \code{altitude_m}, \code{temperature_c}, \code{pressure_hpa}.
+A named list with \code{altitude_m} (station altitude, m), \code{temperature_c} (degrees
+Celsius) and \code{pressure_hpa} (absolute station pressure, hPa).
 }
 \description{
-Resolve a physical station \verb{(altitude_m, temperature_c, pressure_hpa)} from density altitude
+The reverse of \code{\link[=faa_density_altitude]{faa_density_altitude()}}: given a density altitude, find a station (altitude,
+temperature and pressure) that has it by the FAA rule. With no temperature, the standard
+temperature for that altitude is used, so the station's altitude equals the density altitude.
+An error is raised for a density altitude no air has (for example 50 000 m with no hot
+temperature given).
 }

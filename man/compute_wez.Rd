@@ -36,62 +36,130 @@ compute_wez(
 \arguments{
 \item{velocity}{Muzzle velocity (m/s in metric, fps in imperial).}
 
-\item{angle}{Zero/launch angle in radians. \code{NULL} (the default) zeroes the rifle the way the
+\item{angle}{Zero/launch angle in radians (the bore's elevation above level, up is
+positive), held for every range. \code{NULL} (the default) zeroes the rifle the way the
 WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
 1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.}
 
-\item{bc}{Ballistic coefficient.}
+\item{bc}{Ballistic coefficient (no unit), for the drag model in \code{drag_model}. Not used
+when \code{custom_drag_table} is given.}
 
 \item{mass}{Bullet mass (kg in metric, grains in imperial).}
 
 \item{diameter}{Bullet diameter (m in metric, inches in imperial).}
 
-\item{num_sims}{Monte Carlo trials per range.}
+\item{num_sims}{Monte Carlo trials per range (default 200).}
 
-\item{velocity_std}{Muzzle velocity SD (m/s or fps).}
+\item{velocity_std}{Muzzle velocity SD (m/s metric, fps imperial).}
 
-\item{angle_std}{Launch angle / precision SD (radians).}
+\item{angle_std}{SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
+default). The sideways aim SD is half of it.}
 
-\item{bc_std}{BC standard deviation.}
+\item{bc_std}{SD of the ballistic coefficient (no unit).}
 
-\item{wind_std}{Wind speed SD (m/s or mph).}
+\item{wind_std}{SD of the wind speed from gusts and variation (m/s metric, mph imperial).}
 
-\item{wind_direction_std}{Wind direction SD (radians).}
+\item{wind_direction_std}{SD of the wind direction (radians).}
 
-\item{wind_speed}{Mean wind speed (m/s or mph).}
+\item{wind_speed}{Mean wind speed (m/s metric, mph imperial).}
 
-\item{wind_direction}{Mean wind direction (radians).}
+\item{wind_direction}{Mean wind direction in radians, the direction the wind blows FROM:
+0 = headwind, pi/2 = from the right (the default), pi = tailwind, 3*pi/2 = from the
+left. Not converted by \code{units}.}
 
-\item{wind_vertical}{Vertical wind (m/s or mph).}
+\item{wind_vertical}{Vertical wind (m/s metric, mph imperial). Positive = updraft.}
 
-\item{wind_call_error}{Wind-call estimation error SD (m/s or mph).}
+\item{wind_call_error}{SD of your error in judging the wind speed (m/s metric, mph
+imperial). It adds to \code{wind_std} as the root of the sum of squares.}
 
-\item{target_size}{Spec string as \code{\link[=parse_target_size]{parse_target_size()}} (\code{"18x30"}, or \code{"5"} for a circle of
-radius 5; inches in imperial, cm in metric) or list (\code{radius_m} or \code{width_m}/\code{height_m}).}
+\item{target_size}{Target size, one of:
+\itemize{
+\item a text spec as \code{\link[=parse_target_size]{parse_target_size()}}: \code{"18x30"} is a rectangle 18 wide and 30 high,
+\code{"5"} is a circle of radius 5 (not diameter). Inches in imperial, cm in metric.
+The defaults are \code{"18x30"} (imperial) and \code{"30x50"} (metric).
+\item a list in METRES (not converted by \code{units}): \code{radius_m} (circle), \code{diameter_m}
+(circle) or both \code{width_m} (sideways) and \code{height_m} (up-down) for a rectangle.
+}}
 
-\item{wez_start}{Start range (m or yd).}
+\item{wez_start}{Start range (m metric, yd imperial). Default 100.}
 
-\item{wez_end}{End range (m or yd).}
+\item{wez_end}{End range, included (m metric, yd imperial). Default 1000. At least
+\code{wez_start}.}
 
-\item{wez_step}{Range step (m or yd).}
+\item{wez_step}{Range step (m metric, yd imperial). Must be above 0. Default 100.}
 
-\item{drag_model}{Drag model string (default \code{"G7"}).}
+\item{drag_model}{Drag model for \code{bc}: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"} (default),
+\code{"G8"}, \code{"GI"}, \code{"GS"} or \code{"RA4"}.}
 
-\item{custom_drag_table}{Optional custom drag table.}
+\item{custom_drag_table}{Optional drag table that replaces \code{drag_model} and \code{bc}: a
+\code{data.frame} (or list) with \code{mach} (rising, at least 2 rows, 0 or more) and \code{cd} (the
+drag coefficient, above 0). With it, the error-source columns are unavailable
+(\code{attribution_unavailable} is \code{TRUE} on every row); \code{p_hit} is not affected.}
 
-\item{cd_scale}{Whole-curve drag multiplier.}
+\item{cd_scale}{Multiplier on the whole drag curve of \code{custom_drag_table} (1 = no
+change). It has no effect without a custom table.}
 
-\item{cant}{Rifle cant angle (radians).}
+\item{cant}{Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
+Not converted by \code{units}.}
 
-\item{sight_offset_lateral_m}{Lateral sight offset (m).}
+\item{sight_offset_lateral_m}{Sideways distance from bore to sight, in metres in both
+unit systems. Positive = the sight is to the right of the bore.}
 
-\item{humidity_percent}{Relative humidity percent (\verb{0..100}).}
+\item{humidity_percent}{Relative humidity, 0 to 100 percent in both unit systems.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system (\code{"metric"} or \code{"imperial"}). It converts \code{velocity}, \code{mass},
+\code{diameter}, \code{velocity_std}, the wind speeds and errors, \code{target_size} text and the
+\verb{wez_*} ranges. It does not convert angles (always radians), \code{bc_std},
+\code{sight_offset_lateral_m}, \code{humidity_percent} or a \code{target_size} list. The results are
+in SI whatever \code{units} is.}
 }
 \value{
-An object of S3 class \code{"ballistics_wez"}.
+An object of S3 class \code{"ballistics_wez"}: a named list, with the attribute
+\code{"units"} set to \code{units}. Fields:
+\itemize{
+\item \code{target_size}: the target as used, in metres: \code{width_m} and \code{height_m} for a
+rectangle, or \code{radius_m} for a circle.
+\item \code{wind_speed_std_mps}: \code{wind_std} in m/s.
+\item \code{wind_call_error_mps}: \code{wind_call_error} in m/s.
+\item \code{combined_wind_speed_std_mps}: the wind-speed SD actually used, the root of the sum
+of the squares of the two above (m/s).
+\item \code{num_sims_per_step}: trials per range.
+\item \code{rows}: a plain list with one element per range (not a data frame). Each is a list
+with:
+\itemize{
+\item \code{range_m}: the range in metres, whatever \code{units} is.
+\item \code{p_hit}: the fraction (0 to 1) of trials that landed inside the target.
+\item \code{dominant_error_source}: which source adds most to the miss: \code{"wind_call"} (your
+wind-call error), \code{"mv_sd"} (muzzle velocity spread) or \code{"other"} (everything
+else: aim, BC, and the gust and direction spread). \code{NULL} when it cannot be worked
+out.
+\item \code{wind_call_share}, \code{mv_sd_share}, \code{other_share}: each source's share (0 to 1) of
+the miss variance. The three add up to 1, or all are 0.
+\item \code{attribution_unavailable}: \code{TRUE} when the three shares and the dominant source
+are not meaningful. This is so when the bullet does not reach that range, or a
+custom drag table is used. \code{p_hit} is still valid.
+}
+}
 }
 \description{
-Compute Weapon Employment Zone (WEZ) hit probability vs. range
+For each range in a sweep, fires \code{num_sims} randomly nudged shots and reports the share
+that land inside the target. It answers "how far can I hit this target with ONE hold?".
+The rifle is aimed once (at \code{angle}) and is not re-dialled for each range, so the hit
+probability falls as the bullet drops away from the line of sight. The target is centred
+on that straight line of sight (the bore height of 1.5 m plus the default sight height),
+the same at every range. The air is standard sea level (15 C, 1013.25 hPa) with the
+humidity you give. The random draws use a fixed seed per range, so the same inputs give
+the same answer.
+}
+\details{
+Each nudge is a bell-curve (normal) spread, set by the standard deviations (SD) below.
+Every SD you leave at 0 is switched off. The sideways aim spread is half of \code{angle_std}.
+The rows also say which kind of error matters most at each range.
+}
+\examples{
+wez <- compute_wez(velocity = 807.72, bc = 0.243, mass = 0.010886, diameter = 0.0078232,
+                   num_sims = 100, velocity_std = 3, wind_speed = 4, wind_std = 1,
+                   wind_call_error = 1, target_size = "60x60",
+                   wez_start = 100, wez_end = 300, wez_step = 100)
+t(sapply(wez$rows, function(r) c(range_m = r$range_m, p_hit = r$p_hit)))
 }

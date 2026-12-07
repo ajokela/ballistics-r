@@ -7,13 +7,34 @@
 parse_wind_scenario_set(text, units = c("metric", "imperial"))
 }
 \arguments{
-\item{text}{JSON/text wind-scenario set specification.}
+\item{text}{One string of JSON text (not a file name). It holds:
+\itemize{
+\item \code{version}: must be \code{1}.
+\item \code{scenarios}: a list of at most 8 scenarios, each with a unique, non-blank \code{name} and
+\code{segments}, a list of text segments in the CLI's form \verb{SPEED:ANGLE:UNTIL[:VERTICAL]}
+(see \code{\link[=parse_wind_segment]{parse_wind_segment()}}), for example \code{"5:90:400"}. The angle is degrees or a
+clock position, wind FROM (0 = headwind, 90 or \verb{3oc} = from the right).
+\item \code{nominal} (optional): the \code{name} of your best guess. It is only the baseline the
+report compares with; it is not weighted.
+}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+For example:
+\verb{\{"version": 1, "nominal": "low", "scenarios": [\{"name": "low", "segments": ["5:90:400", "3:90:800"]\}, \{"name": "high", "segments": ["12:90:400", "9:270:800"]\}]\}}.}
+
+\item{units}{\code{"metric"} (the default) or \code{"imperial"}. It sets the unit of SPEED and
+UNTIL in the text segments: m/s and metres for \code{"metric"}, mph and yards for
+\code{"imperial"}. The vertical field is always m/s.}
 }
 \value{
-Parsed \code{WindScenarioSetV1} list.
+A list with \code{version} (integer, 1), \code{nominal} (the name, or \code{NULL} if none) and
+\code{scenarios}, a list with one entry per scenario, in the order written. Each entry is a
+list with \code{name} and \code{segments}, a \code{data.frame} in the \link{wind_segments} form with
+\code{speed_kmh} (km/h), \code{angle_deg} (degrees, wind FROM), \code{until_m} (metres downrange where
+the segment ends) and \code{vertical_mps} (m/s, positive up). The units no longer depend on
+\code{units}. The list can be passed to \code{\link[=solve_robust_hold]{solve_robust_hold()}}.
 }
 \description{
-Parse a named wind-scenario set document
+A scenario set is a few named guesses at the wind, such as a low call and a high call.
+\code{\link[=solve_robust_hold]{solve_robust_hold()}} flies each one and shows the range of holds they span. This reads
+the JSON text form and returns the same set as an R list.
 }

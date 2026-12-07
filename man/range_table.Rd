@@ -2,16 +2,29 @@
 % Please edit documentation in R/cards_pdf.R
 \name{range_table}
 \alias{range_table}
-\title{Generate a full range table card (\code{card_service::range_table_v1})}
+\title{Range table: drop, wind drift, velocity, energy and time at each range}
 \usage{
 range_table(request)
 }
 \arguments{
-\item{request}{Named list matching \code{CardRequestV1}.}
+\item{request}{Named list of card settings. See \link{card_request} for every field and its
+unit; the required ones are \code{muzzle_velocity}, \code{ballistic_coefficient}, \code{mass},
+\code{diameter}, \code{zero_distance}, \code{start}, \code{end} and \code{step}.}
 }
 \value{
-An object of S3 class \code{"ballistics_card"} (\code{CardResponseV1}).
+A \code{"ballistics_card"} list (described under \link{card_request}) whose rows hold
+\code{range}, \code{drop_linear}, \code{drop_adj}, \code{wind_linear}, \code{wind_adj}, \code{velocity}, \code{energy}
+and \code{time}. Print it to see the table, or use \code{as.data.frame()}.
 }
 \description{
-Generate a full range table card (\code{card_service::range_table_v1})
+The CLI's \verb{ballistics range-table}.
+}
+\examples{
+range_table(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+                 mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
+                 start = 100, end = 1000, step = 100,
+                 wind_speed = 10, wind_direction_deg = 90))
+}
+\seealso{
+\link{card_request}, \code{\link[=come_ups]{come_ups()}}, \code{\link[=wind_card]{wind_card()}}
 }

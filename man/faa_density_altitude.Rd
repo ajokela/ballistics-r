@@ -7,13 +7,16 @@
 faa_density_altitude(station_pressure_hpa, temperature_f)
 }
 \arguments{
-\item{station_pressure_hpa}{Station pressure in hPa.}
+\item{station_pressure_hpa}{Absolute station pressure in hPa (a single number).}
 
-\item{temperature_f}{Ambient temperature in degrees Fahrenheit.}
+\item{temperature_f}{Ambient temperature in degrees FAHRENHEIT (a single number).}
 }
 \value{
-Density altitude in feet.
+Density altitude in feet (a single number).
 }
 \description{
-FAA-rule density altitude (feet)
+Density altitude is the height in the standard atmosphere where the air is as thin as the
+air you are in. The FAA rule of thumb takes the NWS pressure altitude and adds 120 ft for
+every degree Celsius the temperature is above standard. It ignores humidity. For a figure
+that includes humidity use \code{\link[=density_matched_altitude]{density_matched_altitude()}}.
 }

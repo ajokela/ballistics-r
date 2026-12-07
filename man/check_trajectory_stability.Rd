@@ -12,16 +12,24 @@ check_trajectory_stability(
 )
 }
 \arguments{
-\item{muzzle_stability}{Muzzle Sg.}
+\item{muzzle_stability}{Muzzle Sg (no unit).}
 
-\item{muzzle_velocity_fps}{Muzzle velocity (fps).}
+\item{muzzle_velocity_fps}{Muzzle velocity, in feet per second.}
 
-\item{terminal_velocity_fps}{Terminal velocity (fps).}
+\item{terminal_velocity_fps}{Terminal velocity, in feet per second.}
 
-\item{spin_decay_factor}{Spin retention factor (\verb{0..1}).}
+\item{spin_decay_factor}{Spin retention factor (\verb{0..1}, no unit), typically 0.95 to 0.98.}
 }
 \value{
-Named list with \code{is_stable}, \code{terminal_stability}, \code{assessment}.
+A named list with:
+\itemize{
+\item \code{is_stable}: \code{TRUE} when the terminal Sg is 1.3 or more.
+\item \code{terminal_stability}: the predicted Sg at the terminal velocity (see
+\code{\link[=predict_stability_at_distance]{predict_stability_at_distance()}}).
+\item \code{assessment}: a one-line verdict: "UNSTABLE" (below 1.0), "MARGINAL" (1.0 to 1.3),
+"ADEQUATE" (1.3 to 1.5), "GOOD" (1.5 to 2.5) or "OVER-STABILIZED" (2.5 or more), followed by
+a short explanation.
+}
 }
 \description{
 Assess whether a bullet stays gyroscopically stable through terminal range

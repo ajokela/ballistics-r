@@ -14,21 +14,24 @@ dynamic_stability_spin(
 )
 }
 \arguments{
-\item{bullet_mass_grains}{Bullet weight (grains).}
+\item{bullet_mass_grains}{Bullet weight, in grains.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Current velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second (see \code{\link[=spin_rate]{spin_rate()}}). A spin of 0 gives
+\code{0}.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Bullet length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3 (default 1.225, standard sea-level air).}
 }
 \value{
-Stability factor.
+A single number: the stability factor Sg (no unit). Above 1 is stable.
 }
 \description{
-Dynamic gyroscopic stability from bullet geometry and spin rate
+Miller stability at the CURRENT speed, using the spin rate you give (the twist is worked back
+from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps)
+and a correction for air density (relative to 1.225 kg/m^3).
 }

@@ -7,7 +7,8 @@
 validate_wind_segments(segments)
 }
 \arguments{
-\item{segments}{A \code{data.frame} or list of wind segments.}
+\item{segments}{A \code{data.frame} or list of wind segments: \code{speed_kmh}, \code{angle_deg},
+\code{until_m} and optional \code{vertical_mps}, as defined in \link{wind_segments}.}
 }
 \value{
 \code{TRUE} if valid; raises an error otherwise.

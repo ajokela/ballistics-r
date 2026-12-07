@@ -18,30 +18,33 @@ advanced_spin_drift(
 )
 }
 \arguments{
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 
-\item{time_of_flight_s}{Time of flight (s).}
+\item{time_of_flight_s}{Time of flight, in seconds.}
 
-\item{velocity_mps}{Current velocity (m/s).}
+\item{velocity_mps}{Current velocity, in m/s. Ignored.}
 
-\item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
+\item{muzzle_velocity_mps}{Muzzle velocity, in m/s. Must be above 0.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second. Ignored.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres. Ignored.}
 
-\item{mass_kg}{Mass (kg).}
+\item{mass_kg}{Bullet mass, in kilograms. Ignored.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3. Must be above 0.}
 
-\item{is_right_twist}{Logical.}
+\item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 
 \item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}, \code{"boat_tail"}), \code{"vld"},
-\code{"hybrid"} or \code{"flat_base"}. Any other name is an error.}
+\code{"hybrid"} or \code{"flat_base"}. Any other name is an error. It does not change the result.}
 }
 \value{
-Spin drift in meters.
+Spin drift in metres, positive to the right for a right-hand twist, negative for left.
 }
 \description{
-Bullet-type advanced spin drift (meters)
+Despite the name, this is the Litz fit (see \code{\link[=litz_spin_drift]{litz_spin_drift()}}). Only \code{stability_factor},
+\code{time_of_flight_s} and \code{is_right_twist} change the answer. The other arguments are kept for
+compatibility. \code{muzzle_velocity_mps} and \code{air_density_kg_m3} must be above 0, or the result
+is 0, and the result is also 0 when \code{stability_factor} is 1 or below or the time is 0 or below.
 }

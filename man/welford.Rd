@@ -7,8 +7,25 @@
 welford()
 }
 \value{
-An opaque handle of class \code{"WelfordHandle"}.
+An opaque handle of class \code{"WelfordHandle"} with the methods above.
 }
 \description{
-Create a streaming \code{Welford} mean/variance accumulator handle
+Keeps a running count, mean and variance of the numbers you feed it, one batch at a
+time, without storing them. Use it to summarise a long Monte Carlo run in constant memory.
+The numbers keep whatever unit you push in.
+}
+\details{
+The handle has these methods, called with \code{$} (for example \code{h$push(x)}):
+\itemize{
+\item \verb{$push(values)}: add a numeric vector. \code{NA} values are skipped. Returns nothing.
+\item \verb{$count()}: how many values have been added.
+\item \verb{$mean()}: their mean.
+\item \verb{$sample_variance()}: the variance with an n - 1 divisor.
+\item \verb{$population_variance()}: the variance with an n divisor.
+\item \verb{$sample_std()}: the standard deviation, the square root of \verb{$sample_variance()}.
+\item \verb{$summary()}: a named list with \code{count}, \code{mean}, \code{sample_variance},
+\code{population_variance} and \code{sample_std}.
+}
+
+With no values, every statistic is 0. With one value, both variances are 0.
 }

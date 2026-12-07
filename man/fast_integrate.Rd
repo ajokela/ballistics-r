@@ -17,27 +17,42 @@ fast_integrate(
 )
 }
 \arguments{
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{Ballistic inputs list, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
-\item{initial_state}{Length-6 numeric vector \code{c(x, y, z, vx, vy, vz)} (m, m/s).}
+\item{initial_state}{Length-6 numeric vector \code{c(x, y, z, vx, vy, vz)}: the starting
+position (m) and velocity (m/s); x is downrange, y up, z right.}
 
 \item{t_span}{Length-2 numeric vector \code{c(t_start, t_end)} (s).}
 
-\item{horiz_m}{Target horizontal range (m).}
+\item{horiz_m}{The downrange distance that ends the flight (m).}
 
 \item{vert_m}{Target vertical height (m). Not read by the engine's fast integrator (only the
 horizontal target range ends the flight); kept for compatibility.}
 
-\item{atmosphere}{Optional atmosphere list (station or uniform).}
+\item{atmosphere}{Optional air. Either station air, a list of \code{temperature_c} (°C),
+\code{pressure_hpa} (station pressure, hPa), \code{humidity_percent} (0 to 100, default 50) and
+\code{altitude_m} (default 0), where an omitted temperature or pressure is the standard (ICAO)
+value at that altitude; or uniform air, a list of \code{density_kg_m3} and
+\code{speed_of_sound_mps}. \code{NULL} is sea-level standard air (15 °C, 1013.25 hPa, 50 \%).}
 
-\item{wind_segments}{Optional wind segments \code{data.frame}/list.}
+\item{wind_segments}{Optional wind segments (\code{speed_kmh}, \code{angle_deg}, \code{until_m}, optional
+\code{vertical_mps}); see \link{wind_segments}.}
 
-\item{atmo_segments}{Optional downrange atmosphere segments \code{data.frame}/list.}
+\item{atmo_segments}{Optional air that changes with range: a \code{data.frame} of
+\code{temperature_c}, \code{pressure_hpa}, \code{humidity_percent} and \code{until_m}.}
 
-\item{query_times}{Optional numeric vector of query times (s) for dense interpolation.}
+\item{query_times}{Optional numeric vector of times (s) at which to interpolate the state.}
 }
 \value{
-List with \code{success}, \code{trajectory} (\code{data.frame}), \code{t_events}, and \code{interpolated}.
+A list:
+\itemize{
+\item \code{success}: \code{TRUE} when the integration finished.
+\item \code{trajectory}: a \code{data.frame} of \code{t} (s), \code{x}, \code{y}, \code{z} (m) and \code{vx}, \code{vy}, \code{vz} (m/s),
+one row per step.
+\item \code{t_events}: the times (s) of \code{target} (reaching \code{horiz_m}), \code{apex} (the highest point)
+and \code{ground}; each is empty when the event did not happen.
+\item \code{interpolated}: the same columns at \code{query_times}, or \code{NULL} without them.
+}
 }
 \description{
 Exposes \verb{ballistics_engine::fast_trajectory::fast_integrate} and

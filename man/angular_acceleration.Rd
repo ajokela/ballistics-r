@@ -7,12 +7,12 @@
 angular_acceleration(moment, moment_of_inertia)
 }
 \arguments{
-\item{moment}{Moment (N*m).}
+\item{moment}{Moment, in newton-metres.}
 
-\item{moment_of_inertia}{Moment of inertia (kg*m^2).}
+\item{moment_of_inertia}{Moment of inertia, in kg*m^2. At 0 or below the result is 0.}
 }
 \value{
-Angular acceleration (rad/s^2).
+Angular acceleration, in rad/s^2 (the sign of \code{moment}).
 }
 \description{
 Angular acceleration \code{moment / moment_of_inertia} (rad/s^2)

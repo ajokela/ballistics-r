@@ -7,9 +7,35 @@
 perturbation_axes()
 }
 \value{
-A \code{data.frame} with columns \code{axis}, \code{group}, \code{kind}, \code{unit},
-\code{requires_rezero}, \code{domain_lower}, \code{domain_upper}.
+A \code{data.frame} with one row per axis and these columns:
+\itemize{
+\item \code{axis}: the axis name.
+\item \code{group}: its group, one of \code{"projectile_drag"}, \code{"muzzle_velocity"},
+\code{"zero_sight_geometry"}, \code{"atmosphere"}, \code{"wind"}, \code{"shot_geometry"} or \code{"effects"}
+(see \code{\link[=perturbation_axes_in_group]{perturbation_axes_in_group()}}). \code{\link[=explain_difference]{explain_difference()}} reports differences by
+group.
+\item \code{kind}: \code{"continuous"} (a number) or \code{"categorical"} (a choice or a switch). Only
+continuous axes can be differentiated, bisected or given an uncertainty.
+\item \code{unit}: the unit of a continuous axis: \code{"kg"}, \code{"m"}, \code{"m/turn"} (metres of barrel
+per full turn of the rifling), \code{"m/s"}, \code{"rad"}, \code{"K"} (kelvin), \code{"Pa"} (pascal) or
+\code{"fraction"} (relative humidity, 0 to 1, so 0.5 = 50 percent). It is \code{""} for
+\code{ballistic_coefficient} (no unit) and for every categorical axis.
+\item \code{requires_rezero}: \code{TRUE} when changing the axis invalidates the zero, so the engine
+must re-zero the rifle for the changed solve before it is comparable.
+\item \code{domain_lower}, \code{domain_upper}: the physical limits of the axis, \code{NA} when it has
+none. Only \code{relative_humidity} (0 to 1) and \code{wind_speed} (0 to \code{Inf}) have them.
+}
+
+The categorical axes are \code{twist_direction} (\code{"right"} or \code{"left"}), \code{drag_model} (for
+example \code{"G7"}) and the switches \code{magnus_enabled}, \code{coriolis_enabled} and
+\code{enhanced_spin_drift_enabled} (\code{TRUE} or \code{FALSE}). Angles are radians. A wind
+direction is the direction the wind blows FROM, relative to the shooter: 0 = headwind,
+pi/2 = from the right. \code{wind_vertical} is positive for an updraft.
 }
 \description{
-List all 32 perturbation input axes and their metadata
+An "axis" is one input of a solve request that the decision-support functions can vary:
+\code{\link[=perturbation_central_difference]{perturbation_central_difference()}}, \code{\link[=perturbation_bisect_axis]{perturbation_bisect_axis()}}, \code{\link[=error_budget]{error_budget()}},
+\code{\link[=tolerance_envelope]{tolerance_envelope()}} and so on. Their \code{axis} argument takes the names in the \code{axis}
+column. A request holds its values in SI units, so each axis is read and set in the unit
+in the \code{unit} column.
 }

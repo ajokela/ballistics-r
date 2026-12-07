@@ -11,15 +11,18 @@ density_matched_altitude(
 )
 }
 \arguments{
-\item{temperature_c}{Ambient temperature in Celsius.}
+\item{temperature_c}{Ambient temperature in degrees Celsius (a single number).}
 
-\item{station_pressure_hpa}{Station pressure in hPa.}
+\item{station_pressure_hpa}{Absolute station pressure in hPa (a single number).}
 
-\item{humidity_percent}{Relative humidity percent (\verb{0..100}).}
+\item{humidity_percent}{Relative humidity in percent, \verb{0..100} (default \code{50}). A value
+outside \verb{0..100} is clamped, not refused.}
 }
 \value{
-Density-matched standard altitude in meters.
+Density-matched standard altitude, in metres (a single number).
 }
 \description{
-Density-matched standard altitude (meters)
+The height in the standard atmosphere that has the same actual air density as your air,
+humidity included. It is the physically exact way to state density altitude, and it differs
+a little from the FAA rule of thumb (\code{\link[=faa_density_altitude]{faa_density_altitude()}}).
 }

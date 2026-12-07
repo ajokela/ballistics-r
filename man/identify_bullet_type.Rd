@@ -15,16 +15,25 @@ identify_bullet_type(
 \arguments{
 \item{model}{Bullet model string.}
 
-\item{weight_grains}{Bullet weight (grains).}
+\item{weight_grains}{Bullet weight, in grains.}
 
-\item{caliber_in}{Bullet diameter (inches).}
+\item{caliber_in}{Bullet diameter, in inches.}
 
-\item{bc_value}{Optional BC value.}
+\item{bc_value}{Optional BC value, lb/in^2, in the \code{drag_model}.}
 
-\item{drag_model}{Drag model string.}
+\item{drag_model}{Drag model string that \code{bc_value} is in.}
 }
 \value{
-Named list with \code{bullet_type}, \code{sectional_density}, \code{drop}, \code{transition_curve}.
+A named list with:
+\itemize{
+\item \code{bullet_type}: a class name such as \code{"MatchBoatTail"}, \code{"MatchFlatBase"},
+\code{"HuntingBoatTail"}, \code{"HuntingFlatBase"}, \code{"VldHighBc"}, \code{"Hybrid"}, \code{"FMJ"},
+\code{"RoundNose"} or \code{"Unknown"}.
+\item \code{sectional_density}: weight in pounds divided by the diameter in inches squared (lb/in^2).
+\item \code{drop}: the fraction of BC the estimator lets a bullet of this type lose as it slows
+(for example 0.075 is 7.5 percent), no unit.
+\item \code{transition_curve}: a shape number for how that loss is spread over velocity (no unit).
+}
 }
 \description{
 Identify bullet type classification, sectional density, and degradation factors

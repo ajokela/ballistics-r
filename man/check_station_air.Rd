@@ -12,18 +12,27 @@ check_station_air(
 )
 }
 \arguments{
-\item{temperature_c}{Ambient temperature (C).}
+\item{temperature_c}{Ambient temperature, degrees Celsius.}
 
-\item{pressure_hpa}{Station pressure (hPa).}
+\item{pressure_hpa}{Absolute station pressure, hPa.}
 
-\item{humidity_percent}{Relative humidity percent (\verb{-5..105}).}
+\item{humidity_percent}{Relative humidity, percent (accepted from \code{-5} to \code{105}; the value
+is clamped into \verb{0..100}).}
 
-\item{altitude_m}{Station altitude (m).}
+\item{altitude_m}{Station altitude above mean sea level, metres.}
 }
 \value{
-Named list with \code{valid}, \code{density_kg_m3}, \code{speed_of_sound_mps},
-\code{density_ratio}, and \code{flown_humidity_percent}.
+A named list with:
+\itemize{
+\item \code{valid}: always \code{TRUE} (a problem raises an error instead).
+\item \code{density_kg_m3}: air density, kg/m^3.
+\item \code{speed_of_sound_mps}: speed of sound, m/s.
+\item \code{density_ratio}: density divided by 1.225 kg/m^3 (\code{1} is standard sea-level air).
+\item \code{flown_humidity_percent}: the humidity actually used, percent, after clamping.
+}
 }
 \description{
-Validate combined station air conditions
+Checks that a temperature, pressure, humidity and altitude describe air that can exist, and
+reports its density and speed of sound. Raises an error if not (for example a temperature
+at or below absolute zero, a pressure of 0 or less, or a humidity far outside \verb{0..100}).
 }

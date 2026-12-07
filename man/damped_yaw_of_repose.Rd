@@ -19,23 +19,24 @@ damped_yaw_of_repose(
 )
 }
 \arguments{
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit). At 1 or below the result is 0.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second. A spin of 0 gives 0.}
 
-\item{wind_velocity_mps}{Crosswind (m/s).}
+\item{wind_velocity_mps}{Crosswind, in m/s. Accepted for compatibility; it does not change the
+result.}
 
-\item{pitch_rate_rad_s}{Pitch rate (rad/s).}
+\item{pitch_rate_rad_s}{Pitch rate, in radians per second.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
-\item{mass_grains}{Mass (grains).}
+\item{mass_grains}{Bullet weight, in grains.}
 
 \item{mach}{Mach number.}
 
@@ -44,8 +45,12 @@ damped_yaw_of_repose(
 name is an error.}
 }
 \value{
-Named list with \code{yaw_rad} and \code{convergence_rate}.
+A named list with \code{yaw_rad} (yaw of repose, radians, a magnitude) and
+\code{convergence_rate} (1/s: positive means a disturbance dies out, negative means it grows; \code{0.1}
+is returned when \code{pitch_rate_rad_s} is 0).
 }
 \description{
-Damped yaw of repose and convergence rate
+The yaw of repose (see \code{\link[=yaw_of_repose]{yaw_of_repose()}}) together with how quickly a pitch disturbance dies
+out, from pitch damping. Wind does not change the yaw (crosswind yaw is a short transient left
+out of this model).
 }

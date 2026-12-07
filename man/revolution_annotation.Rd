@@ -7,13 +7,16 @@
 revolution_annotation(clicks_from_zero, clicks_per_rev)
 }
 \arguments{
-\item{clicks_from_zero}{Signed clicks from zero.}
+\item{clicks_from_zero}{Signed whole clicks from zero (positive is up or right).}
 
-\item{clicks_per_rev}{Clicks per turret revolution.}
+\item{clicks_per_rev}{Clicks in one full turret turn, 1 or more.}
 }
 \value{
-Named list with \code{revolution} and \code{remainder_clicks}, or \code{NULL}.
+A named list \code{list(revolution, remainder_clicks)}: full turns completed and clicks
+into the current turn (both whole numbers). \code{NULL} when \code{clicks_from_zero} is negative or
+\code{clicks_per_rev} is 0, since a turn count is not meaningful then.
 }
 \description{
-Compute turret revolution annotation \verb{(revolution, remainder_clicks)}
+Splits a number of clicks from zero into full turret turns and the clicks left over, as in
+"1 turn and 50 clicks".
 }

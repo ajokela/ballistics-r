@@ -2,10 +2,15 @@
 #'
 #' In R, scalars and length-1 vectors are identical. Wrap length-1 inputs in
 #' `as_json_array()` (or base `I()`) when a Rust serde schema expects a JSON
-#' array (such as `ranges_m`, `observations`, or `bc_segments`).
+#' array (such as `ranges_m`, `observations`, or `bc_segments`). Without it, a single number is
+#' sent as a plain number, which a field that must be an array does not accept. Longer vectors
+#' and unnamed lists are already sent as arrays.
 #'
-#' @param x An R vector or list.
-#' @return `x` with S3 class `"ballistics_array"` prepended.
+#' @param x An R vector or list. `NULL` is returned as `NULL`.
+#' @return `x` with S3 class `"ballistics_array"` prepended (the values are unchanged, so it
+#'   still works as the vector you gave). It affects only how this package turns `x` into JSON.
+#' @examples
+#' as_json_array(500)
 #' @export
 as_json_array <- function(x) {
   if (is.null(x)) return(NULL)
@@ -15,8 +20,12 @@ as_json_array <- function(x) {
 
 #' Mark an empty list to serialize as an empty JSON object `{}`
 #'
+#' An empty `list()` is normally sent as an empty JSON array `[]`. Some request fields must be an
+#' object even when they have nothing in them (an "expected an object" error is the sign); wrap
+#' the empty list in `as_json_object()`. A list with names is already sent as an object.
+#'
 #' @param x An R list (default `list()`).
-#' @return `x` with S3 class `"ballistics_object"` prepended.
+#' @return `x` with S3 class `"ballistics_object"` prepended. The values are unchanged.
 #' @export
 as_json_object <- function(x = list()) {
   class(x) <- unique(c("ballistics_object", class(x)))
@@ -35,8 +44,36 @@ engine_version <- function() {
 
 #' Physical and numerical constants from `ballistics-engine`
 #'
-#' @return Named list of all physical and numerical constants exported by
-#'   `ballistics_engine::constants` and core solver limits.
+#' These are the fixed numbers the engine itself uses. They are for reference; changing nothing
+#' here changes the engine.
+#'
+#' @return A named list of 35 numbers (all single numbers). The names and meanings are:
+#'   * Gravity and unit factors: `G_ACCEL_MPS2` (standard gravity, 9.80665 m/s^2), `MPS_TO_FPS`
+#'     (3.28084, feet per second in one m/s), `FPS_TO_MPS` (0.3048), `GRAINS_TO_KG` (kilograms per
+#'     grain), `GRAMS_PER_GRAIN`, `GRAINS_PER_GRAM`.
+#'   * Powder reference temperature: `DEFAULT_POWDER_REFERENCE_TEMP_F` (70 degrees Fahrenheit) and
+#'     `DEFAULT_POWDER_REFERENCE_TEMP_C` (the same, in degrees Celsius).
+#'   * Air and drag: `STANDARD_AIR_DENSITY` and `AIR_DENSITY_SEA_LEVEL` (both 1.225 kg/m^3),
+#'     `SPEED_OF_SOUND_MPS` (340.29 m/s, the fixed value used only for some rough legacy
+#'     estimates), `ICAO_DENSITY_LB_FT3` (ICAO standard air density, lb/ft^3), `ASM_DENSITY_LB_FT3`
+#'     (Army Standard Metro density, lb/ft^3), `ASM_TO_ICAO_BC` (multiply an ASM-referenced
+#'     ballistic coefficient by this to get an ICAO-referenced one; the ratio of the two densities)
+#'     and `CD_TO_RETARD` (the constant that turns a drag coefficient into retardation).
+#'   * Numerical guards: `NUMERICAL_TOLERANCE`, `MIN_VELOCITY_THRESHOLD` (m/s),
+#'     `MIN_DIVISION_THRESHOLD`, `ROOT_FINDING_TOLERANCE`, `MIN_MACH_THRESHOLD`.
+#'   * Fallback ballistic coefficients (a stand-in when none is given), by bullet weight:
+#'     `BC_FALLBACK_ULTRA_LIGHT` (up to 50 grains), `BC_FALLBACK_LIGHT` (50 to 100),
+#'     `BC_FALLBACK_MEDIUM` (100 to 150), `BC_FALLBACK_HEAVY` (150 to 200),
+#'     `BC_FALLBACK_VERY_HEAVY` (over 200); by calibre: `BC_FALLBACK_SMALL_CALIBER` (.224 in and
+#'     smaller), `BC_FALLBACK_MEDIUM_CALIBER` (.243), `BC_FALLBACK_LARGE_CALIBER` (.264 to .284),
+#'     `BC_FALLBACK_XLARGE_CALIBER` (.308 and larger); and `BC_FALLBACK_CONSERVATIVE` (general).
+#'   * Solver limits: `MAX_TRAJECTORY_POINTS` (250000, the most points one solve may keep; a
+#'     solve that would need more is an error) and `MAX_TRAJECTORY_SAMPLES` (250000, the same
+#'     ceiling for one sampling request), `DEFAULT_HIT_RADIUS_M` (0.3 m, the default hit radius
+#'     around the point of aim), `TARGET_NOT_REACHED_SENTINEL_M` (-1e9 m, the marker for a
+#'     Monte Carlo shot that never reached the target plane) and
+#'     `ZERO_RANGE_FROM_ANGLE_MAX_RANGE_M` (2000 m, the solve range used when working out a zero
+#'     range from a bore angle).
 #' @export
 ballistics_constants <- function() {
   rust_ballistics_constants()
@@ -46,7 +83,9 @@ ballistics_constants <- function() {
 #'
 #' Uses `ballistics_engine::terminal_commands::UnitConverter`, the CLI's own converter, so
 #' conversions match the CLI bit-for-bit. "Metric" here is the CLI's METRIC INPUT units, not
-#' SI: bullet mass in grams and diameter and sight height in millimetres.
+#' SI: bullet mass in grams and diameter and sight height in millimetres. The "internal" column
+#' is what the engine works in (note that temperature is degrees Celsius, not kelvin, and
+#' pressure is hPa).
 #'
 #' | quantity | imperial | metric | internal |
 #' |---|---|---|---|
@@ -61,14 +100,25 @@ ballistics_constants <- function() {
 #' | pressure | inHg | hPa | hPa |
 #' | altitude | ft | m | m |
 #'
-#' @param value Numeric vector of values to convert.
+#' `temperature_delta` is a temperature DIFFERENCE (for example a powder sensitivity step), so it
+#' has no 32 degree offset: 10 degrees Fahrenheit is 5.56 degrees Celsius.
+#'
+#' @param value Numeric vector of values to convert. `NA` stays `NA`.
 #' @param quantity One of `"velocity"`, `"mass"`, `"distance"`, `"diameter"`,
 #'   `"sight_height"`, `"wind"`, `"temperature"`, `"temperature_delta"`,
 #'   `"pressure"`, `"altitude"`.
 #' @param direction Either `"to_metric"` (from the `units` column into the internal units) or
-#'   `"from_metric"` (back).
-#' @param units Unit system (`"imperial"` or `"metric"`).
-#' @return Converted numeric vector.
+#'   `"from_metric"` (back, from the internal units into the `units` column).
+#' @param units The unit system of the `units` column: `"imperial"` or `"metric"`. With
+#'   `"metric"`, quantities that are already internal (velocity, distance, wind, temperature,
+#'   pressure, altitude) come back unchanged, and only mass, diameter and sight height change
+#'   (g or mm to kg or m).
+#' @return Converted numeric vector, the same length as `value`, in the unit named by `direction`.
+#' @examples
+#' unit_convert(2800, "velocity")                       # fps to m/s: 853.44
+#' unit_convert(175, "mass")                            # grains to kg: 0.01134
+#' unit_convert(59, "temperature")                      # 59 F to 15 C
+#' unit_convert(0.0113, "mass", "from_metric", "metric") # kg to g: 11.3
 #' @export
 unit_convert <- function(value,
                          quantity = c("velocity", "mass", "distance", "diameter",
@@ -84,7 +134,12 @@ unit_convert <- function(value,
 
 #' List all `ballistics-engine` CLI commands and surface availability
 #'
-#' @return A `data.frame` with columns `name` and `availability`.
+#' @return A `data.frame` with one row per command and two character columns:
+#'   * `name`: the command name as typed in the CLI (for example `"solve-json"`).
+#'   * `availability`: where it runs. `"CliOnly"` means only the installed command-line program.
+#'     A value starting `"Browser"` means the browser terminal (ballistics.rs) also runs it;
+#'     `"Browser { feature: None }"` is always on and `"Browser { feature: Some(\"wasm-...\") }"`
+#'     names the browser-build feature it needs.
 #' @export
 cli_commands <- function() {
   rust_cli_commands_table()

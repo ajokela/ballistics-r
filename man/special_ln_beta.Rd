@@ -7,13 +7,13 @@
 special_ln_beta(a, b)
 }
 \arguments{
-\item{a}{Numeric vector.}
+\item{a}{Numeric vector (no unit). Length 1, or the same length as \code{b}.}
 
-\item{b}{Numeric vector.}
+\item{b}{Numeric vector (no unit). Length 1, or the same length as \code{a}.}
 }
 \value{
-Numeric vector.
+Numeric vector, as long as the longer of \code{a} and \code{b}. Other lengths are an error.
 }
 \description{
-Log-beta function ln B(a, b) (vectorized)
+The natural log of the beta function. \code{NA} stays \code{NA}.
 }

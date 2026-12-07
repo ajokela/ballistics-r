@@ -9,17 +9,21 @@ brent_root_find(f, a, b, x_tolerance = 1e-08, max_iterations = 100)
 \arguments{
 \item{f}{An R function taking a single numeric argument and returning a numeric scalar.}
 
-\item{a}{Lower bracket bound.}
+\item{a}{Lower bracket bound (same unit as the \code{x} that \code{f} takes).}
 
-\item{b}{Upper bracket bound.}
+\item{b}{Upper bracket bound (same unit as \code{a}).}
 
-\item{x_tolerance}{Convergence tolerance.}
+\item{x_tolerance}{Convergence tolerance on \code{x}, in the same unit as \code{a} and \code{b}.}
 
 \item{max_iterations}{Maximum iterations.}
 }
 \value{
-Named list with \code{angle_rad} (the root), \code{iterations_used}, \code{final_error}, \code{success}.
+A named list with \code{angle_rad} (the root, in the unit of \code{x}; the name is historical),
+\code{iterations_used} (integer), \code{final_error} (\code{abs(f(angle_rad))}, in the unit of \code{f}'s
+result) and \code{success} (\code{TRUE} when it converged).
 }
 \description{
-Brent's method 1D root finder backed by Rust (\code{angle_calculations::brent_root_find})
+Finds \code{x} between \code{a} and \code{b} where \code{f(x)} is 0. \code{f(a)} and \code{f(b)} must have opposite signs
+(the root must be "bracketed"), or an error is raised. An error inside \code{f}, or a result that is
+not a single number, also raises an error.
 }

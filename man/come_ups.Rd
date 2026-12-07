@@ -2,21 +2,28 @@
 % Please edit documentation in R/cards_pdf.R
 \name{come_ups}
 \alias{come_ups}
-\title{Generate a come-ups elevation adjustment card (\code{card_service::come_ups_v1})}
+\title{Come-ups table: the elevation to dial at each range}
 \usage{
 come_ups(request)
 }
 \arguments{
-\item{request}{Named list matching \code{CardRequestV1}: \code{muzzle_velocity},
-\code{ballistic_coefficient}, \code{drag_model} (\code{"g1"}, \code{"g7"}, ...), \code{mass}, \code{diameter},
-\code{sight_height}, \code{zero_distance}, \code{start}, \code{end}, \code{step}, \code{units} (\code{"imperial"} or
-\code{"metric"}), \code{adjustment_unit}, and atmosphere and wind fields. An omitted
-\code{sight_height} is the CLI's 2 in (50 mm in metric); \code{elevation_click_value} /
-\code{windage_click_value} apply only to the \code{"clicks"} unit.}
+\item{request}{Named list of card settings. See \link{card_request} for every field and its
+unit; the required ones are \code{muzzle_velocity}, \code{ballistic_coefficient}, \code{mass},
+\code{diameter}, \code{zero_distance}, \code{start}, \code{end} and \code{step}.}
 }
 \value{
-An object of S3 class \code{"ballistics_card"} (\code{CardResponseV1}).
+A \code{"ballistics_card"} list (described under \link{card_request}) whose rows hold
+\code{range}, \code{drop_adj}, \code{come_up}, \code{velocity}, \code{energy} and \code{time}. Print it to see the
+table, or use \code{as.data.frame()}.
 }
 \description{
-Generate a come-ups elevation adjustment card (\code{card_service::come_ups_v1})
+The CLI's \verb{ballistics come-ups}.
+}
+\examples{
+come_ups(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+              mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
+              start = 100, end = 1000, step = 100, adjustment_unit = "moa"))
+}
+\seealso{
+\link{card_request}, \code{\link[=range_table]{range_table()}}, \code{\link[=wind_card]{wind_card()}}, \code{\link[=pdf_card]{pdf_card()}}
 }

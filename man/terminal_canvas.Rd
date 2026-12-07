@@ -11,15 +11,32 @@ terminal_canvas(
 )
 }
 \arguments{
-\item{width_cells}{Width in terminal character cells.}
+\item{width_cells}{Width in terminal character cells, a whole number. Default 60.}
 
-\item{height_cells}{Height in terminal character cells.}
+\item{height_cells}{Height in terminal character cells, a whole number. Default 20.}
 
-\item{style}{\code{"braille"} or \code{"ascii"}.}
+\item{style}{\code{"braille"} (the default): each cell is a Unicode braille character that
+shows its own dots. \code{"ascii"}: each cell is \code{*} if any of its dots is on, and a space
+if none is.}
 }
 \value{
-An opaque handle of class \code{"TerminalCanvasHandle"}.
+A \code{"TerminalCanvasHandle"}, an object you call with \code{$}. All dot positions are
+whole numbers counted from 0, with \verb{(0, 0)} at the TOP LEFT: \code{x} grows to the right and
+\code{y} grows DOWN. The methods:
+\itemize{
+\item \verb{$width_dots()}: the width in dots (\code{2 * width_cells}).
+\item \verb{$height_dots()}: the height in dots (\code{4 * height_cells}).
+\item \verb{$set(x, y)}: turns on the dot at \verb{(x, y)}. A dot outside the canvas is ignored
+without a warning; a negative or fractional number is an error. It returns nothing
+useful (\code{NULL}).
+\item \verb{$render()}: the picture as one string of \code{height_cells} lines, separated by newline
+characters (none after the last), each \code{width_cells} characters wide. An empty
+braille cell is the blank braille character (U+2800), not a space.
+}
 }
 \description{
-Create a Unicode Braille or ASCII terminal plotting canvas handle
+A small drawing surface for text. You turn dots on, then ask for the picture as a
+string. Each character cell holds a block of dots 2 wide and 4 tall, so the canvas is
+\code{2 * width_cells} dots wide and \code{4 * height_cells} dots tall. For a finished chart of
+data, \code{\link[=render_terminal_chart]{render_terminal_chart()}} does the scaling for you.
 }

@@ -15,23 +15,25 @@ magnus_drift(
 )
 }
 \arguments{
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{yaw_rad}{Yaw angle (rad).}
+\item{yaw_rad}{Yaw angle, in radians (see \code{\link[=yaw_of_repose]{yaw_of_repose()}}).}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{mass_grains}{Bullet weight (grains).}
+\item{mass_grains}{Bullet weight, in grains.}
 }
 \value{
-Magnus drift component in meters.
+Magnus drift component, in metres (not signed).
 }
 \description{
-Magnus lateral drift component (meters)
+The part of spin drift that comes from the Magnus force (the sideways force on a spinning body
+in a crossflow). It is an unsigned size; apply the twist direction yourself (right-hand twist
+drifts right).
 }

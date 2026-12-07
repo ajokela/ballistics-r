@@ -7,11 +7,61 @@
 derive_dsf_point(request)
 }
 \arguments{
-\item{request}{Named list matching \code{DsfDeriveRequestV1}.}
+\item{request}{Named list as described above.}
 }
 \value{
-Named list (\code{DsfPointResultV1}).
+A named list:
+\itemize{
+\item \code{mach}: the bullet's Mach number at \code{range_yd}.
+\item \code{dsf}: observed drop divided by predicted drop, no unit.
+\item \code{predicted_drop}, \code{observed_drop}: both in \code{drop_unit}.
+\item \code{drop_unit}: your unit, echoed.
+\item \code{warnings}: character vector of cautions, empty when there are none.
+}
 }
 \description{
-Derive a Mach-keyed DSF point from an observed drop (\code{truing_service::derive_dsf_point_v1})
+Compares the drop you measured with the drop the model predicts at the same range, and
+returns the ratio as a drop scale factor (DSF) at the Mach number the bullet had there. Add
+the point to a table with \verb{$upsert()} (\code{\link[=dsf_table]{dsf_table()}}). It only calculates; it stores nothing.
+}
+\section{Request fields}{
+
+\code{request} is a named list. Every field is required and an unknown name is an error.
+\itemize{
+\item \code{model}: the load and air, see "Model fields" below. The model assumes no wind, a level
+shot, one BC for all speeds, and a muzzle 60 inches above level ground. The flight ends
+where the bullet reaches that ground, so a range the bullet cannot reach before then gives
+an error such as \verb{trajectory does not reach ...}.
+\item \code{range_yd}: range of the observation, yards, above 0.
+\item \code{observed_drop}: the drop you measured at that range, in \code{drop_unit}, positive below the
+line of sight.
+\item \code{drop_unit}: \code{"mil"}, \code{"moa"} or \code{"in"} (inches below the line of sight), lower case.
+}
+
+The observation must be transonic or subsonic. If the bullet is faster than Mach 1.2 at
+\code{range_yd} the call fails, because that is a job for \code{\link[=true_velocity]{true_velocity()}}.
+}
+
+\section{Model fields}{
+
+The load and the air the plan is designed for. Imperial units, except where noted. All are
+required except \code{temperature_f} and \code{pressure_inhg}. Field names are exact and an unknown
+name is an error.
+\itemize{
+\item \code{muzzle_velocity_fps}: nominal muzzle velocity, fps, from 1000 to 5000.
+\item \code{ballistic_coefficient}: nominal BC, no unit, from 0.05 to 2.
+\item \code{drag_model}: \code{"g1"} or \code{"g7"}, lower case.
+\item \code{mass_gr}: bullet mass, grains. \code{diameter_in}: bullet diameter, inches.
+\item \code{zero_distance_yd}: zero distance, yards. \code{sight_height_in}: sight height over the bore,
+inches. All four must be positive.
+\item \code{temperature_f}: air temperature, degrees F. Optional: leave it out (or \code{NULL}) and the
+standard (ICAO) temperature for \code{altitude_ft} is used.
+\item \code{pressure_inhg}: station pressure, inHg. Optional in the same way.
+\item \code{humidity_pct}: relative humidity, percent from 0 to 100.
+\item \code{altitude_ft}: station altitude, feet.
+}
+}
+
+\seealso{
+\code{\link[=dsf_table]{dsf_table()}}, \code{\link[=apply_dsf_trajectory]{apply_dsf_trajectory()}}, \code{\link[=dsf_window_start]{dsf_window_start()}}
 }

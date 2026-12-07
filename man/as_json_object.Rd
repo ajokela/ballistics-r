@@ -10,8 +10,10 @@ as_json_object(x = list())
 \item{x}{An R list (default \code{list()}).}
 }
 \value{
-\code{x} with S3 class \code{"ballistics_object"} prepended.
+\code{x} with S3 class \code{"ballistics_object"} prepended. The values are unchanged.
 }
 \description{
-Mark an empty list to serialize as an empty JSON object \code{{}}
+An empty \code{list()} is normally sent as an empty JSON array \verb{[]}. Some request fields must be an
+object even when they have nothing in them (an "expected an object" error is the sign); wrap
+the empty list in \code{as_json_object()}. A list with names is already sent as an object.
 }

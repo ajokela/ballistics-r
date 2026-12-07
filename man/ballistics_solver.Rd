@@ -7,19 +7,48 @@
 ballistics_solver(inputs = ballistic_inputs(), wind = NULL, atmosphere = NULL)
 }
 \arguments{
-\item{inputs}{List of ballistic inputs (SI units; see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
+\item{inputs}{List of ballistic inputs, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
-\item{wind}{Optional list of wind conditions (SI units).}
+\item{wind}{Optional wind, metric: \code{\link[=wind_conditions]{wind_conditions()}} with \code{speed} in m/s.}
 
-\item{atmosphere}{Optional list of atmospheric conditions (SI units).}
+\item{atmosphere}{Optional air, metric: \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} in °C, hPa and metres.}
 }
 \value{
 An external pointer handle of class \code{"BallisticsSolver"}.
 }
 \description{
-Wraps \code{ballistics_engine::TrajectorySolver} in an opaque handle supporting
-\verb{$set_max_range()}, \verb{$set_time_step()}, \verb{$set_wind_segments()},
-\verb{$set_atmo_segments()}, \verb{$solve()}, \verb{$equivalent_horizontal_range()},
-\verb{$effective_drag_coefficient()}, \verb{$position_at_range()},
-\verb{$observation_at_range()}, and \verb{$sample_observations()}.
+A reusable solver for one load. Everything is metric (SI): there is no \code{units} argument,
+so give \code{\link[=ballistic_inputs]{ballistic_inputs()}}, \code{\link[=wind_conditions]{wind_conditions()}} and \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} in metres,
+m/s, kilograms, °C and hPa. The handle does not zero the rifle (like \code{\link[=solve_trajectory]{solve_trajectory()}}
+with its default \code{auto_zero = FALSE}): it flies the \code{muzzle_angle} in \code{inputs}, 0 by
+default, the bore parallel to the line of sight. For a zeroed rifle, set \code{muzzle_angle} to
+the angle \code{\link[=calculate_zero_angle]{calculate_zero_angle()}} returns.
+}
+\details{
+Methods (call them with \code{$}):
+\itemize{
+\item \verb{$set_max_range(range_m)}: where the solve stops, in metres.
+\item \verb{$set_time_step(step_s)}: the integration step, in seconds.
+\item \verb{$set_wind_segments(segments)}: wind that changes with range; see \link{wind_segments}.
+\item \verb{$set_atmo_segments(segments)}: air that changes with range, a \code{data.frame} of
+\code{temperature_c}, \code{pressure_hpa}, \code{humidity_percent} and \code{until_m}.
+\item \verb{$solve()}: flies the trajectory and returns the same metric list as
+\code{\link[=solve_trajectory]{solve_trajectory()}} (without its \code{drop} column and without the
+\code{"ballistics_trajectory"} class). The methods below read the last solve, so call this
+first.
+\item \verb{$position_at_range(range_m)}: \code{c(x, y, z)} in metres at that distance (\code{y} up in the
+solver's frame, \code{z} positive right). Past the end of the solve it returns the last
+point, so check \code{x}.
+\item \verb{$observation_at_range(distance_m)}: a list of \code{distance_m}, \code{time_s}, \code{speed_mps},
+\code{energy_j}, \code{drop_m} (below the line of sight, positive below), \code{windage_m} (positive
+right), \code{mach} and \code{flags}.
+\item \verb{$sample_observations(interval_m, max_samples)}: the same fields as a \code{data.frame}, one
+row every \code{interval_m} metres from the muzzle.
+\item \verb{$equivalent_horizontal_range(target_range_m, zero_distance_m)}: for an uphill or
+downhill shot (\code{shooting_angle} in \code{inputs}), the flat-ground range, in metres, that needs
+the same angular hold as the inclined shot at \code{target_range_m}. \code{NULL} inside the zero
+distance or where no such range exists.
+\item \verb{$effective_drag_coefficient(mach, velocity_mps)}: the drag coefficient the solver uses
+at that Mach number and speed, or \code{NULL} without the bullet's mass and diameter.
+}
 }

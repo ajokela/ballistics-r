@@ -224,16 +224,17 @@ fn rust_solve_v1(request: Robj, return_envelope: bool) -> Result<Robj> {
     }
 }
 
-/// The zero target height the engine's sight-line zero solvers expect when the caller gives
-/// none: the line of sight, `muzzle_height + sight_height` (the CLI passes
-/// `bore_height + sight_height`, and the engine measures drop as
-/// `line_of_sight_height_m - y`). Zero would be the bore line, one sight height low.
-fn zero_target_height_m(inp: &BallisticInputs, target_height_m: Nullable<f64>) -> f64 {
-    opt_f64(target_height_m).unwrap_or(inp.muzzle_height + inp.sight_height)
+/// The height the engine's sight-line zero solvers aim at, from the caller's `target_height`
+/// OFFSET: the line of sight, `muzzle_height + sight_height`, plus the offset (positive above
+/// the line of sight, NULL = 0). This is the CLI `zero` command's `--target-height`, which it
+/// passes as `sight_height + target_height`; the engine measures drop as
+/// `line_of_sight_height_m - y`. An offset of 0 is the line of sight, never the bore line.
+fn zero_target_height_m(inp: &BallisticInputs, target_height_offset_m: Nullable<f64>) -> f64 {
+    inp.muzzle_height + inp.sight_height + opt_f64(target_height_offset_m).unwrap_or(0.0)
 }
 
 /// Calculate zero launch angle (radians) with full atmospheric/wind conditions & presence.
-/// A NULL `target_height_m` zeroes on the line of sight.
+/// `target_height_m` is an offset from the line of sight; NULL or 0 zeroes on it.
 #[extendr]
 fn rust_calculate_zero_angle(
     inputs: Robj,
@@ -270,7 +271,7 @@ fn rust_calculate_zero_angle(
 }
 
 /// Calculate near & far zero crossing distances (meters) from an explicit launch angle (radians).
-/// A NULL `target_height_m` finds the line-of-sight crossings.
+/// `target_height_m` is an offset from the line of sight; NULL or 0 finds its crossings.
 #[extendr]
 fn rust_calculate_zero_range_from_angle(
     inputs: Robj,

@@ -13,20 +13,47 @@ combined_angular_motion(
 )
 }
 \arguments{
-\item{params}{Named list of \code{PrecessionNutationParams} fields.}
+\item{params}{A named list describing the projectile and the flight conditions. Every field is
+optional; a missing field (or \code{NULL} for the whole list) takes the default shown, a
+175 grain .308 bullet:
+\itemize{
+\item \code{mass_kg}: mass, kg (0.01134).
+\item \code{caliber_m}: diameter, m (0.00782).
+\item \code{length_m}: length, m (0.033).
+\item \code{spin_rate_rad_s}: spin rate, rad/s (17522).
+\item \code{spin_inertia}: axial inertia Ix, kg*m^2 (6.94e-8).
+\item \code{transverse_inertia}: transverse inertia Iy, kg*m^2 (9.13e-7).
+\item \code{velocity_mps}: velocity, m/s (850).
+\item \code{air_density_kg_m3}: air density, kg/m^3 (1.225).
+\item \code{mach}: Mach number (2.48).
+\item \code{pitch_damping_coeff}: pitch damping coefficient, no unit, negative (-8).
+\item \code{nutation_damping_factor}: fraction of critical damping, no unit (0.05).
+}
 
-\item{angular_state}{Named list of \code{AngularState} fields (\code{pitch_angle},
-\code{yaw_angle}, \code{pitch_rate}, \code{yaw_rate}, \code{precession_angle}, \code{nutation_phase}).}
+If \code{transverse_inertia}, \code{velocity_mps} or \code{length_m} is 0, or the air density is not above 0,
+the state is returned unchanged.}
 
-\item{time_s}{Current flight time (s).}
+\item{angular_state}{A named list of the current state. Every field is optional and defaults
+to 0:
+\itemize{
+\item \code{pitch_angle}: angle between the bullet axis and its velocity, radians.
+\item \code{yaw_angle}: angle in the plane across the velocity, radians.
+\item \code{pitch_rate}: rate of change of \code{pitch_angle}, rad/s.
+\item \code{yaw_rate}: rate of change of \code{yaw_angle}, rad/s.
+\item \code{precession_angle}: accumulated precession angle, radians.
+\item \code{nutation_phase}: phase of the nutation oscillation, radians.
+}}
 
-\item{dt}{Time step (s).}
+\item{time_s}{Current flight time, in seconds.}
 
-\item{initial_disturbance}{Initial tip-off disturbance (rad).}
+\item{dt}{Time step, in seconds.}
+
+\item{initial_disturbance}{Initial tip-off disturbance, in radians.}
 }
 \value{
-Updated \code{AngularState} list.
+The updated state: a named list with the same six fields as \code{angular_state}, in the
+same units. Feed it back in as \code{angular_state} for the next step.
 }
 \description{
-Advance combined precession/nutation \code{AngularState} by one step \code{dt}
+Moves the bullet's angular state forward by one small time step.
 }

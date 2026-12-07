@@ -7,15 +7,45 @@
 wind_shear_at_altitude(profile, altitudes_m)
 }
 \arguments{
-\item{profile}{Named list describing \code{WindShearProfile} (\code{model},
-\code{surface_wind}, \code{reference_height}, \code{roughness_length}, \code{power_exponent},
-\code{geostrophic_wind}, \code{custom_layers}).}
+\item{profile}{A named list. Every field is optional; a missing one takes the default
+shown. An empty list gives no wind at all.
+\itemize{
+\item \code{model}: how the wind changes with height. \code{"none"} (default; the surface wind at
+every height), \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or \code{"power"}),
+\code{"ekman_spiral"} (or \code{"ekman"}) or \code{"custom_layers"} (or \code{"custom"}). Any case.
+Another name is an error.
+\item \code{surface_wind}: the wind at the surface, a list with \code{speed_mps} (m/s, default 0)
+and \code{direction_deg} (degrees, wind FROM: 0 = headwind, 90 = from the right; default
+0). It may also hold \code{altitude_m}, which is not used. The surface wind is what the
+models below scale.
+\item \code{reference_height}: the height, in metres, at which \code{surface_wind} was measured.
+Default 10. Used by \code{"logarithmic"} and \code{"power_law"}.
+\item \code{roughness_length}: the ground roughness \code{z0}, in metres. Default 0.03 (short
+grass). Used by \code{"logarithmic"}: the wind is 0 at or below this height.
+\item \code{power_exponent}: the exponent for \code{"power_law"}, no unit. Default 1/7 (about
+0.143). The wind is 0 at or below 0 m.
+\item \code{geostrophic_wind}: for \code{"ekman_spiral"}, the wind from 1000 m up, a list like
+\code{surface_wind}. Default: 1.5 times the surface speed, from a direction 30 degrees
+larger than the surface direction. Below 1000 m the speed and direction change in a
+straight line from the surface wind to it.
+\item \code{custom_layers}: for \code{"custom_layers"}, a \code{data.frame} (or list of lists) with
+columns \code{altitude_m} (metres, lowest first), \code{speed_mps} (m/s) and \code{direction_deg}
+(degrees, wind FROM). The wind between layers is mixed in a straight line; below the
+first layer and above the last one it holds that layer's wind. With no layers the
+surface wind is used.
+}}
 
-\item{altitudes_m}{Numeric vector of altitudes (m).}
+\item{altitudes_m}{Numeric vector of heights above the ground, in metres.}
 }
 \value{
-A \code{data.frame} with columns \verb{altitude_m, wx, wy, wz}.
+A \code{data.frame}, one row per altitude, with columns \code{altitude_m} (the heights you
+gave), \code{wx} (m/s along downrange; negative is a headwind), \code{wy} (m/s up; always 0) and
+\code{wz} (m/s to the right; negative is air moving left, a wind from the right). A wind
+from the right of 5 m/s is \code{wz = -5}.
 }
 \description{
-Evaluate a \code{WindShearProfile} across altitudes
+Gives the wind at several heights above the ground, for a wind you describe at the
+surface plus a model of how it changes with height. Unlike
+\code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}, the heights here are heights above the GROUND, used as
+given, and the wind is not kept at or above the surface wind.
 }

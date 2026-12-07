@@ -20,34 +20,43 @@ yaw_of_repose(
 )
 }
 \arguments{
-\item{stability_factor}{Gyroscopic stability Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit). At 1 or below the result is 0.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second. A spin of 0 gives 0.}
 
-\item{wind_velocity_mps}{Crosswind velocity (m/s).}
+\item{wind_velocity_mps}{Crosswind in m/s. Accepted for compatibility; it does not change the
+result.}
 
-\item{pitch_rate_rad_s}{Pitch rate (rad/s).}
+\item{pitch_rate_rad_s}{Pitch rate, in radians per second. Only used for the convergence rate
+when \code{use_pitch_damping = TRUE}.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
-\item{mass_grains}{Mass (grains).}
+\item{mass_grains}{Bullet weight, in grains.}
 
-\item{mach}{Mach number.}
+\item{mach}{Mach number (velocity divided by the speed of sound). Pitch damping is only used
+when above 0.}
 
 \item{bullet_type}{Bullet type: \code{"match"} (default), \code{"hunting"}, \code{"fmj"} or \code{"vld"}.
-Any other name is an error.}
+Any other name is an error. It picks the pitch-damping coefficients.}
 
-\item{use_pitch_damping}{Logical.}
+\item{use_pitch_damping}{Logical. When \code{TRUE} (and \code{mach} is above 0) the convergence rate is
+worked out from pitch damping. When \code{FALSE} it is \code{0}.}
 }
 \value{
-Named list with \code{yaw_rad} and \code{convergence_rate}.
+A named list with \code{yaw_rad} (the yaw of repose, radians, a magnitude) and
+\code{convergence_rate} (1/s: positive means a disturbance dies out, negative means it grows; \code{0.1}
+is returned when \code{pitch_rate_rad_s} is 0).
 }
 \description{
-Equilibrium yaw of repose and convergence rate
+The yaw of repose is the small, steady angle between a spinning bullet's nose and its direction
+of travel, caused by gravity bending the flight path down. It is what makes spin drift happen.
+The value is the flat-fire size of that angle (a magnitude, always positive). Wind does not
+change it: crosswind yaw is a short transient that this model leaves out.
 }

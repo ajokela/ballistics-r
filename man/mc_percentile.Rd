@@ -7,13 +7,17 @@
 mc_percentile(sorted_values, p)
 }
 \arguments{
-\item{sorted_values}{Sorted numeric vector.}
+\item{sorted_values}{Numeric vector sorted from smallest to largest. This is not checked:
+an unsorted vector gives a wrong answer without an error. Any unit.}
 
 \item{p}{Probability in \verb{[0, 1]} (as \code{\link[stats:quantile]{stats::quantile()}}'s \code{probs}): \code{0.5} is the median.}
 }
 \value{
-Numeric scalar percentile.
+Numeric scalar percentile, in the unit of \code{sorted_values}. It is 0 for an empty
+vector.
 }
 \description{
-Linear-interpolated percentile over a sorted numeric vector
+Returns the value below which a fraction \code{p} of the sorted values fall. Between two
+neighbouring values it interpolates in a straight line, as \code{\link[stats:quantile]{stats::quantile()}} does by
+default.
 }

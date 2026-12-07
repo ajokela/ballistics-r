@@ -1,7 +1,11 @@
 #' Construct a `BallisticInputs` configuration list
 #'
-#' Creates a named list of ballistic input parameters. Any omitted fields use
-#' `ballistics-engine`'s `BallisticInputs::default()` values.
+#' Creates a named list of ballistic input parameters: the load, the rifle and, optionally,
+#' the air and the effects to model. Give the numbers in the unit system you pass as `units`
+#' to the function that uses the list (metric by default; see each argument). Omitted fields
+#' take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
+#' a 5 cm (2 in) sight height, a 100 m zero distance, 15 °C, 1013.25 hPa, 50 % humidity and
+#' sea level, with no wind.
 #'
 #' @param bc_value Ballistic coefficient (G1, G7, etc.).
 #' @param bc_type Drag model (`"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"`, `"G8"`,
@@ -20,18 +24,44 @@
 #' @param use_adaptive_rk45 Logical; use adaptive RK45 integration.
 #' @param enable_trajectory_sampling Logical; populate `sampled_points`.
 #' @param sample_interval Sampling interval (m in metric, yards in imperial).
-#' @param ... Any additional `BallisticInputs` fields (e.g., `enable_coriolis`,
-#'   `latitude`, `shot_azimuth`, `cant_angle`, `enable_magnus`,
-#'   `enable_advanced_effects`, `use_enhanced_spin_drift`, `enable_wind_shear`,
-#'   `wind_shear_model`, `enable_pitch_damping`, `enable_precession_nutation`,
-#'   `enable_aerodynamic_jump`, `bc_reference_standard`, `drops_reference`,
-#'   `powder_temp_curve`, `bc_segments`, `bc_segments_data`, `custom_drag_table`,
-#'   `cd_scale`, `custom_drag_reference`, `sight_offset_lateral_m`,
-#'   `zero_poi_vertical_m`, `zero_poi_horizontal_m`, `powder_temp`,
-#'   `powder_temp_sensitivity`, `powder_temp_curve`, etc.). A field whose name states a unit
-#'   (`*_m`, `*_c`, `*_mps`) is in that unit in both unit systems. In imperial,
-#'   `powder_temp` is in °F, `powder_temp_sensitivity` in fps per °F and `powder_temp_curve`
-#'   is (°F, fps) pairs; in metric, °C, m/s per °C and (°C, m/s).
+#' @param ... Any other `BallisticInputs` field. In imperial (`units = "imperial"` in the
+#'   function that uses the list), these are converted:
+#'   * `muzzle_height`, `target_height`: heights above the ground (m, or inches in imperial).
+#'     `target_height` places the target for `drops_reference = "target"` and does not move
+#'     the zero.
+#'   * `altitude` (m, or feet), `temperature` (°C, or °F), `pressure` (station pressure in
+#'     hPa, or inHg), `wind_speed` (m/s, or mph).
+#'   * `powder_temp` (°C, or °F), `powder_temp_sensitivity` (m/s per °C, or fps per °F) and
+#'     `powder_temp_curve`, (temperature, velocity) pairs in those units.
+#'
+#'   These are the same in both unit systems:
+#'   * `humidity_percent` (or `humidity`): relative humidity, 0 to 100.
+#'   * `wind_angle`: wind direction in radians, the direction the wind blows FROM: 0 =
+#'     headwind, `pi / 2` = from the right.
+#'   * `latitude`: degrees, positive north (used by Coriolis).
+#'   * `shot_azimuth`: radians, the compass bearing of the shot (0 = north, `pi / 2` = east),
+#'     used by Coriolis.
+#'   * `cant_angle`: radians, the rifle's tilt about the line of sight, positive clockwise
+#'     as the shooter sees it (the top of the scope tips right).
+#'   * `azimuth_angle`: radians, a small horizontal aim offset, positive right.
+#'   * `ground_threshold`: metres; the solve stops when the bullet falls this far below the
+#'     muzzle (default -100).
+#'   * `sight_offset_lateral_m`: metres, the sight's sideways offset from the bore, positive
+#'     right.
+#'   * `zero_poi_vertical_m`, `zero_poi_horizontal_m`: metres, a deliberate point-of-impact
+#'     offset at the zero distance, positive high and right.
+#'   * `drops_reference`: `"los"` (drop below the line of sight, the default) or `"target"`.
+#'   * Effects, each `TRUE`/`FALSE` and off by default: `enable_coriolis`, `enable_magnus`,
+#'     `enable_advanced_effects`, `use_enhanced_spin_drift`, `enable_wind_shear` (with
+#'     `wind_shear_model`), `enable_pitch_damping`, `enable_precession_nutation`,
+#'     `enable_aerodynamic_jump`.
+#'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
+#'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
+#'     `bc_value`; `custom_drag_table`, a `data.frame` of `mach` and `cd`; `cd_scale`, a
+#'     multiplier on the drag curve; `custom_drag_reference`.
+#'
+#'   A field whose name states a unit (`*_m`, `*_c`, `*_mps`) is in that unit in both unit
+#'   systems.
 #' @return A named list suitable for [solve_trajectory()],
 #'   [calculate_zero_angle()], [run_monte_carlo()], and [ballistics_solver()].
 #' @export
@@ -80,7 +110,8 @@ ballistic_inputs <- function(bc_value = 0.5,
 #' @param speed Wind speed (m/s in metric, mph in imperial).
 #' @param direction Wind-FROM direction in radians (`0` = headwind, `pi/2` = from right).
 #' @param vertical_speed Vertical wind component (m/s in metric, mph in imperial; positive = updraft).
-#' @return Named list of wind conditions.
+#' @return A named list with `speed`, `direction` and `vertical_speed`, as given. The
+#'   function you pass it to converts the speeds according to its own `units`.
 #' @export
 wind_conditions <- function(speed = 0, direction = 0, vertical_speed = 0) {
   list(speed = speed, direction = direction, vertical_speed = vertical_speed)
@@ -95,7 +126,8 @@ wind_conditions <- function(speed = 0, direction = 0, vertical_speed = 0) {
 #' @param pressure Absolute station pressure (hPa in metric, inHg in imperial), or `NULL`.
 #' @param humidity Relative humidity percent (`0..100`; sensor band `-5..105`).
 #' @param altitude Station altitude (m in metric, ft in imperial).
-#' @return Named list of atmospheric conditions.
+#' @return A named list with `temperature`, `pressure`, `humidity` and `altitude`, as given.
+#'   The function you pass it to converts them according to its own `units`.
 #' @export
 atmospheric_conditions <- function(temperature = NULL,
                                    pressure = NULL,
@@ -112,15 +144,41 @@ atmospheric_conditions <- function(temperature = NULL,
 
 #' Create a stateful `BallisticsSolver` handle
 #'
-#' Wraps `ballistics_engine::TrajectorySolver` in an opaque handle supporting
-#' `$set_max_range()`, `$set_time_step()`, `$set_wind_segments()`,
-#' `$set_atmo_segments()`, `$solve()`, `$equivalent_horizontal_range()`,
-#' `$effective_drag_coefficient()`, `$position_at_range()`,
-#' `$observation_at_range()`, and `$sample_observations()`.
+#' A reusable solver for one load. Everything is metric (SI): there is no `units` argument,
+#' so give [ballistic_inputs()], [wind_conditions()] and [atmospheric_conditions()] in metres,
+#' m/s, kilograms, °C and hPa. The handle does not zero the rifle (like [solve_trajectory()]
+#' with its default `auto_zero = FALSE`): it flies the `muzzle_angle` in `inputs`, 0 by
+#' default, the bore parallel to the line of sight. For a zeroed rifle, set `muzzle_angle` to
+#' the angle [calculate_zero_angle()] returns.
 #'
-#' @param inputs List of ballistic inputs (SI units; see [ballistic_inputs()]).
-#' @param wind Optional list of wind conditions (SI units).
-#' @param atmosphere Optional list of atmospheric conditions (SI units).
+#' Methods (call them with `$`):
+#' * `$set_max_range(range_m)`: where the solve stops, in metres.
+#' * `$set_time_step(step_s)`: the integration step, in seconds.
+#' * `$set_wind_segments(segments)`: wind that changes with range; see [wind_segments].
+#' * `$set_atmo_segments(segments)`: air that changes with range, a `data.frame` of
+#'   `temperature_c`, `pressure_hpa`, `humidity_percent` and `until_m`.
+#' * `$solve()`: flies the trajectory and returns the same metric list as
+#'   [solve_trajectory()] (without its `drop` column and without the
+#'   `"ballistics_trajectory"` class). The methods below read the last solve, so call this
+#'   first.
+#' * `$position_at_range(range_m)`: `c(x, y, z)` in metres at that distance (`y` up in the
+#'   solver's frame, `z` positive right). Past the end of the solve it returns the last
+#'   point, so check `x`.
+#' * `$observation_at_range(distance_m)`: a list of `distance_m`, `time_s`, `speed_mps`,
+#'   `energy_j`, `drop_m` (below the line of sight, positive below), `windage_m` (positive
+#'   right), `mach` and `flags`.
+#' * `$sample_observations(interval_m, max_samples)`: the same fields as a `data.frame`, one
+#'   row every `interval_m` metres from the muzzle.
+#' * `$equivalent_horizontal_range(target_range_m, zero_distance_m)`: for an uphill or
+#'   downhill shot (`shooting_angle` in `inputs`), the flat-ground range, in metres, that needs
+#'   the same angular hold as the inclined shot at `target_range_m`. `NULL` inside the zero
+#'   distance or where no such range exists.
+#' * `$effective_drag_coefficient(mach, velocity_mps)`: the drag coefficient the solver uses
+#'   at that Mach number and speed, or `NULL` without the bullet's mass and diameter.
+#'
+#' @param inputs List of ballistic inputs, metric (see [ballistic_inputs()]).
+#' @param wind Optional wind, metric: [wind_conditions()] with `speed` in m/s.
+#' @param atmosphere Optional air, metric: [atmospheric_conditions()] in °C, hPa and metres.
 #' @return An external pointer handle of class `"BallisticsSolver"`.
 #' @export
 ballistics_solver <- function(inputs = ballistic_inputs(),
@@ -143,19 +201,44 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #' @param auto_zero Logical; if `TRUE` and `inputs$muzzle_angle` is not set,
 #'   automatically solves the zero launch angle at `inputs$target_distance`
 #'   before integrating. The rifle is zeroed on its line of sight
-#'   (`muzzle_height + sight_height`), as the CLI zeroes, unless
-#'   `inputs$target_height` gives another zero height in the same frame.
-#' @return An object of S3 class `"ballistics_trajectory"`. Its `points` data frame has
-#'   `x` (downrange), `y` (height in the solver's frame: the muzzle starts at
-#'   `muzzle_height`, 0 by default), `z` (lateral, positive right), and `drop`, the drop
-#'   below the line of sight (`line_of_sight_height_m - y`, positive below), the same
-#'   quantity as `solve_v1()`'s `drop_m` and the CLI's Drop column. In imperial, `x` is in
-#'   yards, `y`, `z`, `drop` and `max_height` are in inches, and every converted field is
-#'   named for its unit: `line_of_sight_height_in`, `station_speed_of_sound_fps` and
-#'   `mach_1_2_distance_yd` / `mach_1_0_distance_yd` / `mach_0_9_distance_yd`.
-#' @param wind_segments Optional downrange wind segments: a `data.frame` or list with
-#'   `speed_kmh`, `angle_deg` (wind-FROM, degrees), `until_m` and optional `vertical_mps`.
-#'   These keys state their units and are read in them whatever `units` is.
+#'   (`muzzle_height + sight_height`), as the CLI and the browser terminal zero.
+#'   `inputs$target_height` does not move the zero; to zero high or low, set
+#'   `inputs$zero_poi_vertical_m`.
+#' @return A list of class `"ballistics_trajectory"`. Units are metric (m, m/s, J) unless
+#'   `units = "imperial"`, which gives yards for distances along the range, inches for
+#'   heights and drops, fps and ft-lb, and renames each converted `*_m` / `*_mps` field for its
+#'   unit (`*_yd`, `*_in`, `*_fps`).
+#'   * `points`: a data frame, one row per integration step: `time` (s); `x`, the distance
+#'     downrange; `y`, the height in the solver's frame (the muzzle starts at
+#'     `muzzle_height`, 0 by default, so the line of sight is at `muzzle_height +
+#'     sight_height`); `z`, sideways, positive right; `velocity_magnitude`;
+#'     `kinetic_energy`; `drag_coefficient`; and `drop`, the drop below the line of sight
+#'     (positive below), the CLI's Drop column and `solve_v1()`'s `drop_m`.
+#'   * `sampled_points`: with `enable_trajectory_sampling = TRUE` in the inputs, one row
+#'     every `sample_interval`: `distance_m`, `drop_m` (below the line of sight),
+#'     `wind_drift_m` (the sideways position, positive right), `velocity_mps`,
+#'     `energy_j`, `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`,
+#'     `mach_transition`). In imperial they are
+#'     `distance_yd`, `drop_in`, `wind_drift_in`, `velocity_fps`, `energy_ftlb`.
+#'   * `max_range`: the distance the solve reached; `max_height`: the highest `y`;
+#'     `time_of_flight` (s); `impact_velocity` and `impact_energy`: speed and energy at the
+#'     last point.
+#'   * `termination`: why the solve stopped: `"max_range"`, `"ground_threshold"`,
+#'     `"time_limit"` or `"velocity_floor"`.
+#'   * `line_of_sight_height_m`, `station_speed_of_sound_mps`, `projectile_mass_kg`.
+#'   * `mach_1_2_distance_m`, `mach_1_0_distance_m`, `mach_0_9_distance_m`: where the bullet
+#'     slows through Mach 1.2, 1.0 and 0.9; `NULL` if it never does within the range.
+#'   * With the matching effect enabled (otherwise `NULL`): `aerodynamic_jump`
+#'     (`vertical_jump_moa`, `horizontal_jump_moa`, `jump_angle_rad`,
+#'     `magnus_component_moa`, `yaw_component_moa`, `stabilization_factor`);
+#'     `angular_state` (`pitch_angle`, `yaw_angle` in rad; `pitch_rate`, `yaw_rate` in
+#'     rad/s; `precession_angle`, `nutation_phase`, accumulated, in rad); `max_yaw_angle` and
+#'     `max_precession_angle` (rad); `min_pitch_damping`; `transonic_mach`.
+#' @param wind_segments Optional wind that changes with range: a `data.frame` (one row per
+#'   segment) or list with `speed_kmh` (km/h), `angle_deg` (degrees the wind blows FROM: 0 =
+#'   headwind, 90 = from the right), `until_m` (metres downrange where the segment ends) and
+#'   optional `vertical_mps` (m/s, positive up). These keys are read in their own units
+#'   whatever `units` is. When given, they replace `wind`. See [wind_segments].
 #' @param atmo_segments Optional downrange atmosphere segments with `temperature_c`,
 #'   `pressure_hpa`, `humidity_percent` and `until_m`, read in those units whatever `units` is.
 #' @export
@@ -181,8 +264,10 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
   }
   if (isTRUE(auto_zero) && is.null(inp_si$muzzle_angle)) {
     zd <- if (!is.null(inp_si$target_distance)) inp_si$target_distance else 100.0
-    # NULL target height = the line of sight (muzzle height + sight height), as the CLI zeroes.
-    inp_si$muzzle_angle <- rust_calculate_zero_angle(inp_si, zd, inp_si$target_height, w_si, a_si, FALSE)
+    # Zero on the line of sight (muzzle height + sight height), as the CLI and the browser
+    # terminal do. `inputs$target_height` is the engine's height of the target above the
+    # ground, not a zero offset, so it does not move the zero (zero_poi_vertical_m does).
+    inp_si$muzzle_angle <- rust_calculate_zero_angle(inp_si, zd, NULL, w_si, a_si, FALSE)
     # The engine's `windage_zero_bias_rad`: a zero copied onto separate flight inputs must
     # also steer the launch by the horizontal POI offset and the lateral sight offset, as the
     # CLI and WASM auto-zero do; the elevation angle cannot carry it.
@@ -204,25 +289,62 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #' `solver`, `effects`, `sampling`) for [solve_v1()], [error_budget()],
 #' [explain_difference()], [tolerance_envelope()], and `perturbation_*()`.
 #'
+#' Every number is SI (kg, m, m/s, K, Pa, radians) and every name says its unit; there is no
+#' `units` argument. The defaults describe a .308 175 gr load (G7 0.243 at 2650 fps) zeroed
+#' at 100 m in sea-level standard air.
+#'
 #' @param mass_kg Projectile mass (kg).
 #' @param diameter_m Projectile diameter (m).
-#' @param drag_model Reference drag model string (e.g. `"g7"`, `"g1"`).
-#' @param ballistic_coefficient Ballistic coefficient.
+#' @param drag_model Reference drag model: `"g1"`, `"g2"`, `"g5"`, `"g6"`, `"g7"`, `"g8"`,
+#'   `"gi"`, `"gs"` or `"ra4"` (any case).
+#' @param ballistic_coefficient Ballistic coefficient against `drag_model` (lb/in^2).
 #' @param muzzle_velocity_mps Muzzle velocity (m/s).
-#' @param max_range_m Maximum integration range (m).
-#' @param zero_distance_m Zero range (m).
-#' @param sight_height_m Sight height above bore (m).
-#' @param twist_rate_m_per_turn Optional barrel twist (m/turn).
-#' @param twist_direction `"right"` or `"left"`.
-#' @param length_m Optional projectile length (m).
-#' @param atmosphere Named list for `AtmosphereV1` (SI: `temperature_k`, `pressure_pa`,
-#'   `relative_humidity` in `0..1`, `altitude_m`).
-#' @param wind Named list for `WindV1` (`speed_mps`, `direction_from_rad`,
-#'   `vertical_speed_mps`, or `segments`).
-#' @param solver Named list for `SolverV1` (`method`, `time_step_s`).
-#' @param effects Named list for `EffectsV1`.
-#' @param sampling Named list for `SamplingV1` (`interval_m`).
-#' @return Named list ready for [solve_v1()].
+#' @param max_range_m Where the solve stops (m).
+#' @param zero_distance_m Zero range (m). The solve finds the bore angle that crosses the line
+#'   of sight there.
+#' @param sight_height_m Height of the sight's centre above the bore's centre (m).
+#' @param twist_rate_m_per_turn Barrel twist, metres of travel per turn (0.254 = 1:10 in).
+#'   `NULL` means 1:12 in, with an assumption noted in the result.
+#' @param twist_direction `"right"` or `"left"`, viewed from the breech.
+#' @param length_m Optional projectile length (m), used by the spin effects.
+#' @param atmosphere Named list; every field is optional:
+#'   * `temperature_k` (kelvin; °C + 273.15) and `pressure_pa` (pascals; hPa × 100). An
+#'     omitted one is the standard (ICAO) value at `altitude_m`.
+#'   * `pressure_reference`: `"absolute"` (station pressure, the default) or `"qnh"` (a
+#'     sea-level-corrected altimeter setting, reduced to the station using `altitude_m`).
+#'   * `relative_humidity`: a FRACTION from 0 to 1 (0.5 = 50 %).
+#'   * `altitude_m`: the station altitude (m).
+#'   * `latitude_rad`: radians, positive north; required by `effects$coriolis`.
+#' @param wind Named list. An empty list ([as_json_object()], the default) is still air. A
+#'   constant wind gives `speed_mps` and `direction_from_rad` (radians, the direction the wind
+#'   blows FROM: 0 = headwind, `pi / 2` = from the right), and optionally
+#'   `vertical_speed_mps` (positive up). Wind that changes with range gives instead
+#'   `segments`, a list of segments each with `until_distance_m` (where it ends),
+#'   `speed_mps`, `direction_from_rad` and optional `vertical_speed_mps`. Note these names
+#'   differ from [wind_segments] (km/h and degrees). `wind_reference = "compass"` reads every
+#'   direction as a compass bearing, which then needs `shot.shot_azimuth_rad`.
+#' @param solver Named list: `method` (`"rk45"`, the default, `"rk4"` or `"euler"`) and
+#'   `time_step_s` (the fixed step for RK4 and Euler, s).
+#' @param effects Named list of `TRUE`/`FALSE` switches, all off by default: `coriolis`
+#'   (needs `atmosphere$latitude_rad`), `magnus`, `enhanced_spin_drift` (not with `magnus`),
+#'   `aerodynamic_jump`; and `wind_shear_model`: `"none"` (default), `"logarithmic"`,
+#'   `"power_law"` or `"ekman_spiral"`.
+#' @param sampling Named list: `interval_m`, the spacing of the output rows (m).
+#' @return A named list of the request blocks `schema_version`, `projectile`, `rifle`,
+#'   `shot`, `atmosphere`, `wind`, `solver`, `effects` and `sampling`. Edit it before passing
+#'   it to [solve_v1()] to reach the fields this constructor does not set, e.g.
+#'   `req$shot$shooting_angle_rad` (uphill positive, radians), `req$shot$cant_angle_rad`,
+#'   `req$shot$muzzle_angle_rad` (a fixed bore angle instead of a zero search),
+#'   `req$rifle$muzzle_height_m`, `req$rifle$sight_offset_lateral_m` (positive when the sight
+#'   is right of the bore), `req$shot$zero_poi_up_m` / `zero_poi_right_m`,
+#'   `req$projectile$bc_segments` (bands of `velocity_min_mps`, `velocity_max_mps`,
+#'   `ballistic_coefficient`, fastest first) or `req$projectile$drag_table`.
+#'
+#'   An uphill or downhill shot with a zero distance also needs `req$shot$target_height_m`.
+#'   Without it the zero search aims at the height of a LEVEL line of sight, which cancels
+#'   the incline. Set it to the line of sight's height at the zero distance:
+#'   `zero_distance_m * sin(a) + sight_height_m * cos(a)`, where `a` is
+#'   `shooting_angle_rad` (positive uphill); add `muzzle_height_m * cos(a)` if you set one.
 #' @export
 solve_request_v1 <- function(mass_kg = 0.010886,
                              diameter_m = 0.0078232,
@@ -289,12 +411,34 @@ decode_solve_request_v1 <- function(request) {
 
 #' Solve a trajectory using the versioned explicit-SI `solve_v1` contract
 #'
-#' @param request Named R list or JSON string conforming to `SolveRequestV1`.
-#' @param return_envelope Logical; if `TRUE`, returns the `SolveErrorEnvelopeV1`
-#'   list on failure instead of raising an R error.
-#' @return Named list representing `SolveSuccessV1`: `samples` is a `data.frame` (one row
-#'   per sample; `flags` is a list column) and `resolved_request` is tagged as resolved (see
-#'   [as_resolved_request()]).
+#' The same request and response as the CLI's `ballistics solve-json`. Every number is SI and
+#' every field name says its unit.
+#'
+#' @param request A request list (build one with [solve_request_v1()]) or a JSON string.
+#' @param return_envelope Logical; if `TRUE`, a failed request returns the error list
+#'   instead of raising an R error.
+#' @return On success, a list with `status = "ok"`:
+#'   * `samples`: a `data.frame`, one row every `sampling$interval_m`: `distance_m`,
+#'     `time_s`, `speed_mps`, `energy_j` (J), `drop_m` (below the line of sight, positive
+#'     below), `windage_m` (positive right), `mach`, and `flags`, a list column of markers
+#'     (`"transonic"`, `"subsonic"`, `"terminal"` on the last row, `"ground_threshold"`).
+#'   * `summary`: `actual_range_m`, `maximum_height_m` (above the ground datum, not above the
+#'     line of sight), `time_of_flight_s`, `terminal_speed_mps`, `terminal_energy_j`,
+#'     `stability_factor` (the gyroscopic stability Sg at the muzzle), `termination`, and,
+#'     when they apply, `spin_drift_m` (positive right), `equivalent_horizontal_range_m`
+#'     (uphill or downhill shots) and `aerodynamic_jump_moa` (positive up).
+#'   * `resolved_request`: the request with every default filled in, e.g. the solved
+#'     `shot$muzzle_angle_rad` and `shot$target_height_m` (see [as_resolved_request()]).
+#'   * `assumptions` and `warnings`: lists of notices, each with `code`, `message` and the
+#'     `path` of the field it concerns (e.g. a default the engine applied).
+#'   * `reticle_hold`: only when the request has a `reticle` block.
+#'   * `schema_version`, `engine_version`.
+#'
+#'   On failure with `return_envelope = TRUE`, a list with `status = "error"` and `error`:
+#'   `code` (e.g. `"missing_field"`), `message`, and `path` (e.g. `"$.projectile"`).
+#' @examples
+#' res <- solve_v1(solve_request_v1())
+#' res$samples[, c("distance_m", "drop_m", "speed_mps")]
 #' @export
 solve_v1 <- function(request, return_envelope = FALSE) {
   res <- rust_solve_v1(request, isTRUE(return_envelope))
@@ -310,21 +454,32 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 
 #' Calculate the zero launch angle (radians)
 #'
-#' @param inputs Ballistic inputs list.
-#' @param target_distance Target distance (m in metric, yd in imperial).
-#' @param target_height Zero target height in the engine's sight-line frame (m in metric,
-#'   in in imperial), measured from the same datum as `inputs$muzzle_height`. `NULL` (the
-#'   default) zeroes on the line of sight, `muzzle_height + sight_height`, as the CLI does;
-#'   `0` would be the bore line, one sight height low.
+#' Finds the bore angle, above a level line of sight, at which the bullet crosses the line of
+#' sight at `target_distance`: the CLI's `ballistics zero`. The result is in radians; the CLI
+#' prints the same angle in degrees, MOA and mrad (see the conversions under Value).
+#'
+#' @param inputs Ballistic inputs list (see [ballistic_inputs()]); its `sight_height` sets the
+#'   line of sight.
+#' @param target_distance Zero distance (m in metric, yd in imperial).
+#' @param target_height Where the zero point sits relative to the line of sight at
+#'   `target_distance`, positive above it (m in metric, in in imperial). `0` (the default)
+#'   zeroes on the line of sight, as the CLI's `zero --target-height` does; `NULL` means `0`.
+#'   To zero high or low, give the offset here or set `inputs$zero_poi_vertical_m`.
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; if `TRUE`, treats `atmosphere` as already resolved.
 #' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Numeric scalar zero angle in radians.
+#' @return Numeric scalar: the zero angle in radians. Multiply by `1000` for mrad, by
+#'   `180 / pi` for degrees, or by `180 / pi * 60` for MOA.
+#' @examples
+#' load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5)
+#' a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")
+#' c(rad = a, mrad = a * 1000, deg = a * 180 / pi, moa = a * 180 / pi * 60)
 #' @export
 calculate_zero_angle <- function(inputs = ballistic_inputs(),
                                  target_distance = 100,
-                                 target_height = NULL,
+                                 target_height = 0,
                                  wind = NULL,
                                  atmosphere = NULL,
                                  resolved = FALSE,
@@ -342,10 +497,9 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #'
 #' @param inputs Ballistic inputs list.
 #' @param zero_angle_rad Launch angle in radians.
-#' @param target_height Zero target height in the engine's sight-line frame (m in metric,
-#'   in in imperial), measured from the same datum as `inputs$muzzle_height`. `NULL` (the
-#'   default) finds the line-of-sight crossings, `muzzle_height + sight_height`, as the CLI does;
-#'   `0` would find the bore-line crossings.
+#' @param target_height Height relative to the line of sight whose crossings are wanted,
+#'   positive above it (m in metric, in in imperial). `0` (the default) finds the
+#'   line-of-sight crossings, as the CLI's `zero --from-angle` does; `NULL` means `0`.
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; treat atmosphere as already resolved.
@@ -355,7 +509,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #' @export
 calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  zero_angle_rad,
-                                 target_height = NULL,
+                                 target_height = 0,
                                  wind = NULL,
                                  atmosphere = NULL,
                                  resolved = FALSE,
@@ -481,17 +635,30 @@ resolve_powder_velocity <- function(base_velocity_mps,
 #' Exposes `ballistics_engine::fast_trajectory::fast_integrate` and
 #' `fast_integrate_with_segments`.
 #'
-#' @param inputs Ballistic inputs list (SI).
-#' @param initial_state Length-6 numeric vector `c(x, y, z, vx, vy, vz)` (m, m/s).
+#' @param inputs Ballistic inputs list, metric (see [ballistic_inputs()]).
+#' @param initial_state Length-6 numeric vector `c(x, y, z, vx, vy, vz)`: the starting
+#'   position (m) and velocity (m/s); x is downrange, y up, z right.
 #' @param t_span Length-2 numeric vector `c(t_start, t_end)` (s).
-#' @param horiz_m Target horizontal range (m).
+#' @param horiz_m The downrange distance that ends the flight (m).
 #' @param vert_m Target vertical height (m). Not read by the engine's fast integrator (only the
 #'   horizontal target range ends the flight); kept for compatibility.
-#' @param atmosphere Optional atmosphere list (station or uniform).
-#' @param wind_segments Optional wind segments `data.frame`/list.
-#' @param atmo_segments Optional downrange atmosphere segments `data.frame`/list.
-#' @param query_times Optional numeric vector of query times (s) for dense interpolation.
-#' @return List with `success`, `trajectory` (`data.frame`), `t_events`, and `interpolated`.
+#' @param atmosphere Optional air. Either station air, a list of `temperature_c` (°C),
+#'   `pressure_hpa` (station pressure, hPa), `humidity_percent` (0 to 100, default 50) and
+#'   `altitude_m` (default 0), where an omitted temperature or pressure is the standard (ICAO)
+#'   value at that altitude; or uniform air, a list of `density_kg_m3` and
+#'   `speed_of_sound_mps`. `NULL` is sea-level standard air (15 °C, 1013.25 hPa, 50 %).
+#' @param wind_segments Optional wind segments (`speed_kmh`, `angle_deg`, `until_m`, optional
+#'   `vertical_mps`); see [wind_segments].
+#' @param atmo_segments Optional air that changes with range: a `data.frame` of
+#'   `temperature_c`, `pressure_hpa`, `humidity_percent` and `until_m`.
+#' @param query_times Optional numeric vector of times (s) at which to interpolate the state.
+#' @return A list:
+#'   * `success`: `TRUE` when the integration finished.
+#'   * `trajectory`: a `data.frame` of `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s),
+#'     one row per step.
+#'   * `t_events`: the times (s) of `target` (reaching `horiz_m`), `apex` (the highest point)
+#'     and `ground`; each is empty when the event did not happen.
+#'   * `interpolated`: the same columns at `query_times`, or `NULL` without them.
 #' @export
 fast_integrate <- function(inputs = ballistic_inputs(),
                            initial_state,
@@ -522,14 +689,25 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'
 #' Exposes `ballistics_engine::trajectory_integration::try_integrate_trajectory`.
 #'
-#' @param initial_state Length-6 numeric vector `c(x, y, z, vx, vy, vz)`.
-#' @param t_span Length-2 numeric vector `c(t_start, t_end)`.
-#' @param params Named list of `TrajectoryParams` fields (`mass_kg`, `bc`,
-#'   `drag_model`, `wind_segments`, `atmosphere`, `target_distance_m`, etc.).
+#' @param initial_state Length-6 numeric vector `c(x, y, z, vx, vy, vz)`: position (m) and
+#'   velocity (m/s); x is downrange, y up, z right.
+#' @param t_span Length-2 numeric vector `c(t_start, t_end)` (s).
+#' @param params Named list of the projectile and the effects, all metric; every field is
+#'   optional:
+#'   * `mass_kg` (default 0.01), `bc` (default 0.5), `drag_model` (`"G1"` default, `"G7"`, ...),
+#'     `bullet_diameter` (m, default 0.00782), `bullet_length` (m), `twist_rate` (inches per
+#'     turn, default 10), `is_twist_right` (default `TRUE`), `cd_scale` (default 1).
+#'   * `custom_drag_table` (`data.frame` of `mach`, `cd`); `bc_segments` (pairs of `mach`,
+#'     `bc`); `bc_segments_data` (`velocity_min`, `velocity_max` in fps, `bc_value`).
+#'   * `atmosphere` (as in [fast_integrate()]), `atmo_segments`, `wind_segments` (see
+#'     [wind_segments]), `shooter_altitude_m`, `shooting_angle` (rad), `omega_vector`
+#'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
+#'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear` (with
+#'     `wind_shear_model`), each `FALSE` by default.
 #' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).
-#' @return A `data.frame` with columns `t, x, y, z, vx, vy, vz`.
+#' @return A `data.frame` with columns `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s).
 #' @export
 integrate_trajectory <- function(initial_state,
                                  t_span = c(0, 5),
@@ -547,14 +725,16 @@ integrate_trajectory <- function(initial_state,
 #'
 #' @param pos Length-3 numeric vector `c(x, y, z)` (m).
 #' @param vel Length-3 numeric vector `c(vx, vy, vz)` (m/s).
-#' @param inputs Ballistic inputs list (SI).
-#' @param wind_vector Optional length-3 wind vector (m/s).
-#' @param atmosphere Optional atmosphere list.
+#' @param inputs Ballistic inputs list, metric (see [ballistic_inputs()]).
+#' @param wind_vector Optional length-3 air velocity `c(x, y, z)` in m/s (x downrange, y up,
+#'   z right), as [wind_vector()] returns it.
+#' @param atmosphere Optional air, as in [fast_integrate()].
 #' @param bc_used Effective ballistic coefficient to apply.
-#' @param omega_vector Optional Earth rotation vector (rad/s).
+#' @param omega_vector Optional Earth rotation vector `c(x, y, z)` (rad/s).
 #' @param time_s Flight time (s).
-#' @param atmo_segments Optional downrange atmosphere segments.
-#' @return Length-6 numeric vector `c(vx, vy, vz, ax, ay, az)`.
+#' @param atmo_segments Optional air that changes with range, as in [fast_integrate()].
+#' @return Length-6 numeric vector `c(vx, vy, vz, ax, ay, az)`: the velocity (m/s) and the
+#'   acceleration (m/s^2), x downrange, y up, z right.
 #' @export
 compute_derivatives <- function(pos,
                                 vel,

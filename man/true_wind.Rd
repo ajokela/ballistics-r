@@ -7,15 +7,86 @@
 true_wind(request, format = NULL, units = c("metric", "imperial"))
 }
 \arguments{
-\item{request}{Named list matching \code{WindTruingRequest}.}
+\item{request}{Named list as described above.}
 
-\item{format}{Optional output format (\code{NULL} for list, or \code{"table"}, \code{"json"}, \code{"csv"}).}
+\item{format}{\code{NULL} (default) returns the list. \code{"table"}, \code{"json"} or \code{"csv"} returns a
+text report instead.}
 
-\item{units}{Unit system for formatted output (\code{"metric"} or \code{"imperial"}).}
+\item{units}{\code{"metric"} (default) or \code{"imperial"}. It changes ONLY the text of \code{format}, not
+a number in the list. In the text, range and wind are in metres and m/s (metric) or
+yards and mph (imperial); misses are in inches in both.}
 }
 \value{
-Named list (\code{WindTruingReport}) or formatted string.
+With \code{format = NULL}, a named list (all lengths in metres, wind in mph):
+\itemize{
+\item \code{solutions}: list, one per observation, each with \code{range_m}, \code{observed_miss_right_m},
+\code{sigma_m} (\code{NULL} if not given), \code{solved_crosswind_mph}, \code{modeled_miss_right_m} (the
+model's miss at that wind), \code{residual_m} (modelled minus observed), \code{no_wind_lateral_m}
+(the model's miss with zero wind: spin drift plus any Coriolis), \code{sensitivity_m_per_mph}
+(metres of miss per mph of wind), \code{solved_sigma_mph} (\code{NULL} if no sigma), \code{iterations}
+and \code{converged}.
+\item \code{mean_crosswind_mph}: the combined crosswind, mph. \code{mean_sigma_mph}: its 1-sigma
+uncertainty, mph; \code{NULL} unless every observation had a sigma.
+\item \code{inverse_variance_weighted}: \code{TRUE} if the mean is weighted by the sigmas, \code{FALSE} if it
+is a plain average.
+\item \code{uncertainty}: list with \code{status}. When \code{"available"}, \code{detail} holds a 95 percent
+interval: \code{low_mph}, \code{high_mph}, \code{probability}, \code{sigma_mph} (the larger of the two
+estimates), \code{basis} (\code{"empirical_scatter"} or \code{"propagated_measurement"}, whichever set
+\code{sigma_mph}), \code{empirical_sigma_mph}, \code{propagated_sigma_mph} (either may be \code{NULL}) and
+\code{dof}. When \code{"unavailable"}, \code{detail} holds \code{code} (\code{"single_observation"} or
+\code{"no_usable_estimate"}) and \code{message}. Note the element is named \code{detail}, singular.
+\item \code{called_crosswind_mph}: your call, echoed (\code{NULL} if none). \code{wind_call_factor}: mean
+solved wind divided by your call. Above 1 you under-called, below 1 you over-called,
+negative you called the wrong side. \code{NULL} if no call.
+\item \code{subtracted_effects}, \code{unsubtracted_effects}: character vectors naming the lateral effects
+taken out of the wind and the ones left inside it.
+}
+
+With \code{format} set, a character string.
 }
 \description{
-Back-solve effective crosswind from observed horizontal miss(es)
+Works out the constant crosswind that would explain where your group centres landed
+sideways, after taking out spin drift (always) and the Coriolis effect (when you give
+\code{earth}). Mixed units: the load and air are imperial, but the observed misses are in
+metres.
+}
+\section{Request fields}{
+
+\code{request} is a named list. Field names are exact and an unknown name is an error.
+\itemize{
+\item \code{observations} (required): list of \code{list(range_m = , miss_right_m = , sigma_m = )}.
+\code{range_m} is the range in metres (positive, and different in every observation).
+\code{miss_right_m} is the sideways miss of the group centre in metres, positive to the RIGHT of
+the aim point, negative to the left. \code{sigma_m} is optional: the one-standard-deviation
+measurement error, metres, above 0; give it on every observation or on none.
+\code{\link[=parse_wind_observation]{parse_wind_observation()}} builds one from a string.
+\item \code{muzzle_velocity_fps} (required): known muzzle velocity, fps, from 1000 to 5000. Wind is
+the unknown here, so velocity is an input. True it with \code{\link[=true_velocity]{true_velocity()}} if unsure.
+\item \code{bc} (required): ballistic coefficient, no unit, from 0.05 to 2. \code{drag_model} (required):
+\code{"g1"} or \code{"g7"}, lower case.
+\item \code{mass_gr} (grains), \code{diameter_in} (inches), \code{zero_distance_yd} (yards) and
+\code{sight_height_in} (inches), all required and positive.
+\item \code{temperature_f} (degrees F) and \code{pressure_inhg} (station pressure, inHg): optional. When
+left out the standard (ICAO) air for \code{altitude_ft} is used.
+\item \code{humidity_pct} (percent, 0 to 100) and \code{altitude_ft} (feet): required.
+\item \code{twist} (required): \code{list(rate_in = , right_hand = )}. \code{rate_in} is inches of barrel per
+turn, positive (11 for a 1:11 twist). \code{right_hand} is \code{TRUE} for right-hand twist (spin
+drift to the right), \code{FALSE} for left. Both fields are needed.
+\item \code{earth} (optional): \code{list(latitude_deg = , shot_azimuth_deg = )}. Latitude in degrees,
+north positive, from -90 to 90. Azimuth is the compass bearing the shot is fired along,
+degrees, 0 north and 90 east. Give both or neither. Without it the Coriolis effect is not
+modelled and stays inside the solved wind.
+\item \code{called_crosswind_mph} (optional): the wind you called, mph, not zero, with the same sign
+convention as the solved wind. It adds \code{wind_call_factor} to the result.
+}
+}
+
+\section{Sign convention}{
+
+Crosswind in mph is positive for wind FROM the shooter's left (9 o'clock) pushing the
+bullet right, negative for wind from the right.
+}
+
+\seealso{
+\code{\link[=parse_wind_observation]{parse_wind_observation()}}
 }

@@ -7,13 +7,18 @@
 dope_card_layout_info(row_count, font_scale = 1)
 }
 \arguments{
-\item{row_count}{Number of rows to print.}
+\item{row_count}{Number of rows to print, a whole number of 0 or more.}
 
-\item{font_scale}{Font scale factor in \verb{[0.5, 3.0]} (default \code{1.0}).}
+\item{font_scale}{The size of the table text as a multiple of the normal size; as the
+\code{font_scale} of \code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}}. Values outside 0.5 to 3 are cut to that
+range. Default 1.}
 }
 \value{
-Named list with \code{rows_per_page} and \code{page_count}.
+A named list with \code{rows_per_page} (an integer: how many rows fit on one page,
+both columns together; 98 at \code{font_scale} 1) and \code{page_count} (an integer: the pages
+\code{row_count} rows need; 0 for 0 rows, though the PDF functions refuse 0 rows).
 }
 \description{
-Query PDF dope card pagination layout (\code{rows_per_page}, \code{page_count})
+How many rows fit on a dope card page, and so how many pages a card needs. Use it
+before \code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}} or \code{\link[=pdf_card]{pdf_card()}} if you want to know the page count.
 }

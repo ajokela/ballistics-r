@@ -7,15 +7,18 @@
 wilson_interval(successes, trials, level = c("p95", "p90", "p99"))
 }
 \arguments{
-\item{successes}{Number of hits/successes.}
+\item{successes}{Number of hits (a whole number, at most \code{trials}, or an error).}
 
-\item{trials}{Total number of trials.}
+\item{trials}{Total number of trials (a whole number).}
 
-\item{level}{Confidence level (\code{"p90"}, \code{"p95"}, \code{"p99"}).}
+\item{level}{Confidence level: \code{"p90"} (90 percent), \code{"p95"} (95 percent, the default) or
+\code{"p99"} (99 percent).}
 }
 \value{
-Length-2 numeric vector \code{c(lower, upper)}.
+Length-2 numeric vector \code{c(lower, upper)}, a hit probability between 0 and 1.
+With no trials it is \code{c(0, 1)}.
 }
 \description{
-Fixed-sample Wilson score confidence interval for a binomial proportion
+A confidence interval for a hit rate, from a fixed number of shots. For an interval you
+can check as the shots come in and stop whenever you like, use \code{\link[=confidence_sequence]{confidence_sequence()}}.
 }

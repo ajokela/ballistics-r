@@ -30,16 +30,48 @@ test_that("auto_zero zeroes on the line of sight, as the CLI and solve_v1 do", {
   expect_equal(p$drop, 1.5 - p$y, tolerance = 1e-9)
 })
 
-test_that("zero solvers default to the line of sight; target_height = 0 is the bore line", {
+test_that("zero solvers take target_height as an offset from the line of sight, as the CLI", {
   inp <- imperial_308()
   los <- calculate_zero_angle(inp, 100, units = "imperial")
-  explicit <- calculate_zero_angle(inp, 100, target_height = 1.5, units = "imperial")
-  bore <- calculate_zero_angle(inp, 100, target_height = 0, units = "imperial")
-  expect_equal(los, explicit)
-  expect_gt(los, bore)
+  expect_equal(calculate_zero_angle(inp, 100, target_height = 0, units = "imperial"), los)
+  expect_equal(calculate_zero_angle(inp, 100, target_height = NULL, units = "imperial"), los)
+  # 1.5 in above the line of sight at 100 yd: about 1.5 in / 100 yd steeper.
+  high <- calculate_zero_angle(inp, 100, target_height = 1.5, units = "imperial")
+  expect_equal(high - los, 0.0381 / 91.44, tolerance = 0.02)
   zr <- calculate_zero_range(inp, los, units = "imperial")
-  crossings <- unlist(zr)
-  expect_true(any(abs(crossings - 100) < 1))
+  expect_true(any(abs(unlist(zr) - 100) < 1))
+  expect_equal(calculate_zero_range(inp, los, target_height = 0, units = "imperial"), zr)
+})
+
+test_that("calculate_zero_angle matches the CLI's zero command bit for bit", {
+  # ballistics 0.51.0: zero --velocity 2650 --bc 0.262 --mass 175 --diameter 0.308
+  #   --target-distance 100 --sight-height 1.5 --drag-model g1|g7 [--target-height 0.0416667]
+  #   -o json, zero_angle_mrad. A tester's script passed target_height = 0, the 0.51.0 usage
+  #   line's default, which 0.51.0.1 still read as the bore line (0.720 mrad, not 1.137).
+  load <- function(bc_type) {
+    ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = bc_type,
+                     bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5)
+  }
+  expect_equal(calculate_zero_angle(load("G1"), 100, target_height = 0, units = "imperial") * 1000,
+               1.1688232421875002, tolerance = 1e-9)
+  expect_equal(calculate_zero_angle(load("G7"), 100, target_height = 0, units = "imperial") * 1000,
+               1.13677978515625, tolerance = 1e-9)
+  # The CLI takes --target-height in yards; 0.0416667 yd is 1.5 in.
+  expect_equal(calculate_zero_angle(load("G7"), 100, target_height = 0.0416667 * 36,
+                                    units = "imperial") * 1000,
+               1.5533447265625002, tolerance = 1e-6)
+})
+
+test_that("auto_zero ignores inputs$target_height and zeroes on the line of sight", {
+  inp <- imperial_308()
+  inp$target_distance <- 100
+  base <- solve_trajectory(inp, units = "imperial", auto_zero = TRUE, max_range = 300)
+  inp$target_height <- 0
+  same <- solve_trajectory(inp, units = "imperial", auto_zero = TRUE, max_range = 300)
+  expect_equal(same$points$y, base$points$y)
+  inp$target_height <- 40
+  expect_equal(solve_trajectory(inp, units = "imperial", auto_zero = TRUE, max_range = 300)$points$y,
+               base$points$y)
 })
 
 test_that("solve_v1 returns its samples as a data.frame", {

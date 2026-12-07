@@ -7,13 +7,19 @@
 calculate_cep(wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of lateral impacts.}
+\item{wind_drift}{Numeric vector of sideways positions of the impacts. Any length unit,
+but use the same unit as \code{drop}.}
 
-\item{drop}{Numeric vector of vertical impacts.}
+\item{drop}{Numeric vector of vertical positions of the impacts, the same length as
+\code{wind_drift} and in the same unit.}
 }
 \value{
-Numeric scalar CEP.
+A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
+empty or have different lengths.
 }
 \description{
-Circular Error Probable (CEP, 50\% radius) from 2D impact coordinates
+Finds the centre of the impacts (the mean of each coordinate), then the distance of
+every impact from that centre. The CEP is the median of those distances: a circle of
+that radius around the centre holds half the impacts. It measures spread, not
+accuracy: it is the same wherever the group lands.
 }

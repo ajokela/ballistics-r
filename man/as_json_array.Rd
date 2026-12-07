@@ -7,13 +7,19 @@
 as_json_array(x)
 }
 \arguments{
-\item{x}{An R vector or list.}
+\item{x}{An R vector or list. \code{NULL} is returned as \code{NULL}.}
 }
 \value{
-\code{x} with S3 class \code{"ballistics_array"} prepended.
+\code{x} with S3 class \code{"ballistics_array"} prepended (the values are unchanged, so it
+still works as the vector you gave). It affects only how this package turns \code{x} into JSON.
 }
 \description{
 In R, scalars and length-1 vectors are identical. Wrap length-1 inputs in
 \code{as_json_array()} (or base \code{I()}) when a Rust serde schema expects a JSON
-array (such as \code{ranges_m}, \code{observations}, or \code{bc_segments}).
+array (such as \code{ranges_m}, \code{observations}, or \code{bc_segments}). Without it, a single number is
+sent as a plain number, which a field that must be an array does not accept. Longer vectors
+and unnamed lists are already sent as arrays.
+}
+\examples{
+as_json_array(500)
 }

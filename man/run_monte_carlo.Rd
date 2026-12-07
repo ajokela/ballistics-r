@@ -16,33 +16,113 @@ run_monte_carlo(
 )
 }
 \arguments{
-\item{inputs}{Base \code{BallisticInputs} list (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
+\item{inputs}{The base shot: a list from \code{\link[=ballistic_inputs]{ballistic_inputs()}} (bullet, muzzle velocity,
+sight height, launch angle and so on). Each field is in the unit system chosen by
+\code{units}; \code{\link[=ballistic_inputs]{ballistic_inputs()}} gives every field's unit in both systems.}
 
-\item{wind}{Optional base \code{WindConditions} list.}
+\item{wind}{Optional base wind (one constant wind; for wind that changes along the range
+see \link{wind_segments}). A list with:
+\itemize{
+\item \code{speed}: wind speed (m/s metric, mph imperial). Default 0.
+\item \code{direction}: radians, the direction the wind blows FROM. 0 = headwind, pi/2 = from
+the right, pi = tailwind, 3*pi/2 = from the left. Default 0. Not converted by \code{units}.
+\item \code{vertical_speed}: vertical wind (same unit as \code{speed}). Positive = updraft. Default 0.
+}
 
-\item{atmosphere}{Optional base \code{AtmosphericConditions} list.}
+Give the base wind here or in \code{params}, not both (that is an error).}
 
-\item{params}{Named list of \code{MonteCarloParams} (\code{num_simulations},
-\code{velocity_std_dev}, \code{angle_std_dev}, \code{bc_std_dev}, \code{wind_speed_std_dev},
-\code{target_distance}, \code{base_wind_speed}, \code{base_wind_direction},
-\code{azimuth_std_dev}). The base wind may be given here or as \code{wind}, not both.
+\item{atmosphere}{Optional base air, a list with \code{temperature} (degrees C metric, F
+imperial), \code{pressure} (station, i.e. absolute, pressure: hPa metric, inHg imperial),
+\code{humidity} (relative humidity, 0 to 100 percent in both systems; \code{humidity_percent} is
+also read) and \code{altitude} (m metric, ft imperial). Left out, the air in \code{inputs} is
+used. When given, it replaces the air fields in \code{inputs}.}
+
+\item{params}{Named list of the spreads and the target. Fields you leave out take the
+default shown.
+\itemize{
+\item \code{num_simulations}: number of trials. Default 1000 (the R default list sets 500).
+\item \code{velocity_std_dev}: muzzle velocity SD (m/s metric, fps imperial). Default 0.
+\item \code{angle_std_dev}: SD of the vertical launch angle, in radians. Default 0.
+\item \code{azimuth_std_dev}: SD of the horizontal aim, in radians. Default 0.
+\item \code{bc_std_dev}: SD of the ballistic coefficient (same units as the BC). Default 0.
+\item \code{wind_speed_std_dev}: wind speed SD (m/s metric, mph imperial). Default 0.
+\item \code{target_distance}: distance to the target plane (m metric, yd imperial). Default:
+where the undisturbed bullet lands.
+\item \code{base_wind_speed}: base wind speed (m/s metric, mph imperial). Default 0.
+\item \code{base_wind_direction}: base wind direction in radians, wind-FROM as for \code{wind}.
+Default 0. Not converted by \code{units}.
+}
+
+\code{base_wind_speed} and \code{base_wind_direction} are the base wind if you do not use \code{wind}.}
+
+\item{wind_direction_std_dev}{SD of the wind direction, in radians. Default 0. Not
+converted by \code{units}.}
+
+\item{seed}{Optional whole number to seed the random draws, so a run can be repeated.
+\code{NULL} gives a different run each time.}
+
+\item{hit_radius}{Radius of the circular hit zone around the point of aim at the target
+plane (m metric, in imperial). The default is 0.3 m (11.811 in).}
+
+\item{units}{Unit system: \code{"metric"} or \code{"imperial"}. It converts \code{inputs}, \code{wind},
+\code{atmosphere}, the speed and distance fields of \code{params}, and \code{hit_radius}. It does not
+convert angles (always radians), \code{bc_std_dev} or \code{wind_direction_std_dev}. The results
+are in SI (metres, m/s) whatever \code{units} is.}
+}
+\value{
+An object of S3 class \code{"ballistics_mc"}: a named list, with the attribute
+\code{"units"} set to \code{units}. All lengths are metres and speeds m/s. Fields:
+\itemize{
+\item \code{ranges}: one number per trial, the distance (m) at which its flight ended, normally
+at the ground. It does not depend on the target distance.
+\item \code{impact_velocities}: one number per trial, the speed (m/s) at that ground impact, not
+at the target plane.
+\item \code{impacts}: a \code{data.frame}, one row per trial, with \code{x}, \code{y}, \code{z} and
+\code{reached_target}. \code{y} and \code{z} are how far the bullet is from where the undisturbed
+bullet is at the target plane, in metres: \code{y} positive = high, negative = low; \code{z}
+positive = right, negative = left. \code{x} is always 0 (the target plane).
+\code{reached_target} is \code{FALSE} for a trial that fell short; its row reads \code{y = -1e9},
+\code{z = 0}, which marks a miss and is not a real position.
+\item \code{target_arrival_count}: how many trials reached the target plane.
+\item \code{target_shortfall_fraction}: the fraction (0 to 1) that did not.
+\item \code{target_plane_cep}: metres. The median distance from the point of aim among the
+trials that reached the plane (half of them landed closer). \code{NULL} if none did.
+\item \code{hit_probability}: the fraction (0 to 1) of all trials that landed within
+\code{hit_radius} of the point of aim. Trials that fell short count as misses.
+\item \code{hit_probability_wilson_95}: a 95 percent Wilson confidence interval for
+\code{hit_probability}, a list with \code{p_hat} (the estimate), \code{lower}, \code{upper} and \code{trials}.
+}
+}
+\description{
+Fires the same shot many times. Each time, the muzzle velocity, launch angle, aim
+direction, ballistic coefficient and wind speed (and wind direction, if you ask) are
+nudged by random amounts. It records where each bullet is when it reaches the target
+distance. Use it to see how big a group to expect and how often a shot lands inside a
+circle of a given size.
+}
+\details{
+Each nudge is a bell-curve (normal) spread around its base value. The spreads are
+independent of each other. You set their standard deviations (SD) in \code{params} and
+\code{wind_direction_std_dev}; a spread you leave out is 0, so that input does not vary.
+
+The rifle is NOT zeroed for you. The bullet leaves the bore at \code{inputs$muzzle_angle}
+(radians, up is positive; the default is 0, level). Set it yourself, for example with
+\code{\link[=calculate_zero_angle]{calculate_zero_angle()}}. \code{angle_std_dev} spreads the bullet around that angle.
+\code{inputs$target_distance} is not the target distance here: use \code{params$target_distance}.
 
 The launch geometry is the CLI's \code{monte-carlo} one (and the WEZ's): the bore 1.5 m above
 the ground and the ground at 0, unless \code{inputs} sets \code{muzzle_height} /
-\code{ground_threshold}. Results are in SI units whatever \code{units} is (\code{units} converts the
-inputs and \code{hit_radius}).}
-
-\item{wind_direction_std_dev}{Standard deviation of wind direction (radians).}
-
-\item{seed}{Optional integer RNG seed for reproducibility.}
-
-\item{hit_radius}{Circular hit-zone radius (m in metric, in in imperial).}
-
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\code{ground_threshold}. A trial that hits the ground before the target distance is a miss.
+A trial whose solve fails is dropped, so the result can hold fewer trials than asked.
 }
-\value{
-An object of S3 class \code{"ballistics_mc"}.
-}
-\description{
-Run a Monte Carlo ballistic dispersion simulation
+\examples{
+load <- ballistic_inputs(bc_value = 0.243, bc_type = "G7", bullet_mass = 0.010886,
+                         muzzle_velocity = 807.72, bullet_diameter = 0.0078232,
+                         sight_height = 0.0381)
+load$muzzle_angle <- calculate_zero_angle(load, 100)  # zero at 100 m
+mc <- run_monte_carlo(load, seed = 1, hit_radius = 0.1,
+                      params = list(num_simulations = 200, velocity_std_dev = 3,
+                                    angle_std_dev = 0.0003, target_distance = 300))
+mc$hit_probability   # share of shots inside a 0.1 m circle
+sd(mc$impacts$y)     # vertical spread at 300 m, in metres
 }

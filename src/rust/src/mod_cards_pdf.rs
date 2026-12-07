@@ -633,6 +633,14 @@ fn rust_terminal_compare(
         ));
     }
 
+    // The checks the CLI and the browser terminal make before solving: 2 to 8 loads, a start
+    // short of the end, and a step in the CLI's `--step` range (a zero step never ends).
+    terminal_commands::check_compare_loads(parsed_loads.len(), start, end, false)
+        .map_err(|e| err_msg(e.replace("--start", "`start`").replace("--end", "`end`")
+            .replace("(via --load)", "(in `loads`)")))?;
+    if !(step.is_finite() && (0.001..=100_000.0).contains(&step)) {
+        return Err(err_msg(format!("`step` must be between 0.001 and 100000 (got {step})")));
+    }
     let req = CompareRequest {
         loads: parsed_loads,
         zero_distance,

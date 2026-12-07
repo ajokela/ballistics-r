@@ -15,24 +15,25 @@ spin_decay_correction_factor(
 )
 }
 \arguments{
-\item{time_elapsed_s}{Elapsed time (s).}
+\item{time_elapsed_s}{Elapsed time, in seconds. At 0 or below the factor is 1.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{mass_grains}{Mass (grains).}
+\item{mass_grains}{Mass, in grains.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
 \item{bullet_type}{Optional spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or
-\code{"cast"}.}
+\code{"cast"}. With \code{NULL} the general (non-match) decay rate is used.}
 }
 \value{
-Spin retention factor in \verb{[0, 1]}.
+Spin retention factor in \verb{[0.5, 1]} (no unit).
 }
 \description{
-Spin-rate retention factor (\verb{0..1}) over elapsed flight time
+The fraction of the muzzle spin left after the elapsed time (1 means none lost). It is
+\code{\link[=update_spin_rate]{update_spin_rate()}} divided by the starting spin, so it is never below 0.5.
 }

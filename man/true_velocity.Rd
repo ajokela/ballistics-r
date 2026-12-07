@@ -22,37 +22,81 @@ true_velocity(
 )
 }
 \arguments{
-\item{measured_drop_mil}{Observed drop in MIL.}
+\item{measured_drop_mil}{Observed drop in mil (milliradians; 1 mil is 3.6 inches at 100
+yards). Positive means the bullet struck below the line of sight.}
 
-\item{range}{Target range (m in metric, yd in imperial).}
+\item{range}{Target range: metres (metric) or yards (imperial).}
 
-\item{bc}{Ballistic coefficient.}
+\item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"}.}
+\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
 
-\item{mass}{Bullet mass (kg or grains).}
+\item{mass}{Bullet mass: kg (metric, default 0.010886 = 168 grains) or grains (imperial,
+default 168).}
 
-\item{diameter}{Bullet diameter (m or inches).}
+\item{diameter}{Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
+default 0.308).}
 
-\item{zero_distance}{Zero range (m or yd).}
+\item{zero_distance}{Distance at which the rifle is zeroed: metres or yards. Default 100 in
+either system.}
 
-\item{sight_height}{Sight height (m or in; default 0.05 m / 2 in, the CLI's).}
+\item{sight_height}{Height of the sight line above the bore: metres (metric, default 0.05)
+or inches (imperial, default 2, the CLI's).}
 
-\item{temperature}{Optional ambient temperature (C or F).}
+\item{temperature}{Air temperature: degrees C or F. \code{NULL} (default) means no reading, and
+the standard (ICAO) temperature for \code{altitude} is used.}
 
-\item{pressure}{Optional station pressure (hPa or inHg).}
+\item{pressure}{Station pressure (actual, not sea-level corrected): hPa or inHg. \code{NULL}
+(default) means standard pressure for \code{altitude}.}
 
-\item{humidity_pct}{Relative humidity percent.}
+\item{humidity_pct}{Relative humidity in percent, 0 to 100 (default 50).}
 
-\item{altitude}{Altitude (m or ft).}
+\item{altitude}{Station altitude: metres or feet. Default 0.}
 
-\item{bc_segments}{Optional velocity-BC segments.}
+\item{bc_segments}{\code{NULL} (default) or a \code{data.frame} (or list of rows) of velocity bands,
+each with \code{velocity_min} and \code{velocity_max} (fps in BOTH unit systems) and \code{bc_value}
+(BC for that band; \code{bc} is accepted as a synonym). All three are required.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{\code{"metric"} (default) or \code{"imperial"}: the unit system of the arguments above.}
 }
 \value{
-Named list (\code{TrueVelocityLocalResult}), plus \code{effective_velocity_mps} in metric mode.
+A named list:
+\itemize{
+\item \code{effective_velocity_fps}: the fitted muzzle velocity, fps.
+\item \code{iterations}: number of search iterations used (integer).
+\item \code{final_error_mil}: model drop minus measured drop at the fitted velocity, in mil.
+Positive means the model still shows more drop than you measured.
+\item \code{calculated_drop_mil}: the model's drop in mil at the fitted velocity.
+\item \code{confidence}: \code{"high"} (converged, absolute error under 0.005 mil), \code{"medium"} (converged
+to within 0.01 mil, or stopped early with error under 0.1 mil) or \code{"low"} (did not
+converge, error 0.1 mil or more).
+\item \code{effective_velocity_mps}: the same velocity in m/s; only present when
+\code{units = "metric"}.
+}
 }
 \description{
-Back-solve effective muzzle velocity from a single observed drop (MIL)
+Finds the "effective" muzzle velocity: the speed at which the model puts the bullet the
+measured number of mil below the line of sight at \code{range}, for a rifle zeroed at
+\code{zero_distance}. It absorbs every error in your inputs (BC, true velocity, air), so it is a
+fitting number, not a chronograph reading. For several observations at once, and to fit BC
+as well, use \code{\link[=multi_observation_truing]{multi_observation_truing()}}.
+}
+\section{Units}{
+
+\code{units} sets the unit of the numeric arguments (metric / imperial). The drop is always in
+mil.
+\itemize{
+\item \code{range}, \code{zero_distance}: metres / yards. \code{sight_height}: metres / inches.
+\item \code{mass}: kilograms / grains. \code{diameter}: metres / inches.
+\item \code{temperature}: degrees C / degrees F. \code{pressure}: hPa / inHg. \code{altitude}: metres / feet.
+\item \code{bc_segments}: \code{velocity_min} and \code{velocity_max} in fps in both systems.
+}
+}
+
+\examples{
+# A 168 grain .308 (G7 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
+true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, units = "imperial")
+}
+\seealso{
+\code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=correct_chrono_velocity]{correct_chrono_velocity()}}
 }

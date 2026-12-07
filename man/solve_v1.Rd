@@ -7,16 +7,39 @@
 solve_v1(request, return_envelope = FALSE)
 }
 \arguments{
-\item{request}{Named R list or JSON string conforming to \code{SolveRequestV1}.}
+\item{request}{A request list (build one with \code{\link[=solve_request_v1]{solve_request_v1()}}) or a JSON string.}
 
-\item{return_envelope}{Logical; if \code{TRUE}, returns the \code{SolveErrorEnvelopeV1}
-list on failure instead of raising an R error.}
+\item{return_envelope}{Logical; if \code{TRUE}, a failed request returns the error list
+instead of raising an R error.}
 }
 \value{
-Named list representing \code{SolveSuccessV1}: \code{samples} is a \code{data.frame} (one row
-per sample; \code{flags} is a list column) and \code{resolved_request} is tagged as resolved (see
-\code{\link[=as_resolved_request]{as_resolved_request()}}).
+On success, a list with \code{status = "ok"}:
+\itemize{
+\item \code{samples}: a \code{data.frame}, one row every \code{sampling$interval_m}: \code{distance_m},
+\code{time_s}, \code{speed_mps}, \code{energy_j} (J), \code{drop_m} (below the line of sight, positive
+below), \code{windage_m} (positive right), \code{mach}, and \code{flags}, a list column of markers
+(\code{"transonic"}, \code{"subsonic"}, \code{"terminal"} on the last row, \code{"ground_threshold"}).
+\item \code{summary}: \code{actual_range_m}, \code{maximum_height_m} (above the ground datum, not above the
+line of sight), \code{time_of_flight_s}, \code{terminal_speed_mps}, \code{terminal_energy_j},
+\code{stability_factor} (the gyroscopic stability Sg at the muzzle), \code{termination}, and,
+when they apply, \code{spin_drift_m} (positive right), \code{equivalent_horizontal_range_m}
+(uphill or downhill shots) and \code{aerodynamic_jump_moa} (positive up).
+\item \code{resolved_request}: the request with every default filled in, e.g. the solved
+\code{shot$muzzle_angle_rad} and \code{shot$target_height_m} (see \code{\link[=as_resolved_request]{as_resolved_request()}}).
+\item \code{assumptions} and \code{warnings}: lists of notices, each with \code{code}, \code{message} and the
+\code{path} of the field it concerns (e.g. a default the engine applied).
+\item \code{reticle_hold}: only when the request has a \code{reticle} block.
+\item \code{schema_version}, \code{engine_version}.
+}
+
+On failure with \code{return_envelope = TRUE}, a list with \code{status = "error"} and \code{error}:
+\code{code} (e.g. \code{"missing_field"}), \code{message}, and \code{path} (e.g. \code{"$.projectile"}).
 }
 \description{
-Solve a trajectory using the versioned explicit-SI \code{solve_v1} contract
+The same request and response as the CLI's \verb{ballistics solve-json}. Every number is SI and
+every field name says its unit.
+}
+\examples{
+res <- solve_v1(solve_request_v1())
+res$samples[, c("distance_m", "drop_m", "speed_mps")]
 }

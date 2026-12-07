@@ -7,11 +7,13 @@
 tracking_cf_in_range(value)
 }
 \arguments{
-\item{value}{Numeric scalar tracking CF.}
+\item{value}{Numeric scalar tracking correction factor (no unit).}
 }
 \value{
-Logical scalar.
+\code{TRUE} if \code{value} is finite and strictly between 0.5 and 1.5, otherwise \code{FALSE}
+(0.5 and 1.5 themselves give \code{FALSE}).
 }
 \description{
-Check whether a scope tracking correction factor is within the valid physical range
+A real scope does not mistrack by half, so a factor outside the range most likely means the
+tall-target test went wrong (\code{\link[=tall_target]{tall_target()}}).
 }

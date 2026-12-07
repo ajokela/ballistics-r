@@ -13,19 +13,21 @@ limit_cycle_yaw(
 )
 }
 \arguments{
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 
-\item{spin_inertia}{Optional Ix (kg*m^2).}
+\item{spin_inertia}{Optional Ix, in kg*m^2. Used only if \code{transverse_inertia} is also given.}
 
-\item{transverse_inertia}{Optional Iy (kg*m^2).}
+\item{transverse_inertia}{Optional Iy, in kg*m^2. Used only if \code{spin_inertia} is also given.}
 }
 \value{
-Limit-cycle yaw angle (rad).
+Limit-cycle yaw angle, in radians (positive).
 }
 \description{
-Limit-cycle yaw angle (radians)
+The steady (equilibrium) yaw angle of a stable bullet, a magnitude. Crosswind does not enter.
+With both inertias it is \code{4 * Iy * Sg * g / (Ix * spin * velocity)}. Without them it uses a
+reference 175 grain .308 style projectile's inertias. It is 0 when \code{stability_factor} is below 1.
 }

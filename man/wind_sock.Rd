@@ -2,17 +2,37 @@
 % Please edit documentation in R/wind.R
 \name{wind_sock}
 \alias{wind_sock}
-\title{Create a downrange segmented \code{WindSock} handle}
+\title{Create a \code{WindSock}: wind that changes with range}
 \usage{
 wind_sock(segments)
 }
 \arguments{
-\item{segments}{A \code{data.frame} or list of wind segments (\code{speed_kmh},
-\code{angle_deg}, \code{until_m}, optional \code{vertical_mps}).}
+\item{segments}{A \code{data.frame} with one row per segment, or a list of segments, with
+\code{speed_kmh} (km/h), \code{angle_deg} (degrees the wind blows FROM: 0 = headwind, 90 = from
+the right), \code{until_m} (metres downrange where the segment ends) and optional
+\code{vertical_mps} (m/s, positive up). See \link{wind_segments} for the full definition; the
+units are fixed whatever unit system you use elsewhere.}
 }
 \value{
-An opaque handle of class \code{"WindSockHandle"}.
+A \code{"WindSockHandle"} with two methods:
+\itemize{
+\item \verb{$vector_for_range(range_m)}: the wind at \code{range_m} metres downrange, as
+\code{c(x, y, z)} in m/s (\code{x} downrange, \code{y} up, \code{z} right; see \link{wind_segments}).
+Beyond the last segment it is \code{c(0, 0, 0)}.
+\item \verb{$max_speed_mps()}: the strongest wind among the segments, in m/s.
+}
 }
 \description{
-Create a downrange segmented \code{WindSock} handle
+Builds the engine's \code{WindSock} from wind segments, so you can check the wind it will fly
+at any range. \code{\link[=solve_trajectory]{solve_trajectory()}} takes the same segments directly through its
+\code{wind_segments} argument; you do not need a \code{WindSock} to solve with segments.
+}
+\examples{
+ws <- wind_sock(data.frame(speed_kmh = 10 * 1.609344, angle_deg = 90,
+                           until_m = 1000 * 0.9144))
+round(ws$vector_for_range(100), 3)
+ws$max_speed_mps()
+}
+\seealso{
+\link{wind_segments}, \code{\link[=solve_trajectory]{solve_trajectory()}}
 }

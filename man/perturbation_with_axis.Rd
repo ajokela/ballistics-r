@@ -11,7 +11,11 @@ perturbation_with_axis(request, axis, value)
 
 \item{axis}{Axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
 
-\item{value}{New axis value.}
+\item{value}{New axis value. For a continuous axis, a number in the axis's own unit (the
+\code{unit} column of \code{\link[=perturbation_axes]{perturbation_axes()}}: SI, so kelvin for \code{temperature}, pascals for
+\code{pressure}, a 0 to 1 fraction for \code{relative_humidity}, radians for angles). For a
+categorical axis: \code{TRUE}/\code{FALSE} for a switch, a drag model name such as \code{"G1"} for
+\code{drag_model}, or \code{"right"} / \code{"left"} for \code{twist_direction} (either in any case).}
 }
 \value{
 Modified \code{SolveRequestV1} list, rebuilt from the resolved request by the engine's

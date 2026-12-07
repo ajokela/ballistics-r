@@ -7,11 +7,16 @@
 dsf_window_start(mach_0_9_distance_m)
 }
 \arguments{
-\item{mach_0_9_distance_m}{Distance (m) where velocity drops below Mach 0.9.}
+\item{mach_0_9_distance_m}{Distance in metres where the bullet's speed falls below Mach 0.9.
+\code{NULL} is allowed.}
 }
 \value{
-Numeric scalar distance in meters, or \code{NULL}.
+A number: 0.9 times the input, in metres. \code{NULL} when the input is \code{NULL}.
 }
 \description{
-Compute the DSF truing window start distance (meters) from Mach 0.9 distance
+Drop scale factors (\code{\link[=dsf_table]{dsf_table()}}) are meant for shots at or beyond the point where the
+bullet slows to Mach 0.9. The window starts at 90 percent of that distance.
+}
+\seealso{
+\code{\link[=mv_calibration_window]{mv_calibration_window()}}, \code{\link[=derive_dsf_point]{derive_dsf_point()}}
 }

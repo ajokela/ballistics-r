@@ -7,11 +7,12 @@
 special_normal_cdf(z)
 }
 \arguments{
-\item{z}{Numeric vector.}
+\item{z}{Numeric vector: distance from the mean in standard deviations (no unit).}
 }
 \value{
-Numeric vector.
+Numeric vector of probabilities between 0 and 1, the same length as \code{z}.
 }
 \description{
-Standard normal CDF Phi(z) (vectorized)
+The probability that a standard normal (bell-curve, mean 0, SD 1) value is at or below
+\code{z}. For example \code{special_normal_cdf(1.96)} is about 0.975. \code{NA} stays \code{NA}.
 }

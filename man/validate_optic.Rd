@@ -7,11 +7,47 @@
 validate_optic(optic)
 }
 \arguments{
-\item{optic}{Named list matching \code{OpticProfile}.}
+\item{optic}{Named list as described above.}
 }
 \value{
-\code{TRUE} if valid; raises an error otherwise.
+\code{TRUE} if valid. An invalid profile raises an error naming the problem.
 }
 \description{
-Validate an \code{OpticProfile} configuration
+Checks that an optic profile is self-consistent: sizes and limits are finite and sensible,
+and the current turret setting is within the declared travel. It cannot check that the
+profile matches a real scope.
+}
+\section{Optic profile}{
+
+\code{optic} is a named list that describes a scope's turrets and reticle. Angles are in mil.
+Turret values are in DIAL space (the numbers engraved on the turret), while
+\code{reticle_hold_bounds} is in TRUE angle. A tracking CF links the two: true angle = dial
+value times CF. Unknown field names are an error.
+\itemize{
+\item \code{elevation_click}, \code{windage_click} (required): the size of one click as a string such as
+\code{"0.1mil"} or \code{"0.25moa"}; see \code{\link[=parse_click_value]{parse_click_value()}}. The size must be above 0.
+\item \code{zero_stop} (required): \code{TRUE} or \code{FALSE}, whether the elevation turret stops at zero. It
+is a note only: \code{\link[=plan_corrections]{plan_corrections()}} does not read it.
+\item \code{clicks_per_revolution} (optional): whole number of clicks, 1 or more, in one full turret
+turn. Needed to report \code{end_revolution} in a plan.
+\item \code{elevation_travel} (optional): \code{list(down_mil = , up_mil = )}. How far the turret can
+still turn below (\code{down_mil}) and above (\code{up_mil}) the current zero, in dial mil. Both are
+0 or more.
+\item \code{windage_travel} (optional): the same, where \code{down_mil} is the travel to the LEFT and
+\code{up_mil} the travel to the RIGHT of the current zero.
+\item \code{turret_state} (optional): \code{list(elevation_mil = , windage_mil = )}. Where the turret is
+set now, in dial mil from zero. Signed: positive is dialed up or right. When a travel is
+also given, the setting must lie within it.
+\item \code{reticle_hold_bounds} (optional):
+\code{list(up_mil = , down_mil = , left_mil = , right_mil = )}. How far from the reticle
+centre you can usefully hold, in true mil. Each is 0 or more. Give it from the scope's
+specification, not from the marks of a reticle drawing.
+}
+
+A missing optional field means "not known", not "unlimited": \code{\link[=plan_corrections]{plan_corrections()}} says so in
+\code{limits_hit} instead of assuming.
+}
+
+\seealso{
+\code{\link[=plan_corrections]{plan_corrections()}}, \code{\link[=dial_plan]{dial_plan()}}
 }

@@ -7,11 +7,79 @@
 plan_truing_experiment(request)
 }
 \arguments{
-\item{request}{Named list matching \code{TruingExperimentPlanRequestV1}.}
+\item{request}{Named list as described above.}
 }
 \value{
-Named list (\code{TruingExperimentPlanV1}).
+A named list:
+\itemize{
+\item \code{mode}: \code{"joint_mv_bc"} if the chosen stations can separate MV from BC, or \code{"mv_only"} if
+they can only fix MV.
+\item \code{selected_stations}: list with one entry per chosen station, each a list of
+\code{input_index} (zero-based position in \code{candidate_ranges_yd}), \code{range_yd} (yards),
+\code{predicted_drop} (in \code{drop_unit}), \code{scaled_mv_sensitivity} and \code{scaled_bc_sensitivity}
+(how far the drop moves, in measurement sigmas, for a 100 percent change in MV or BC) and
+\code{leave_one_out_information_gain_nats} (information lost if this station is dropped).
+\item \code{unselected_candidate_ranges_yd}: usable ranges that were not chosen, yards.
+\item \code{rejected_candidates}: list of \code{input_index}, \code{range_yd}, \code{reason} (\code{"invalid_range"},
+\code{"duplicate_range"} or \code{"unreachable"}) and \code{detail} (text). Empty if none.
+\item \code{information}: list of design diagnostics: \code{sensitivity_ratio}, \code{condition_number}
+(\code{NULL} if the design cannot separate MV from BC), \code{minimum_singular_value},
+\code{maximum_singular_value}, \code{weak_axis_fractional_sigma_1sd} (the 1-sigma uncertainty, as a
+fraction, on the weakest combination of MV and BC; \code{NULL} if not separable),
+\code{log_determinant} (\code{NULL} if not separable) and \code{expected_information_gain_nats}.
+\item \code{requested_observation_count}, \code{minimum_separation_yd}, \code{measurement_sigma_1sd},
+\code{measurement_drop_unit}: your request, echoed.
+\item \code{eligible_candidate_count}: number of usable candidate ranges.
+\item \code{raw_combination_count}, \code{evaluated_design_count}: station sets possible and station sets
+scored.
+\item \code{search_strategy}: \code{"exhaustive"} or \code{"greedy_exchange"} (used when there are too many
+combinations).
+\item \code{warnings}: character vector of limits of the plan.
+}
 }
 \description{
-Design an optimal observation-range plan for identifiable MV/BC truing
+Chooses which of your available target distances to shoot at so that a fit can tell muzzle
+velocity (MV) from ballistic coefficient (BC). It searches the combinations of
+\code{candidate_ranges_yd} and returns the best set of \code{observation_count} stations.
+}
+\section{Request fields}{
+
+\code{request} is a named list. Field names are exact and an unknown name is an error. Every
+field is required.
+\itemize{
+\item \code{model}: a list, see "Model fields" below.
+\item \code{candidate_ranges_yd}: numeric vector of ranges you can shoot at, in yards. Invalid,
+repeated or unreachable ones are set aside and reported in \code{rejected_candidates}. Use
+\code{\link[=discretize_truing_ranges]{discretize_truing_ranges()}} to build it from an interval.
+\item \code{observation_count}: how many stations to choose, a whole number of 2 or more.
+\item \code{minimum_separation_yd}: smallest allowed gap between two chosen stations, yards, 0 or
+more.
+\item \code{measurement_sigma_1sd}: how precisely you can measure a drop (one standard deviation),
+in \code{drop_unit}.
+\item \code{drop_unit}: \code{"mil"}, \code{"moa"} or \code{"in"} (inches below the line of sight), lower case.
+}
+}
+
+\section{Model fields}{
+
+The load and the air the plan is designed for. Imperial units, except where noted. All are
+required except \code{temperature_f} and \code{pressure_inhg}. Field names are exact and an unknown
+name is an error.
+\itemize{
+\item \code{muzzle_velocity_fps}: nominal muzzle velocity, fps, from 1000 to 5000.
+\item \code{ballistic_coefficient}: nominal BC, no unit, from 0.05 to 2.
+\item \code{drag_model}: \code{"g1"} or \code{"g7"}, lower case.
+\item \code{mass_gr}: bullet mass, grains. \code{diameter_in}: bullet diameter, inches.
+\item \code{zero_distance_yd}: zero distance, yards. \code{sight_height_in}: sight height over the bore,
+inches. All four must be positive.
+\item \code{temperature_f}: air temperature, degrees F. Optional: leave it out (or \code{NULL}) and the
+standard (ICAO) temperature for \code{altitude_ft} is used.
+\item \code{pressure_inhg}: station pressure, inHg. Optional in the same way.
+\item \code{humidity_pct}: relative humidity, percent from 0 to 100.
+\item \code{altitude_ft}: station altitude, feet.
+}
+}
+
+\seealso{
+\code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=uncertainty_truing]{uncertainty_truing()}}
 }

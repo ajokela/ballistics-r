@@ -8,14 +8,18 @@ parse_target_size(spec, units = c("metric", "imperial"))
 }
 \arguments{
 \item{spec}{Target size, as the CLI's \code{monte-carlo --target-size}: \code{"WIDTHxHEIGHT"} for a
-rectangle, or a single number for a circle of that RADIUS; inches in imperial, cm in
-metric, with no unit suffix.}
+rectangle (\code{"18x30"}: 18 wide, 30 high; the \code{x} may be upper case and spaces are
+ignored), or a single number for a circle of that RADIUS (not diameter). Both must be
+above 0. Inches in imperial, cm in metric, with no unit suffix.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system of the numbers in \code{spec}: \code{"metric"} (cm) or \code{"imperial"}
+(inches).}
 }
 \value{
-Named list describing the metric target geometry.
+A named list in metres. For a rectangle: \code{shape} (\code{"rect"}), \code{width_m} (the
+sideways extent, across the windage direction) and \code{height_m} (the up-down extent). For a
+circle: \code{shape} (\code{"circle"}), \code{radius_m} and \code{diameter_m} (twice the radius).
 }
 \description{
-Parse a WEZ target-size specification string (e.g. \code{"18x30"}, \code{"5"})
+Turns the text you would type for a target size into a size in metres.
 }

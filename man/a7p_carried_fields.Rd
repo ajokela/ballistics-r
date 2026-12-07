@@ -7,8 +7,10 @@
 a7p_carried_fields()
 }
 \value{
-Character vector of carried field names.
+Character vector of profile field names (19 names such as \code{"velocity"}, \code{"bc"},
+\code{"mass"}, \code{"diameter"}, \code{"twist_rate"}, \code{"bc_segments"} and \code{"drag_curve"}).
 }
 \description{
-List \code{ProfileData} fields carried by the \code{.a7p} export format
+These are the profile fields \code{\link[=export_a7p]{export_a7p()}} writes into the file. Other profile fields are
+not stored in an \code{.a7p} file.
 }

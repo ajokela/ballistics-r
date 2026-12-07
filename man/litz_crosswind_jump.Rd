@@ -12,17 +12,21 @@ litz_crosswind_jump(
 )
 }
 \arguments{
-\item{sg}{Gyroscopic stability factor Sg.}
+\item{sg}{Gyroscopic stability factor Sg (no unit).}
 
-\item{length_calibers}{Bullet length in calibers.}
+\item{length_calibers}{Bullet length in calibers (length divided by diameter, no unit).}
 
-\item{crosswind_from_right_mph}{Signed crosswind from right (mph).}
+\item{crosswind_from_right_mph}{Signed crosswind speed, in miles per hour. POSITIVE for a wind
+blowing from the RIGHT, negative for a wind from the left.}
 
-\item{is_right_twist}{Logical.}
+\item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 }
 \value{
-Signed vertical aerodynamic jump in MOA.
+Vertical aerodynamic jump in MOA, positive UP. A right-hand twist jumps up in a wind
+from the right and down in a wind from the left; a left-hand twist is the reverse.
 }
 \description{
-Litz crosswind aerodynamic-jump estimator (MOA)
+Aerodynamic jump is the small up-or-down shift in impact a crosswind causes. This is Bryan
+Litz's fit, \code{jump = (0.01 * Sg - 0.0024 * length_calibers + 0.032) * crosswind_mph} in MOA,
+and it is the model the trajectory solver uses. It is accurate mainly near Sg of 1.75.
 }

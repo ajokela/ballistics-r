@@ -13,20 +13,30 @@ stability_coefficient(
 )
 }
 \arguments{
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{A named list as built by \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI units (not unit-converted
+here). Fields used:
+\itemize{
+\item \code{bullet_mass}: kg.
+\item \code{bullet_diameter}: m.
+\item \code{bullet_length}: m.
+\item \code{twist_rate}: inches per turn (its sign is ignored).
+\item \code{muzzle_velocity}: m/s.
+}}
 
-\item{altitude_m}{Altitude (m).}
+\item{altitude_m}{Altitude in metres. Ignored.}
 
-\item{temperature_c}{Temperature (C).}
+\item{temperature_c}{Temperature, degrees Celsius.}
 
-\item{pressure_hpa}{Station pressure (hPa).}
+\item{pressure_hpa}{Absolute station pressure, in hPa.}
 
 \item{density_ratio}{Ignored: the engine's Miller correction reads only the temperature and
 pressure. Kept for compatibility.}
 }
 \value{
-Gyroscopic stability factor Sg.
+Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
-Miller gyroscopic stability coefficient Sg
+Miller stability at the muzzle, with the engine's muzzle-velocity correction and a dry-air
+temperature and pressure correction. Unlike \code{\link[=effective_sg]{effective_sg()}}, it does NOT estimate a missing
+bullet length: it returns 0 when the bullet length, diameter or twist rate is 0.
 }

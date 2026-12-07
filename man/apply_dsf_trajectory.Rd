@@ -13,19 +13,32 @@ apply_dsf_trajectory(
 )
 }
 \arguments{
-\item{inputs}{\code{BallisticInputs} list (SI).}
+\item{inputs}{A \code{BallisticInputs} list from \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI units (see that page
+for the fields). Default \code{ballistic_inputs()}.}
 
-\item{dsf_points}{A \code{data.frame} or list of \verb{\{mach, dsf\}} points.}
+\item{dsf_points}{A \code{data.frame} (or list of rows) of DSF points, with the columns \code{mach}
+and \code{dsf}, both required and without a unit. \code{mach} must be above 0 and below 1.2, \code{dsf}
+above 0.5 and below 2, and there can be at most 6 points. How they are read between
+points is described under \code{\link[=dsf_table]{dsf_table()}}.}
 
-\item{wind}{Optional \code{WindConditions} list (SI).}
+\item{wind}{Optional wind list from \code{\link[=wind_conditions]{wind_conditions()}} (SI units), or \code{NULL}.}
 
-\item{atmosphere}{Optional \code{AtmosphericConditions} list (SI).}
+\item{atmosphere}{Optional atmosphere list from \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} (SI units), or
+\code{NULL}.}
 
-\item{max_range_m}{Maximum integration range (m).}
+\item{max_range_m}{Maximum range to integrate to, in metres (default 1500).}
 }
 \value{
-An object of class \code{"ballistics_trajectory"} with DSF-adjusted drops.
+An object of class \code{"ballistics_trajectory"} in metric units, the same object
+\code{\link[=solve_trajectory]{solve_trajectory()}} returns (see that page for its fields), with the DSF-adjusted drops.
 }
 \description{
-Solve a trajectory and apply a Mach-keyed DSF table post-correction
+Solves a trajectory in SI units, then multiplies the drop below the line of sight at each
+point by the table's drop scale factor (\code{\link[=dsf_table]{dsf_table()}}) for the bullet's Mach number at that
+point. Only the vertical position changes. Distances, windage, velocity, energy and time,
+and the summary values such as \code{max_range}, \code{time_of_flight} and \code{impact_velocity}, are
+not touched.
+}
+\seealso{
+\code{\link[=dsf_table]{dsf_table()}}, \code{\link[=derive_dsf_point]{derive_dsf_point()}}
 }

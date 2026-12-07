@@ -7,8 +7,11 @@
 reticle_catalog()
 }
 \value{
-A \code{data.frame} with columns \code{id}, \code{display_name}, \code{source}, \code{notes}.
+A \code{data.frame} with one row per reticle and the columns \code{id} (the name to give
+\code{\link[=reticle_by_id]{reticle_by_id()}}), \code{display_name}, \code{source} (text on where the geometry comes from) and
+\code{notes}.
 }
 \description{
-List all built-in named reticles in \code{reticle_catalog}
+These are generic reticles. None copies a manufacturer's layout. Get one with
+\code{\link[=reticle_by_id]{reticle_by_id()}}.
 }

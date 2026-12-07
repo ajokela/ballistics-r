@@ -7,19 +7,37 @@
 import_a7p(bytes = NULL, file = NULL, name_override = NULL, zero_click = NULL)
 }
 \arguments{
-\item{bytes}{An R \code{raw} vector of \code{.a7p} file bytes (or supply \code{file}).}
+\item{bytes}{An R \code{raw} vector holding the bytes of the \code{.a7p} file (or give \code{file}).}
 
-\item{file}{Optional file path to read \code{.a7p} bytes from disk.}
+\item{file}{Optional path to a \code{.a7p} file. If given, \code{bytes} is ignored and the file is
+read from disk.}
 
-\item{name_override}{Optional replacement profile name.}
+\item{name_override}{Optional text. Replaces the profile name stored in the file.}
 
-\item{zero_click}{Optional source-device click graduation (e.g. \code{"0.1mil"}) to
-convert stored device zero clicks into linear POI offsets.}
+\item{zero_click}{Optional text such as \code{"0.1mil"} or \code{"0.25moa"}: the click size of the
+device that made the file. The file stores the zero as device clicks, and this lets them be
+turned into a distance offset.}
 }
 \value{
-Named list with \code{profile}, \code{envelope}, \code{unknown_field_count}, and
-\code{report} (\code{mapped}, \code{unmapped}, \code{warnings}).
+A named list:
+\itemize{
+\item \code{profile}: the profile as a named list in METRIC units (\code{units = "metric"}: \code{velocity}
+in m/s, \code{mass} in grams, \code{diameter}, \code{bullet_length} and \code{sight_height} in millimetres,
+\code{twist_rate} in millimetres per turn, \code{zero_distance} in metres, \code{temperature} in
+degrees C, \code{pressure} in hPa, \code{humidity} in percent). It can have \code{bc_segments} (with
+\code{velocity_mps} in m/s) or a \code{drag_curve}. See \code{\link[=validate_profile]{validate_profile()}} for every field.
+\item \code{envelope}: how the file was wrapped, as text (for example \code{"Verified"}).
+\item \code{unknown_field_count}: whole number, how many fields in the file the importer did not
+recognise.
+\item \code{report}: a list with \code{mapped} (a \code{data.frame} with one row per value carried over:
+\code{source} (file field), \code{raw_value} and \code{converted_value} (both as text) and
+\code{destination} (profile field)), \code{unmapped} (a \code{data.frame} of \code{source} and
+\code{explanation}, for what could not be carried over, such as powder temperature
+sensitivity) and \code{warnings} (character vector).
+}
 }
 \description{
-Import an ArcherBC2 \code{.a7p} binary ballistic profile
+An \code{.a7p} file is a ballistic profile exported by the ArcherBC2 app and by some rifle
+scopes. The file's checksum is checked first. A file with the wrong checksum, one that is
+too short, or one with air that cannot exist is refused with an error.
 }

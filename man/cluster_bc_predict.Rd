@@ -13,21 +13,24 @@ cluster_bc_predict(
 )
 }
 \arguments{
-\item{caliber_in}{Bullet diameter (inches).}
+\item{caliber_in}{Bullet diameter, in inches.}
 
-\item{weight_grains}{Bullet mass (grains).}
+\item{weight_grains}{Bullet mass, in grains.}
 
-\item{bc}{Nominal ballistic coefficient.}
+\item{bc}{Nominal ballistic coefficient, lb/in^2.}
 
-\item{drag_model}{Drag model string (any case).}
+\item{drag_model}{Drag model string (any case) that \code{bc} is in.}
 
-\item{velocity_fps}{Optional velocity (fps) to compute multiplier & corrected BC.}
+\item{velocity_fps}{Optional velocity, in feet per second, to compute the multiplier and
+corrected BC. With \code{NULL}, \code{multiplier} and \code{corrected_bc} are \code{NULL}.}
 }
 \value{
-Named list with \code{cluster_id}, \code{cluster_name}, \code{multiplier}, \code{corrected_bc}. The
-correction is G7-only (its velocity ladders are G7-derived): for any other drag model the
-BC comes back unchanged and \code{multiplier} is 1.
+A named list with \code{cluster_id} (integer 0 to 3), \code{cluster_name} (\code{"Standard Long-Range"}, \code{"Low-Drag Specialty"}, \code{"Light Varmint/Target"} or \code{"Heavy Magnum"}),
+\code{multiplier} (the BC correction factor at \code{velocity_fps}, no unit) and \code{corrected_bc} (\code{bc}
+times \code{multiplier}, lb/in^2). The correction is G7-only (its velocity ladders are
+G7-derived): for any other drag model the BC comes back unchanged and \code{multiplier} is 1.
 }
 \description{
-Predict empirical BC degradation cluster and optional velocity-adjusted BC
+Puts a bullet in one of four groups by caliber, weight and BC, and (when a velocity is given)
+returns a multiplier for how much its BC has fallen at that speed.
 }

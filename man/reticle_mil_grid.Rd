@@ -7,13 +7,36 @@
 reticle_mil_grid(spacing_mil = 0.5, extent_mil = 10)
 }
 \arguments{
-\item{spacing_mil}{Mark spacing in MIL.}
+\item{spacing_mil}{Mark spacing in mil, above 0 (default 0.5).}
 
-\item{extent_mil}{Maximum extent in MIL.}
+\item{extent_mil}{Distance of the outermost mark from the centre, in mil. At least
+\code{spacing_mil} (default 10). Marks sit at multiples of \code{spacing_mil} up to this.}
 }
 \value{
 Named list (\code{ReticleDescription}).
 }
 \description{
-Generate a uniform MIL hash grid reticle
+A cross, not a filled grid: hash marks along the vertical and horizontal lines, every
+\code{spacing_mil}, out to \code{extent_mil}, plus a centre mark. The result is first focal plane.
 }
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+

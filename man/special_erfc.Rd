@@ -7,11 +7,11 @@
 special_erfc(x)
 }
 \arguments{
-\item{x}{Numeric vector.}
+\item{x}{Numeric vector (no unit).}
 }
 \value{
-Numeric vector.
+Numeric vector, the same length as \code{x}, with values between 0 and 2.
 }
 \description{
-Complementary error function erfc(x) (vectorized)
+Equals 1 minus \code{\link[=special_erf]{special_erf()}}. \code{NA} stays \code{NA}.
 }

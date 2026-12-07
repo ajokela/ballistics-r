@@ -18,29 +18,52 @@ aerodynamic_jump(
 )
 }
 \arguments{
-\item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
+\item{muzzle_velocity_mps}{Muzzle velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{crosswind_mps}{Crosswind (m/s).}
+\item{crosswind_mps}{Crosswind speed, in m/s. POSITIVE for a wind from the RIGHT.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{mass_kg}{Mass (kg).}
+\item{mass_kg}{Bullet mass, in kilograms.}
 
-\item{barrel_length_m}{Barrel length (m).}
+\item{barrel_length_m}{Barrel length, in metres (default 0.6096, 24 inches).}
 
-\item{twist_rate_calibers}{Twist rate in calibers/turn.}
+\item{twist_rate_calibers}{Twist rate in calibers per turn (twist length divided by bullet
+diameter; 1:10 inch on a .308 bullet is about 32.5).}
 
-\item{is_right_twist}{Logical.}
+\item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 
-\item{initial_yaw_rad}{Initial yaw (rad).}
+\item{initial_yaw_rad}{Initial yaw, in radians.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 }
 \value{
-Named list with all 6 \code{AerodynamicJumpComponents} fields.
+A named list of 6 numbers (all 0 when the velocity, caliber, mass or twist is 0 or
+below):
+\itemize{
+\item \code{vertical_jump_moa}: vertical jump at 100 yards, in MOA, positive UP (a right-hand twist
+jumps up in a wind from the right).
+\item \code{horizontal_jump_moa}: horizontal jump at 100 yards, in MOA (small).
+\item \code{jump_angle_rad}: total size of the jump, radians (never negative).
+\item \code{magnus_component_moa}: the Magnus share, 80 percent of \code{abs(vertical_jump_moa)}.
+\item \code{yaw_component_moa}: the yaw share, 20 percent of \code{abs(vertical_jump_moa)}.
+\item \code{stabilization_factor}: how well stabilised the bullet is, \verb{0..1} (an Sg estimate divided
+by 1.5, capped at 1).
+}
 }
 \description{
-Detailed aerodynamic jump components
+An older step-by-step estimate of aerodynamic jump. The trajectory solver does NOT use it (it
+uses \code{\link[=litz_crosswind_jump]{litz_crosswind_jump()}}). The two can disagree by several times: for a 175 grain .308 at
+792 m/s with a 10 mph crosswind this gives about 0.07 MOA and the Litz estimator about 0.47.
+Treat this as a study tool. It splits the vertical jump into
+fixed 80 percent Magnus and 20 percent yaw parts. The engine notes a sign quirk in its horizontal
+figure, so do not rely on the sign of \code{horizontal_jump_moa}.
+}
+\examples{
+# 175 gr .308 at 2600 fps (792 m/s), 1:10 twist, 10 mph (4.47 m/s) wind from the right
+spin <- spin_rate(792, 10)$rad_s
+j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_calibers = 32.5)
+j$vertical_jump_moa  # positive = the shot lands higher
 }

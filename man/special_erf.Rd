@@ -7,11 +7,11 @@
 special_erf(x)
 }
 \arguments{
-\item{x}{Numeric vector.}
+\item{x}{Numeric vector (no unit).}
 }
 \value{
-Numeric vector.
+Numeric vector, the same length as \code{x}, with values between -1 and 1.
 }
 \description{
-Error function erf(x) from \code{ballistics_engine::special} (vectorized)
+The standard error function. For example \code{special_erf(1)} is about 0.8427. \code{NA} stays \code{NA}.
 }

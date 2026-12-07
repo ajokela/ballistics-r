@@ -27,9 +27,11 @@ solve_trajectory(
 
 \item{time_step}{Optional integration time step in seconds.}
 
-\item{wind_segments}{Optional downrange wind segments: a \code{data.frame} or list with
-\code{speed_kmh}, \code{angle_deg} (wind-FROM, degrees), \code{until_m} and optional \code{vertical_mps}.
-These keys state their units and are read in them whatever \code{units} is.}
+\item{wind_segments}{Optional wind that changes with range: a \code{data.frame} (one row per
+segment) or list with \code{speed_kmh} (km/h), \code{angle_deg} (degrees the wind blows FROM: 0 =
+headwind, 90 = from the right), \code{until_m} (metres downrange where the segment ends) and
+optional \code{vertical_mps} (m/s, positive up). These keys are read in their own units
+whatever \code{units} is. When given, they replace \code{wind}. See \link{wind_segments}.}
 
 \item{atmo_segments}{Optional downrange atmosphere segments with \code{temperature_c},
 \code{pressure_hpa}, \code{humidity_percent} and \code{until_m}, read in those units whatever \code{units} is.}
@@ -39,18 +41,42 @@ These keys state their units and are read in them whatever \code{units} is.}
 \item{auto_zero}{Logical; if \code{TRUE} and \code{inputs$muzzle_angle} is not set,
 automatically solves the zero launch angle at \code{inputs$target_distance}
 before integrating. The rifle is zeroed on its line of sight
-(\code{muzzle_height + sight_height}), as the CLI zeroes, unless
-\code{inputs$target_height} gives another zero height in the same frame.}
+(\code{muzzle_height + sight_height}), as the CLI and the browser terminal zero.
+\code{inputs$target_height} does not move the zero; to zero high or low, set
+\code{inputs$zero_poi_vertical_m}.}
 }
 \value{
-An object of S3 class \code{"ballistics_trajectory"}. Its \code{points} data frame has
-\code{x} (downrange), \code{y} (height in the solver's frame: the muzzle starts at
-\code{muzzle_height}, 0 by default), \code{z} (lateral, positive right), and \code{drop}, the drop
-below the line of sight (\code{line_of_sight_height_m - y}, positive below), the same
-quantity as \code{solve_v1()}'s \code{drop_m} and the CLI's Drop column. In imperial, \code{x} is in
-yards, \code{y}, \code{z}, \code{drop} and \code{max_height} are in inches, and every converted field is
-named for its unit: \code{line_of_sight_height_in}, \code{station_speed_of_sound_fps} and
-\code{mach_1_2_distance_yd} / \code{mach_1_0_distance_yd} / \code{mach_0_9_distance_yd}.
+A list of class \code{"ballistics_trajectory"}. Units are metric (m, m/s, J) unless
+\code{units = "imperial"}, which gives yards for distances along the range, inches for
+heights and drops, fps and ft-lb, and renames each converted \verb{*_m} / \verb{*_mps} field for its
+unit (\verb{*_yd}, \verb{*_in}, \verb{*_fps}).
+\itemize{
+\item \code{points}: a data frame, one row per integration step: \code{time} (s); \code{x}, the distance
+downrange; \code{y}, the height in the solver's frame (the muzzle starts at
+\code{muzzle_height}, 0 by default, so the line of sight is at \code{muzzle_height + sight_height}); \code{z}, sideways, positive right; \code{velocity_magnitude};
+\code{kinetic_energy}; \code{drag_coefficient}; and \code{drop}, the drop below the line of sight
+(positive below), the CLI's Drop column and \code{solve_v1()}'s \code{drop_m}.
+\item \code{sampled_points}: with \code{enable_trajectory_sampling = TRUE} in the inputs, one row
+every \code{sample_interval}: \code{distance_m}, \code{drop_m} (below the line of sight),
+\code{wind_drift_m} (the sideways position, positive right), \code{velocity_mps},
+\code{energy_j}, \code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex},
+\code{mach_transition}). In imperial they are
+\code{distance_yd}, \code{drop_in}, \code{wind_drift_in}, \code{velocity_fps}, \code{energy_ftlb}.
+\item \code{max_range}: the distance the solve reached; \code{max_height}: the highest \code{y};
+\code{time_of_flight} (s); \code{impact_velocity} and \code{impact_energy}: speed and energy at the
+last point.
+\item \code{termination}: why the solve stopped: \code{"max_range"}, \code{"ground_threshold"},
+\code{"time_limit"} or \code{"velocity_floor"}.
+\item \code{line_of_sight_height_m}, \code{station_speed_of_sound_mps}, \code{projectile_mass_kg}.
+\item \code{mach_1_2_distance_m}, \code{mach_1_0_distance_m}, \code{mach_0_9_distance_m}: where the bullet
+slows through Mach 1.2, 1.0 and 0.9; \code{NULL} if it never does within the range.
+\item With the matching effect enabled (otherwise \code{NULL}): \code{aerodynamic_jump}
+(\code{vertical_jump_moa}, \code{horizontal_jump_moa}, \code{jump_angle_rad},
+\code{magnus_component_moa}, \code{yaw_component_moa}, \code{stabilization_factor});
+\code{angular_state} (\code{pitch_angle}, \code{yaw_angle} in rad; \code{pitch_rate}, \code{yaw_rate} in
+rad/s; \code{precession_angle}, \code{nutation_phase}, accumulated, in rad); \code{max_yaw_angle} and
+\code{max_precession_angle} (rad); \code{min_pitch_damping}; \code{transonic_mach}.
+}
 }
 \description{
 Runs \code{ballistics_engine::TrajectorySolver} and returns summary metrics plus

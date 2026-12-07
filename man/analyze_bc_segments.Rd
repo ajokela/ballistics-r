@@ -14,21 +14,25 @@ analyze_bc_segments(
 )
 }
 \arguments{
-\item{segments}{Velocity-banded BC segments \code{data.frame}/list.}
+\item{segments}{Velocity-banded BC segments: a \code{data.frame} or list with \code{velocity_min} and
+\code{velocity_max} (both fps, always) and \code{bc_value} (lb/in^2). See \code{\link[=convert_bc_segments]{convert_bc_segments()}}.}
 
 \item{source_model}{Source drag model.}
 
-\item{target_model}{Target drag model.}
+\item{target_model}{Target drag model for the conversion.}
 
-\item{candidates}{Character vector of candidate drag models.}
+\item{candidates}{Character vector of candidate drag models for the recommendation.}
 
-\item{speed_of_sound_fps}{Speed of sound in fps.}
+\item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 
-\item{format}{Optional output format (\code{NULL} for list, or \code{"table"}, \code{"csv"}, \code{"json"}).}
+\item{format}{Optional output format. \code{NULL} returns a list; \code{"table"}, \code{"csv"} or \code{"json"}
+returns the report as text.}
 }
 \value{
-Named list (\code{BcSegmentAnalysisV1}) or formatted string.
+With \code{format = NULL}, a named list (\code{BcSegmentAnalysisV1}) of two parts: \code{conversion}
+(the result of \code{\link[=convert_bc_segments]{convert_bc_segments()}}) and \code{recommendation} (the result of
+\code{\link[=recommend_bc_family]{recommend_bc_family()}}). Otherwise a character string.
 }
 \description{
-Convert and analyze velocity-banded BC segments with family recommendation
+Does \code{\link[=convert_bc_segments]{convert_bc_segments()}} and \code{\link[=recommend_bc_family]{recommend_bc_family()}} in one call.
 }

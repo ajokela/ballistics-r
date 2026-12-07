@@ -12,17 +12,29 @@ calculate_atmosphere(
 )
 }
 \arguments{
-\item{altitude_m}{Numeric vector of altitudes in meters.}
+\item{altitude_m}{Numeric vector of altitudes above mean sea level, in metres. \code{NA} gives
+\code{NA}.}
 
-\item{temp_override_c}{Optional temperature override in Celsius.}
+\item{temp_override_c}{Optional temperature in degrees Celsius, used at EVERY altitude
+instead of the standard temperature for that altitude.}
 
-\item{press_override_hpa}{Optional station pressure override in hPa.}
+\item{press_override_hpa}{Optional pressure in hPa, used at EVERY altitude instead of the
+standard pressure for that altitude. It is applied as given (it is not lapsed with
+altitude).}
 
-\item{humidity_percent}{Relative humidity percent (default \code{50}).}
+\item{humidity_percent}{Relative humidity in percent, \verb{0..100} (default \code{50}). A single
+number, used for every altitude. A value outside \verb{0..100} is clamped, not refused.}
 }
 \value{
-A \code{data.frame} with \code{altitude_m}, \code{density_kg_m3}, and \code{speed_of_sound_mps}.
+A \code{data.frame} with one row per altitude and three numeric columns:
+\itemize{
+\item \code{altitude_m}: the altitude you passed, m.
+\item \code{density_kg_m3}: moist-air density, kg/m^3.
+\item \code{speed_of_sound_mps}: speed of sound in moist air, m/s.
+}
 }
 \description{
-Calculate air density and speed of sound at one or more altitudes
+For each altitude the function uses the ICAO standard atmosphere (the "textbook" air for
+that height) unless you override the temperature or the pressure. It then returns the humid
+air density and speed of sound.
 }

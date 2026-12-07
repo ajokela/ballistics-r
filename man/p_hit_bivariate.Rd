@@ -7,19 +7,26 @@
 p_hit_bivariate(var_drop, var_wind, cov, target)
 }
 \arguments{
-\item{var_drop}{Drop variance (m^2).}
+\item{var_drop}{Variance of the vertical impact, in square metres (m^2). This is the
+square of the standard deviation in metres.}
 
-\item{var_wind}{Windage variance (m^2).}
+\item{var_wind}{Variance of the sideways impact, in m^2.}
 
-\item{cov}{Drop-windage covariance (m^2).}
+\item{cov}{Covariance of the vertical and sideways impact, in m^2 (0 if they are
+unrelated).}
 
-\item{target}{Target geometry list: either \code{list(circle = list(radius_m = ...))}
-/ \code{list(rect = list(width_m = ..., height_m = ...))} or the flat shorthand
-\code{list(radius_m = ...)} / \code{list(width_m = ..., height_m = ...)}.}
+\item{target}{Target geometry list, in metres, centred on the average impact point:
+either \code{list(circle = list(radius_m = ...))} / \code{list(rect = list(width_m = ..., height_m = ...))} or the flat shorthand \code{list(radius_m = ...)} /
+\code{list(width_m = ..., height_m = ...)}. \code{radius_m} is the circle's radius. For a
+rectangle, \code{width_m} is the full sideways extent and \code{height_m} the full up-down extent
+(not half-extents). A target with no area gives 0.}
 }
 \value{
-Hit probability in \verb{[0, 1]}.
+Hit probability in \verb{[0, 1]}. It is 1 if both variances are 0 and the target has
+area.
 }
 \description{
-Bivariate normal hit probability over a rectangular or circular target
+The chance that a shot lands inside a target when its miss is spread as a two-way
+bell curve (vertical and sideways, possibly correlated). The target is centred on the
+average impact point (there is no offset).
 }

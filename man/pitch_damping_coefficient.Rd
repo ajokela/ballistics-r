@@ -7,15 +7,18 @@
 pitch_damping_coefficient(mach, bullet_type = "match")
 }
 \arguments{
-\item{mach}{Numeric vector of Mach numbers.}
+\item{mach}{Numeric vector of Mach numbers (velocity divided by the speed of sound).}
 
 \item{bullet_type}{Pitch-damping bullet type: \code{"match"} (the match boat-tail set),
 \code{"match_boat_tail"}, \code{"match_flat_base"}, \code{"vld"}, \code{"hunting"} or \code{"fmj"}. Any other
 name is an error.}
 }
 \value{
-Numeric vector of pitch damping coefficients.
+Numeric vector of pitch damping coefficients (no unit), one per \code{mach}. \code{NA} gives
+\code{NA}.
 }
 \description{
-Pitch damping coefficient \code{C_mq + C_m_alpha_dot} vs. Mach (vectorized)
+How strongly the air damps the bullet's nodding motion. Negative means damping. For most bullet
+types it turns positive (destabilizing) in the transonic and low supersonic band; the \code{"vld"}
+set stays negative. Below Mach 0.8 it is a constant for the bullet type.
 }

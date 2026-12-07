@@ -7,13 +7,28 @@
 confidence_ellipse(wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of lateral impacts.}
+\item{wind_drift}{Numeric vector of sideways positions of the impacts (the first axis of
+the ellipse). Any length unit, but use the same unit as \code{drop}.}
 
-\item{drop}{Numeric vector of vertical impacts.}
+\item{drop}{Numeric vector of vertical positions of the impacts (the second axis), the
+same length as \code{wind_drift} and in the same unit.}
 }
 \value{
-Named list with \code{center_x}, \code{center_y}, \code{semi_major}, \code{semi_minor}, \code{angle_rad}.
+A named list, in the unit you passed in except for the angle:
+\itemize{
+\item \code{center_x}: mean of \code{wind_drift}.
+\item \code{center_y}: mean of \code{drop}.
+\item \code{semi_major}: half the length of the long axis of the ellipse.
+\item \code{semi_minor}: half the length of the short axis.
+\item \code{angle_rad}: radians, the direction of the long axis, measured from the \code{wind_drift}
+axis toward the \code{drop} axis, between -pi/2 and pi/2. Near 0 means the group is
+widest sideways; near plus or minus pi/2 means it is tallest.
+}
+
+All five are 0 if there are fewer than 2 points or the vectors differ in length.
 }
 \description{
-95\% confidence ellipse from 2D impact coordinates
+Fits an ellipse to a group of impacts. The ellipse is centred on the mean impact. Its
+axes follow the directions in which the group is widest and narrowest. It is sized so
+that about 95 percent of impacts from a normal (bell-curve) group fall inside.
 }

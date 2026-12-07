@@ -7,10 +7,11 @@
 bc5d_table_from_bytes(bytes)
 }
 \arguments{
-\item{bytes}{An R \code{raw} vector.}
+\item{bytes}{An R \code{raw} vector holding the contents of a 5D table file.}
 }
 \value{
-An opaque handle of class \code{"Bc5dTableHandle"}.
+A handle of class \code{"Bc5dTableHandle"}, with the same methods as the one from
+\code{\link[=bc5d_table_load]{bc5d_table_load()}}.
 }
 \description{
 Parse a 5D ML BC table (\code{Bc5dTable}) from raw bytes

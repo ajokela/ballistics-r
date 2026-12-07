@@ -10,8 +10,18 @@ bc_table_load(path)
 \item{path}{File path to the binary BC table.}
 }
 \value{
-An opaque handle of class \code{"BcTableHandle"}.
+A handle of class \code{"BcTableHandle"}. Methods (call with \code{$}):
+\itemize{
+\item \code{lookup(bc, bc_type, mass, length, velocity)}: the correction factor (no unit) to multiply
+the published BC by. \code{bc} is the published BC (lb/in^2), \code{bc_type} is \code{"G1"} or \code{"G7"},
+\code{mass} is in grains, \code{length} is the bullet length in inches and \code{velocity} is the
+current velocity in feet per second.
+\item \code{lookup_with_caliber(bc, bc_type, mass_grains, caliber_inches, velocity_fps)}: the same,
+with the bullet length estimated from the mass and caliber (inches).
+\item \code{info()}: a named list of \code{version} (integer), \code{total_cells} (number of table entries) and
+\code{dimensions} (text of the form \code{BCxMASSxLENGTHxVELOCITYxTYPES}, the number of bins on each axis).
+}
 }
 \description{
-Load a legacy offline binary BC correction table (\code{BcCorrectionTable})
+An older table of BC correction factors by BC, bullet mass, bullet length and velocity.
 }

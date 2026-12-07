@@ -12,17 +12,19 @@ quick_drop_estimate(
 )
 }
 \arguments{
-\item{muzzle_velocity_fps}{Muzzle velocity (fps).}
+\item{muzzle_velocity_fps}{Muzzle velocity, in feet per second. At 0 or below the drop is 0.}
 
-\item{distance_yards}{Range (yards).}
+\item{distance_yards}{Range, in yards. At 0 or below the drop is 0.}
 
-\item{bullet_mass_grains}{Bullet mass (grains).}
+\item{bullet_mass_grains}{Bullet mass, in grains. Not used; kept for compatibility.}
 
-\item{bc}{Ballistic coefficient.}
+\item{bc}{Ballistic coefficient (G1, in lb/in^2).}
 }
 \value{
-Estimated drop in inches.
+Estimated drop below the bore line, in INCHES (the engine gives metres and this
+function converts).
 }
 \description{
-Fast ballistic drop approximation (inches)
+A rough bore-line drop for a horizontal shot in standard sea-level air, using a G1 ballistic
+coefficient. The bullet mass does not change the result.
 }

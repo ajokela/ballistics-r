@@ -7,11 +7,12 @@
 special_ln_gamma(x)
 }
 \arguments{
-\item{x}{Numeric vector.}
+\item{x}{Numeric vector (no unit).}
 }
 \value{
-Numeric vector.
+Numeric vector, the same length as \code{x}.
 }
 \description{
-Log-gamma function ln Gamma(x) (vectorized)
+The natural log of the gamma function. For a whole number n it is the log of
+(n - 1) factorial. \code{NA} stays \code{NA}.
 }

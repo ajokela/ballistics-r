@@ -12,17 +12,20 @@ courtney_miller_plastic_tip(
 )
 }
 \arguments{
-\item{uncorrected_sg}{Uncorrected Miller Sg.}
+\item{uncorrected_sg}{Uncorrected Miller Sg (no unit).}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Caliber, in inches.}
 
-\item{total_length_inches}{Total length including tip (inches).}
+\item{total_length_inches}{Total length including tip, in inches.}
 
-\item{tip_length_inches}{Plastic tip length (inches).}
+\item{tip_length_inches}{Plastic tip length, in inches.}
 }
 \value{
-Corrected Sg.
+Corrected Sg (no unit).
 }
 \description{
-Courtney-Miller plastic-tip stability correction
+A plastic-tipped bullet is more stable than the standard Miller formula says, because the tip
+adds length but almost no weight. The Sg is multiplied by \code{(1 + L^2) / (1 + Lm^2)}, with
+\code{L} the total length and \code{Lm} the length without the tip, both in calibers. The Sg is returned
+unchanged when the tip length is not between 0 and the total length.
 }

@@ -13,19 +13,61 @@ hold_point_in_reticle(
 )
 }
 \arguments{
-\item{drop_mil}{Required holdover (MIL, positive down).}
+\item{drop_mil}{Required holdover in true mil, positive below the line of sight (the
+bullet's drop as an angle).}
 
-\item{wind_mil}{Required wind hold (MIL, positive right).}
+\item{wind_mil}{Required wind hold in true mil, positive when the wind pushes the bullet to
+the right (so the hold point is right of the centre).}
 
-\item{magnification}{Scope magnification.}
+\item{magnification}{Scope magnification, no unit, above 0 (default 10). It only changes the
+result for a second focal plane reticle.}
 
-\item{reticle}{Named list (\code{ReticleDescription}).}
+\item{reticle}{Named list (\code{ReticleDescription}), see "Reticle description".}
 
-\item{format}{Optional text format (\code{NULL} for structured list, or \code{"table"} / \code{"json"}).}
+\item{format}{\code{NULL} (default) returns the list. \code{"table"} or \code{"json"} returns text.}
 }
 \value{
-Named list (\code{ReticleHold}) or formatted string.
+With \code{format = NULL}, a named list:
+\itemize{
+\item \code{down_mil}, \code{right_mil}: the hold point, true mil from the centre (equal to \code{drop_mil} and
+\code{wind_mil}).
+\item \code{nearest_mark}: the position of the nearest mark in \code{reticle$marks}, counted from ZERO.
+The mark itself is \code{reticle$marks[[nearest_mark + 1]]}.
+\item \code{nearest_mark_distance_mil}: distance from the hold point to that mark, true mil.
+\item \code{off_reticle}: \code{TRUE} if the hold lies outside the area covered by the marks, enlarged by
+20 percent of its width and height. If every mark has the same \code{right_mil} (a ladder with
+no windage marks), any wind hold counts as off the reticle.
+\item \code{mark_scale}: the factor applied to the marks: \code{reference_magnification / magnification}
+for second focal plane, exactly 1 for first.
+}
+
+With \code{format} set, a character string.
 }
 \description{
-Locate a \verb{(drop_mil, wind_mil)} hold point within a reticle
+Shows where a firing solution lands in a reticle: which mark is nearest and whether the
+hold has run off the marked part of the reticle. The hold itself is just your solution
+carried through, because a hold is a true angle: you put the point \code{drop_mil} below and
+\code{wind_mil} right of the centre on the target. For a second focal plane reticle the marks
+are scaled to the magnification before the nearest one is found.
 }
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+

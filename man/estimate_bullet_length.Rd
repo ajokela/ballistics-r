@@ -7,13 +7,14 @@
 estimate_bullet_length(diameter_m, mass_kg)
 }
 \arguments{
-\item{diameter_m}{Bullet diameter (m).}
+\item{diameter_m}{Bullet diameter, in metres.}
 
-\item{mass_kg}{Bullet mass (kg).}
+\item{mass_kg}{Bullet mass, in kilograms.}
 }
 \value{
-Estimated bullet length in meters.
+Estimated bullet length, in metres.
 }
 \description{
-Estimate bullet length (meters) from diameter and mass
+Assumes a bullet of constant density (7600 kg/m^3), and keeps the result between 1.2 and 6.5
+calibers long. It returns 0 for a diameter or mass of 0 or below.
 }

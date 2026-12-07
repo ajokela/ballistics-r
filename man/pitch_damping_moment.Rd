@@ -15,15 +15,15 @@ pitch_damping_moment(
 )
 }
 \arguments{
-\item{pitch_rate_rad_s}{Pitch rate (rad/s).}
+\item{pitch_rate_rad_s}{Pitch rate, in radians per second.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{length_m}{Length (m).}
+\item{length_m}{Bullet length, in metres. Not used; kept for compatibility.}
 
 \item{mach}{Mach number.}
 
@@ -32,8 +32,9 @@ pitch_damping_moment(
 name is an error.}
 }
 \value{
-Pitch damping moment (N*m).
+Pitch damping moment, in newton-metres.
 }
 \description{
-Pitch damping aerodynamic moment (N*m)
+The twisting force of the air that opposes the bullet's nodding. Its sign is opposite to
+\code{pitch_rate_rad_s} (it opposes the motion), and it is 0 when the pitch rate or velocity is 0.
 }

@@ -14,21 +14,24 @@ advanced_yaw_of_repose(
 )
 }
 \arguments{
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{crosswind_mps}{Crosswind (m/s).}
+\item{crosswind_mps}{Crosswind, in m/s. Ignored.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3. Ignored.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres. Ignored.}
 }
 \value{
-Yaw angle (rad).
+Yaw of repose, in radians (a magnitude).
 }
 \description{
-Legacy advanced yaw of repose helper
+Retained for compatibility and deprecated in the engine. It returns the yaw of repose of a
+fixed reference projectile (a 175 grain .308 style bullet), worked out from \code{velocity_mps},
+\code{spin_rate_rad_s} and \code{stability_factor}. \code{crosswind_mps}, \code{air_density_kg_m3} and \code{caliber_m}
+are ignored. For a projectile of your own use \code{\link[=limit_cycle_yaw]{limit_cycle_yaw()}} with its inertias.
 }

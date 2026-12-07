@@ -14,21 +14,23 @@ epicyclic_motion(
 )
 }
 \arguments{
-\item{spin_inertia}{Ix (kg*m^2).}
+\item{spin_inertia}{Ix, in kg*m^2.}
 
-\item{transverse_inertia}{Iy (kg*m^2).}
+\item{transverse_inertia}{Iy, in kg*m^2.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 
-\item{time_s}{Time (s).}
+\item{time_s}{Time, in seconds.}
 
-\item{initial_yaw_rad}{Initial yaw (rad).}
+\item{initial_yaw_rad}{Initial yaw, in radians.}
 }
 \value{
-Named list with \code{pitch_rad} and \code{yaw_rad}.
+A named list with \code{pitch_rad} and \code{yaw_rad}, both in radians.
 }
 \description{
-Compute instantaneous epicyclic \verb{(pitch_rad, yaw_rad)} at time \code{t}
+The nose position at time \code{time_s} for a stable bullet that starts with a yaw disturbance and
+no initial rate. If \code{stability_factor} is 1 or below, or the spin is 0, both values equal
+\code{initial_yaw_rad}.
 }

@@ -12,17 +12,20 @@ epicyclic_frequencies(
 )
 }
 \arguments{
-\item{spin_inertia}{Axial inertia Ix (kg*m^2).}
+\item{spin_inertia}{Axial moment of inertia Ix, in kg*m^2.}
 
-\item{transverse_inertia}{Transverse inertia Iy (kg*m^2).}
+\item{transverse_inertia}{Transverse moment of inertia Iy, in kg*m^2.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{stability_factor}{Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 }
 \value{
-Named list with \code{precession_rad_s} and \code{nutation_rad_s}.
+A named list with \code{precession_rad_s} (the slow mode) and \code{nutation_rad_s} (the fast
+mode), both in radians per second.
 }
 \description{
-Epicyclic precession and nutation frequencies (rad/s)
+A spinning bullet's nose moves in two circles at once: a slow one (precession) and a fast,
+small one (nutation). Both are zero when \code{stability_factor} is 1 or below (the bullet is not
+gyroscopically stable) or \code{transverse_inertia} is 0.
 }

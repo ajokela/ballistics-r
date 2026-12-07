@@ -7,10 +7,13 @@
 perturbation_axes_in_group(group)
 }
 \arguments{
-\item{group}{Group name (e.g. \code{"atmosphere"}, \code{"wind"}, \code{"muzzle_velocity"}).}
+\item{group}{Group name, one of \code{"projectile_drag"}, \code{"muzzle_velocity"},
+\code{"zero_sight_geometry"}, \code{"atmosphere"}, \code{"wind"}, \code{"shot_geometry"} or \code{"effects"}.
+\code{\link[=perturbation_axes]{perturbation_axes()}} lists each axis with its group.}
 }
 \value{
-Character vector of axis names.
+Character vector of the axis names in that group (for \code{"wind"}: \code{"wind_speed"},
+\code{"wind_direction"} and \code{"wind_vertical"}). An unknown group is an error.
 }
 \description{
 List perturbation axes belonging to a named \code{InputGroup}

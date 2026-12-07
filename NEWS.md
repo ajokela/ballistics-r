@@ -1,3 +1,71 @@
+# ballistics (development version)
+
+## Zeroing
+
+- **changed** `calculate_zero_angle()` and `calculate_zero_range()` take `target_height` as
+  an offset from the line of sight, positive up, as the CLI's `ballistics zero
+  --target-height` does. `0`, now the default, zeroes on the line of sight; `NULL` still
+  means the same. In 0.51.0.1 an explicit `0` still meant the bore line, one sight height
+  low, so a script that kept `target_height = 0` from the 0.51.0 usage line got the bore-line
+  angle: for a 175 gr .308 at 2650 fps (G7 BC 0.262, 1.5 in sight height, 100 yd zero),
+  0.720 mrad instead of the CLI's 1.137 mrad.
+- **changed** `solve_trajectory(auto_zero = TRUE)` always zeroes on the line of sight, as the
+  CLI and the browser terminal do, and no longer reads `inputs$target_height`. That field is
+  the target's height above the ground, used with `drops_reference = "target"`; to zero high
+  or low, set `zero_poi_vertical_m`.
+
+## Cards
+
+- Printing a card from `come_ups()`, `range_table()` or `wind_card()` shows its table, zero
+  and units; it printed only the number of rows. `as.data.frame()` returns the rows as a data
+  frame, with one `wind_<speed>` column per wind speed on a wind card.
+- New help page `?card_request` lists every card request field with its unit in both unit
+  systems, and every column of the returned card.
+
+## Wind
+
+- New help page `?wind_segments` defines the segment fields, their units, the wind-from
+  direction convention, which segment applies at which range, and the wind vector
+  convention. `?wind_sock` documents the handle's methods.
+
+## Printed results
+
+- Printing an `error_budget()` shows each range's drop and windage spread, its 95% ellipse,
+  its hit probability, the sources ranked by their share of the spread, and the sources the
+  budget could not use; it printed only the number of ranges.
+- Printing a `tolerance_envelope()` shows each input's nominal value and the low and high
+  values at which the impact leaves the target; it printed only the number of inputs.
+- Printing a `compute_wez()` result adds each range's main error source and the share of the
+  spread from the wind call, the muzzle-velocity spread and everything else.
+- Printing a `run_monte_carlo()` result adds the spread at the target, the share of shots that
+  fell short, and the impact velocity. These results are in metric units whatever `units`
+  was, and the print now says so.
+
+## Uncertainty and air
+
+- **changed** `run_monte_carlo_adaptive()` stops by the CLI's `monte-carlo --adaptive`
+  defaults: a confidence half-width of 0.02, at least 1000 and at most 100000 trials, in
+  batches of 500. It used 0.05, 50, 2000 and 50, and filled a field left out of
+  `convergence` with yet other values (0.02, 100, 10000, 100). Calls that pass every field
+  are unchanged; calls that rely on the defaults run more trials and report a tighter
+  interval.
+- `tolerance_envelope()` requires `domains` and names any axis that lacks one. Its default
+  was `NULL`, but every call without a domain for each axis failed.
+- `wilson_interval()` and a confidence sequence's `$update_batch()` refuse more hits than
+  trials; they returned an interval.
+- `perturbation_with_axis()` reads a drag model or twist hand in any case (`"g7"`,
+  `"Left"`), as `solve_request_v1()` does. It refused `"g1"` and `"Left"`.
+- `air_at()` gives `NA` for the pressure of uniform air; it gave `0`.
+- `density_altitude()` reads an empty `atmosphere = list()` as standard air; it refused it.
+
+## Help pages
+
+- Every exported function's help now lists the fields of each list it takes and returns,
+  with their units in both unit systems, and states its angle and sign conventions.
+- `?solve_request_v1` notes that an uphill or downhill shot with a zero distance must set
+  `shot$target_height_m`, and gives the formula. Without it, the zero search aims at a level
+  line of sight and cancels the incline.
+
 # ballistics 0.51.0.1
 
 **If you installed 0.51.0, update.** Its `auto_zero` zeroed on the bore line instead of the

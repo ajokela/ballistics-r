@@ -7,15 +7,18 @@
 power_factor(weight_gr, velocity_fps, scored = FALSE)
 }
 \arguments{
-\item{weight_gr}{Numeric vector of bullet weights in grains.}
+\item{weight_gr}{Numeric vector of bullet weights, in grains.}
 
-\item{velocity_fps}{Numeric vector of muzzle velocities in fps.}
+\item{velocity_fps}{Numeric vector of muzzle velocities, in feet per second.}
 
-\item{scored}{Logical; if \code{TRUE}, applies competition truncation rules.}
+\item{scored}{Logical. If \code{FALSE} (the default) the exact value is returned. If \code{TRUE} the
+value is rounded DOWN to a whole number, as the rule books do (165.57 scores as 165).}
 }
 \value{
-Numeric vector of power factors.
+Numeric vector of power factors (no unit), as long as the longer input. An \code{NA} in
+either input gives \code{NA}. Vectors of other lengths are an error.
 }
 \description{
-Compute competition power factor (\code{weight_gr * velocity_fps / 1000}, vectorized)
+Power factor is a number handgun and action-shooting competitions use to rank how hard a
+load hits. Give vectors of the same length, or one of length 1 to repeat it.
 }

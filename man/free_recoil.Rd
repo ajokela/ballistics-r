@@ -16,27 +16,46 @@ free_recoil(
 )
 }
 \arguments{
-\item{bullet_mass}{Bullet mass (kg in metric, grains in imperial).}
+\item{bullet_mass}{Bullet mass: kilograms (\code{units = "metric"}) or grains (\code{"imperial"}).}
 
-\item{charge_mass}{Propellant charge mass (kg in metric, grains in imperial).}
+\item{charge_mass}{Powder charge mass: kilograms (metric) or grains (imperial).}
 
-\item{muzzle_velocity}{Muzzle velocity (m/s in metric, fps in imperial).}
+\item{muzzle_velocity}{Muzzle velocity: m/s (metric) or fps (imperial).}
 
-\item{firearm_mass}{Firearm mass including optic/accessories (kg in metric, lb in imperial).}
+\item{firearm_mass}{Mass of the firearm with scope and accessories: kilograms (metric) or
+pounds (imperial).}
 
-\item{firearm_type}{SAAMI gas-velocity preset: \code{"rifle"}, \code{"pistol"},
-\code{"shotgun_average"}, or \code{"shotgun_long"}.}
+\item{firearm_type}{Picks the gas-speed multiple: \code{"rifle"} (the default, 1.75 times the
+muzzle velocity), \code{"pistol"} (1.50), \code{"shotgun_average"} (1.50) or \code{"shotgun_long"} (1.25).
+\code{"handgun"} and \code{"shotgun"} are also accepted. Not used if you give a gas velocity
+below.}
 
-\item{gas_velocity_factor}{Optional custom multiplier on muzzle velocity.}
+\item{gas_velocity_factor}{Optional custom multiple of the muzzle velocity for the gas speed
+(no unit). It replaces the \code{firearm_type} value.}
 
-\item{gas_velocity_fixed}{Optional fixed gas velocity (m/s in metric, fps in imperial).}
+\item{gas_velocity_fixed}{Optional fixed gas speed: m/s (metric) or fps (imperial). It
+beats both \code{gas_velocity_factor} and \code{firearm_type}.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system of the inputs above: \code{"metric"} (the default) or \code{"imperial"}.}
 }
 \value{
-Named list with \code{recoil_velocity_mps}, \code{recoil_energy_j},
-\code{impulse_ns}, \code{gas_velocity_mps} (plus imperial equivalents when \code{units = "imperial"}).
+A named list. These are always in SI:
+\itemize{
+\item \code{recoil_velocity_mps}: speed the firearm moves back at, in m/s.
+\item \code{recoil_energy_j}: recoil energy in joules.
+\item \code{impulse_ns}: recoil momentum in newton-seconds.
+\item \code{gas_velocity_mps}: the gas speed used, in m/s.
+With \code{units = "imperial"} these are added: \code{recoil_velocity_fps} (fps) and
+\code{recoil_energy_ftlb} (foot-pounds).
+}
 }
 \description{
-SAAMI free-recoil momentum-balance calculator
+Free recoil is the recoil of a gun that is not held against anything. It follows from
+conservation of momentum: the gun moves back as fast as the bullet and the powder gas go
+forward. The gas speed is taken as a multiple of the muzzle velocity, from the SAAMI
+(the American ammunition industry's standards body) tables, unless you give your own.
+}
+\examples{
+# 175 gr bullet, 43 gr of powder, 2600 fps, 8.5 lb rifle
+free_recoil(175, 43, 2600, 8.5, units = "imperial")
 }

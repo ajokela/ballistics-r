@@ -7,7 +7,7 @@
 calculate_zero_angle(
   inputs = ballistic_inputs(),
   target_distance = 100,
-  target_height = NULL,
+  target_height = 0,
   wind = NULL,
   atmosphere = NULL,
   resolved = FALSE,
@@ -15,14 +15,15 @@ calculate_zero_angle(
 )
 }
 \arguments{
-\item{inputs}{Ballistic inputs list.}
+\item{inputs}{Ballistic inputs list (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}); its \code{sight_height} sets the
+line of sight.}
 
-\item{target_distance}{Target distance (m in metric, yd in imperial).}
+\item{target_distance}{Zero distance (m in metric, yd in imperial).}
 
-\item{target_height}{Zero target height in the engine's sight-line frame (m in metric,
-in in imperial), measured from the same datum as \code{inputs$muzzle_height}. \code{NULL} (the
-default) zeroes on the line of sight, \code{muzzle_height + sight_height}, as the CLI does;
-\code{0} would be the bore line, one sight height low.}
+\item{target_height}{Where the zero point sits relative to the line of sight at
+\code{target_distance}, positive above it (m in metric, in in imperial). \code{0} (the default)
+zeroes on the line of sight, as the CLI's \code{zero --target-height} does; \code{NULL} means \code{0}.
+To zero high or low, give the offset here or set \code{inputs$zero_poi_vertical_m}.}
 
 \item{wind}{Optional wind conditions list.}
 
@@ -33,8 +34,17 @@ default) zeroes on the line of sight, \code{muzzle_height + sight_height}, as th
 \item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
 }
 \value{
-Numeric scalar zero angle in radians.
+Numeric scalar: the zero angle in radians. Multiply by \code{1000} for mrad, by
+\code{180 / pi} for degrees, or by \code{180 / pi * 60} for MOA.
 }
 \description{
-Calculate the zero launch angle (radians)
+Finds the bore angle, above a level line of sight, at which the bullet crosses the line of
+sight at \code{target_distance}: the CLI's \verb{ballistics zero}. The result is in radians; the CLI
+prints the same angle in degrees, MOA and mrad (see the conversions under Value).
+}
+\examples{
+load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5)
+a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")
+c(rad = a, mrad = a * 1000, deg = a * 180 / pi, moa = a * 180 / pi * 60)
 }

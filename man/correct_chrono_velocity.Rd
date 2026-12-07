@@ -20,33 +20,65 @@ correct_chrono_velocity(
 )
 }
 \arguments{
-\item{measured_velocity}{Measured velocity (m/s in metric, fps in imperial).}
+\item{measured_velocity}{Speed read at the screen: m/s (metric) or fps (imperial).}
 
-\item{screen_distance_m}{Distance from muzzle to chronograph screen (meters).}
+\item{screen_distance_m}{Distance from the muzzle to the screen, in metres in both unit
+systems (default 3).}
 
-\item{bc}{Ballistic coefficient.}
+\item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"}.}
+\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
 
-\item{mass}{Bullet mass (kg in metric, grains in imperial).}
+\item{mass}{Bullet mass: kg (metric, default 0.010886, which is 168 grains) or grains
+(imperial, default 168).}
 
-\item{diameter}{Bullet diameter (m in metric, inches in imperial).}
+\item{diameter}{Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
+default 0.308).}
 
-\item{temperature}{Ambient temperature (C in metric, F in imperial), or \code{NULL}.}
+\item{temperature}{Air temperature at the rifle: degrees C (metric) or F (imperial). \code{NULL}
+(default) means no reading, and the standard (ICAO) temperature for \code{altitude} is used.}
 
-\item{pressure}{Station pressure (hPa in metric, inHg in imperial), or \code{NULL}.}
+\item{pressure}{Station pressure, the actual air pressure where you shoot (not corrected to
+sea level): hPa (metric) or inHg (imperial). \code{NULL} (default) means standard pressure for
+\code{altitude}.}
 
-\item{humidity_pct}{Relative humidity percent (\verb{0..100}).}
+\item{humidity_pct}{Relative humidity in percent, 0 to 100 (default 50).}
 
-\item{altitude}{Station altitude (m in metric, ft in imperial).}
+\item{altitude}{Station altitude: metres (metric) or feet (imperial). Default 0.}
 
-\item{bc_segments}{Optional velocity-BC segments \code{data.frame}/list.}
+\item{bc_segments}{\code{NULL} (default, one BC for all speeds) or a \code{data.frame} (or list of
+rows) of velocity bands, each with all three of: \code{velocity_min} and \code{velocity_max} (bullet
+speed band, fps in BOTH unit systems) and \code{bc_value} (BC for that band; \code{bc} is accepted
+as a synonym).}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{\code{"metric"} (default) or \code{"imperial"}: the unit system of the arguments above.}
 }
 \value{
-Named list with \code{muzzle_velocity_mps} (or \code{muzzle_velocity_fps}) and \code{iterations}.
+A named list:
+\itemize{
+\item \code{muzzle_velocity_fps}: the back-solved muzzle velocity, fps.
+\item \code{iterations}: number of solver iterations used (integer).
+\item \code{muzzle_velocity_mps}: the same velocity in m/s; only present when \code{units = "metric"}.
+}
 }
 \description{
-Back-solve true muzzle velocity from a downrange chronograph reading
+Use this when the chronograph screen is some distance in front of the muzzle, so the bullet
+has already slowed down when it was timed. The function finds the muzzle velocity that, in
+the drag model, gives your reading at the screen distance.
+}
+\section{Units}{
+
+\code{units} sets the unit of the numeric arguments (the list below is metric / imperial).
+Only \code{screen_distance_m} and the velocity bands in \code{bc_segments} ignore it.
+\itemize{
+\item \code{measured_velocity}: m/s / fps.
+\item \code{mass}: kilograms / grains. \code{diameter}: metres / inches.
+\item \code{temperature}: degrees C / degrees F. \code{pressure}: hPa / inHg. \code{altitude}: metres / feet.
+\item \code{screen_distance_m}: metres in both systems.
+\item \code{bc_segments}: \code{velocity_min} and \code{velocity_max} in fps in both systems.
+}
+}
+
+\seealso{
+\code{\link[=true_velocity]{true_velocity()}} and \code{\link[=multi_observation_truing]{multi_observation_truing()}} for velocity truing from drop.
 }

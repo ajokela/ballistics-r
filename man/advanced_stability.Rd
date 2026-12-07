@@ -18,31 +18,32 @@ advanced_stability(
 )
 }
 \arguments{
-\item{mass_grains}{Bullet weight (grains).}
+\item{mass_grains}{Bullet weight, in grains.}
 
-\item{velocity_fps}{Muzzle velocity (fps).}
+\item{velocity_fps}{Muzzle velocity, in feet per second.}
 
-\item{twist_rate_inches}{Barrel twist (inches/turn).}
+\item{twist_rate_inches}{Barrel twist, in inches per turn. A twist of 0 gives 0.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Caliber, in inches.}
 
-\item{length_inches}{Total bullet length (inches).}
+\item{length_inches}{Total bullet length, in inches.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3. It carries all the weather effect, so pass the
+density for your temperature and pressure.}
 
 \item{temperature_k}{Ignored by the engine's model; kept for compatibility.}
 
 \item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}), \code{"vld"}, \code{"hybrid"} or
 \code{"hunting"}. Any other name is an error.}
 
-\item{has_boat_tail}{Logical.}
+\item{has_boat_tail}{Logical; the bullet has a boat tail.}
 
 \item{has_plastic_tip}{Ignored by the engine's model; kept for compatibility. See
 \code{\link[=courtney_miller_plastic_tip]{courtney_miller_plastic_tip()}} for a plastic-tip correction.}
 }
 \value{
-Stability factor Sg.
+Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
-Advanced gyroscopic stability accounting for bullet type and boat tail
+Miller stability with a nose-shape factor, the velocity correction and a density correction.
 }

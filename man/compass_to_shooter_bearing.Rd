@@ -7,15 +7,25 @@
 compass_to_shooter_bearing(bearing, shot_azimuth, radians = FALSE)
 }
 \arguments{
-\item{bearing}{Compass wind-FROM bearing (degrees or radians).}
+\item{bearing}{A single number: the compass bearing the wind blows FROM, measured
+clockwise from north (0 = north, 90 = east). In degrees, or in radians if
+\code{radians = TRUE}.}
 
-\item{shot_azimuth}{Shot compass bearing (degrees or radians).}
+\item{shot_azimuth}{A single number: the compass bearing you are shooting TOWARD, in the
+same unit as \code{bearing}.}
 
-\item{radians}{Logical; \code{TRUE} if inputs/output are radians, \code{FALSE} for degrees.}
+\item{radians}{Logical. \code{TRUE} if \code{bearing} and \code{shot_azimuth} are in radians and the
+result should be too; \code{FALSE} (the default) for degrees.}
 }
 \value{
-Shooter-relative wind-FROM angle.
+A single number, \code{bearing - shot_azimuth} wrapped into 0 up to (not including)
+360 degrees, or 0 up to \code{2 * pi} radians. It is the angle the wind blows FROM, relative
+to the shot, in the unit you gave.
 }
 \description{
-Convert a compass wind bearing to shooter-relative angle
+A weather report gives the wind as a compass bearing. The segment and card functions
+want it relative to the shot. This subtracts the shot's bearing: the result is the
+wind-FROM angle you can give them (0 = headwind, 90 = from the right, 180 = tailwind,
+270 = from the left). For example, a wind from the east (90) on a shot fired due north
+(0) is from the right: \code{compass_to_shooter_bearing(90, 0)} is 90.
 }

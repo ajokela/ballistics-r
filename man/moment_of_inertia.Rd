@@ -7,18 +7,20 @@
 moment_of_inertia(mass_kg, caliber_m, length_m, shape = "boat_tail")
 }
 \arguments{
-\item{mass_kg}{Mass (kg).}
+\item{mass_kg}{Mass, in kilograms.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{length_m}{Length (m).}
+\item{length_m}{Bullet length, in metres. Not used by this model; kept for compatibility.}
 
 \item{shape}{Shape for the moment of inertia: \code{"cylinder"}, \code{"ogive"} or \code{"boat_tail"}.
 Any other name is an error.}
 }
 \value{
-Axial moment of inertia (kg*m^2).
+Axial moment of inertia, in kg*m^2.
 }
 \description{
-Axial moment of inertia Ix (kg*m^2)
+How hard the bullet is to spin about its own long axis. It is a simple shape model:
+\code{Ix = k * mass * (caliber / 2)^2} with \code{k} = 0.5 (cylinder), 0.4 (ogive) or 0.35
+(boat tail). The length does not enter.
 }

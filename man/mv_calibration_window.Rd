@@ -7,11 +7,18 @@
 mv_calibration_window(mach_1_2_distance_m)
 }
 \arguments{
-\item{mach_1_2_distance_m}{Distance (m) where velocity drops below Mach 1.2.}
+\item{mach_1_2_distance_m}{Distance in metres where the bullet's speed falls below Mach 1.2,
+such as \code{mach_1_2_distance_m} from \code{\link[=multi_observation_truing]{multi_observation_truing()}}. \code{NULL} is allowed.}
 }
 \value{
-Named list \code{list(near_m, far_m)}, or \code{NULL}.
+A named list \code{list(near_m, far_m)}, both in metres: \code{near_m} is 0.9 times the input
+and \code{far_m} is the input. \code{NULL} when the input is \code{NULL}.
 }
 \description{
-Compute the recommended MV calibration range window (meters) from Mach 1.2 distance
+Muzzle velocity should be calibrated on shots that are not too far inside the transonic
+zone. The window runs from 90 percent of the distance at which the bullet slows to Mach 1.2,
+up to that distance.
+}
+\seealso{
+\code{\link[=dsf_window_start]{dsf_window_start()}}
 }

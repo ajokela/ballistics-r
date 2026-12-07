@@ -9,13 +9,33 @@ bc5d_table_load(path, verified = FALSE, caliber_in = NULL)
 \arguments{
 \item{path}{File path to a \code{.bin} / \code{.bc5d} table file.}
 
-\item{verified}{Logical; use verified path cache (\code{bc_table_5d::path_cache}).}
+\item{verified}{Logical; use verified path cache (\code{bc_table_5d::path_cache}), which also checks
+the file's header and checksum and keeps the parsed table in memory.}
 
-\item{caliber_in}{Optional expected caliber in inches (used when \code{verified = TRUE}).}
+\item{caliber_in}{Optional expected caliber in inches (used when \code{verified = TRUE}). An
+error is raised if the table is for a different caliber (to the nearest 0.001 inch).}
 }
 \value{
-An opaque handle of class \code{"Bc5dTableHandle"}.
+A handle of class \code{"Bc5dTableHandle"}. Methods (call with \code{$}):
+\itemize{
+\item \code{lookup(weight_grains, base_bc, muzzle_velocity_fps, current_velocity_fps, drag_type)}:
+the correction factor (no unit, kept between 0.5 and 1.5) to multiply \code{base_bc} by.
+\code{drag_type} is \code{"G1"} or \code{"G7"}; weight is in grains and velocities are in feet per second.
+\item \code{get_effective_bc(weight_grains, base_bc, muzzle_velocity_fps, current_velocity_fps, drag_type)}: \code{base_bc} times that factor.
+\item \code{generate_segments(base_bc, drag_type, weight_grains, muzzle_velocity_fps)}: a velocity-banded
+BC schedule (\code{data.frame} of \code{velocity_min}, \code{velocity_max} in fps and \code{bc_value}) sampled from
+the table from 500 fps up to the muzzle velocity, or \code{NULL} when the table changes nothing for
+this bullet. \code{muzzle_velocity_fps} may be \code{NULL}.
+\item \code{ensure_caliber_matches(shot_caliber_in)}: \code{TRUE} when the table is for that caliber
+(inches, to the nearest 0.001), otherwise an error.
+\item \code{info()}: a named list of \code{caliber} (inches), \code{caliber_key} (integer, the caliber in
+thousandths of an inch), \code{version}, \code{api_version}, \code{timestamp} (the number the table's header
+stores as its generation time), \code{total_cells}, \code{bin_counts} (integer vector: weight, BC,
+muzzle velocity, current velocity, drag types), \code{dimensions} (text), \code{weight_range} (grains,
+\code{c(min, max)}) and \code{velocity_range} (\code{c(min, max)}, feet per second).
+}
 }
 \description{
-Load a caliber-specific 5D ML BC table (\code{Bc5dTable}) from disk
+A 5D table gives the factor by which a bullet's BC changes with speed, for one caliber, by
+bullet weight, BC, muzzle velocity, current velocity and drag model (G1 or G7).
 }

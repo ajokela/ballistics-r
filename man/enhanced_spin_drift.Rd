@@ -19,31 +19,49 @@ enhanced_spin_drift(
 )
 }
 \arguments{
-\item{bullet_mass_grains}{Bullet mass in grains.}
+\item{bullet_mass_grains}{Bullet mass, in grains.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s (taken as the muzzle velocity).}
 
-\item{twist_rate_in}{Barrel twist (inches/turn).}
+\item{twist_rate_in}{Barrel twist, in inches per turn.}
 
-\item{bullet_diameter_in}{Bullet diameter in inches.}
+\item{bullet_diameter_in}{Bullet diameter, in inches.}
 
-\item{bullet_length_in}{Bullet length in inches.}
+\item{bullet_length_in}{Bullet length, in inches.}
 
-\item{is_twist_right}{Logical.}
+\item{is_twist_right}{Logical; \code{TRUE} for right-hand twist.}
 
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{crosswind_mps}{Crosswind (m/s).}
+\item{crosswind_mps}{Crosswind, in m/s.}
 
-\item{pitch_rate_rad_s}{Pitch rate (rad/s).}
+\item{pitch_rate_rad_s}{Pitch rate, in radians per second.}
 
-\item{use_pitch_damping}{Logical.}
+\item{use_pitch_damping}{Logical; include pitch damping.}
 }
 \value{
-Named list with all 11 \code{SpinDriftComponents} fields.
+A named list of 11 numbers:
+\itemize{
+\item \code{spin_rate_rps}: spin rate after decay, revolutions per second.
+\item \code{spin_rate_rad_s}: the same, radians per second.
+\item \code{stability_factor}: Sg at that time (no unit).
+\item \code{yaw_of_repose_rad}: yaw of repose, radians.
+\item \code{drift_rate_mps}: average sideways speed, \code{total_drift_m / time_s}, m/s.
+\item \code{total_drift_m}: sideways drift, metres, positive right for a right-hand twist.
+\item \code{magnus_component_m}: Magnus part, metres (unsigned).
+\item \code{gyroscopic_component_m}: gyroscopic part, metres (signed like \code{total_drift_m}).
+\item \code{pitch_damping_moment}: pitch-damping moment, newton-metres (0 when \code{use_pitch_damping} is
+\code{FALSE}).
+\item \code{yaw_convergence_rate}: 1/s; positive means a disturbance dies out, negative means it
+grows.
+\item \code{pitch_rate_rad_s}: the \code{pitch_rate_rad_s} you passed in, rad/s.
+}
 }
 \description{
-Full enhanced spin drift decomposition (\code{SpinDriftComponents})
+A legacy, step-by-step model of spin drift. The trajectory solver does NOT use it (it uses the
+Litz fit, \code{\link[=litz_spin_drift]{litz_spin_drift()}}, so using both would count the drift twice). It is kept for study
+and compatibility. It treats \code{velocity_mps} as the muzzle velocity, applies spin decay for
+a match bullet, and then works out each part.
 }

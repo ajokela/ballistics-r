@@ -7,13 +7,22 @@
 station_pressure_plausibility(station_pressure_pa, altitude_m)
 }
 \arguments{
-\item{station_pressure_pa}{Station pressure in Pascals.}
+\item{station_pressure_pa}{Absolute station pressure in pascals (not hPa).}
 
-\item{altitude_m}{Station altitude in meters.}
+\item{altitude_m}{Station altitude above mean sea level, in metres.}
 }
 \value{
-Named list with \code{icao_standard_pa}, \code{ratio}, and \code{implausible}.
+A named list with:
+\itemize{
+\item \code{icao_standard_pa}: the standard pressure at \code{altitude_m}, pascals.
+\item \code{ratio}: \code{station_pressure_pa} divided by \code{icao_standard_pa} (\code{1} is standard).
+\item \code{implausible}: \code{TRUE} when \code{ratio} is below 0.85 or above 1.08, or is not finite.
+Recorded weather stays inside that band, so \code{TRUE} means the pressure probably belongs
+to a different altitude. It is a coarse check: 101325 Pa passes up to about 645 m.
+}
 }
 \description{
-Check plausibility of a station pressure reading at an altitude
+A common mistake is to enter a sea-level pressure (or a QNH) as the station pressure at a
+high altitude. This compares your pressure with the ICAO standard pressure at that altitude
+and flags a gross mismatch. It changes nothing; use it to warn.
 }

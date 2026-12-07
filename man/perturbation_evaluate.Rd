@@ -7,14 +7,24 @@
 perturbation_evaluate(request, ranges_m)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} list or JSON string, or a resolved request (see
-\code{\link[=as_resolved_request]{as_resolved_request()}}).}
+\item{request}{\code{SolveRequestV1} list or JSON string (see \code{\link[=solve_request_v1]{solve_request_v1()}}), or a
+resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
-\item{ranges_m}{Numeric vector of downrange distances (m).}
+\item{ranges_m}{Numeric vector of downrange distances in metres. Each must lie inside the
+distance the solve covers (up to the request's \code{max_range_m}), or it is an error.}
 }
 \value{
-A \code{data.frame} with columns \verb{range_m, drop_m, windage_m, time_s, velocity_mps}.
+A \code{data.frame} with one row per distance and these columns:
+\itemize{
+\item \code{range_m}: the distance (m).
+\item \code{drop_m}: how far the bullet is below the line of sight, in metres. Positive = below.
+\item \code{windage_m}: sideways offset in metres. Positive = to the right (a wind from the
+right gives a negative value).
+\item \code{time_s}: time of flight (s).
+\item \code{velocity_mps}: speed (m/s).
+}
 }
 \description{
-Evaluate a \code{SolveRequestV1} at explicit downrange distances via the perturbation kernel
+Solves the request once and reads the result at each distance you give. All results are
+in SI units.
 }

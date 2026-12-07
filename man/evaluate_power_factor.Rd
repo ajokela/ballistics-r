@@ -7,13 +7,23 @@
 evaluate_power_factor(weight_gr, velocity_fps)
 }
 \arguments{
-\item{weight_gr}{Bullet weight in grains.}
+\item{weight_gr}{Bullet weight, in grains (one number).}
 
-\item{velocity_fps}{Muzzle velocity in fps.}
+\item{velocity_fps}{Muzzle velocity, in feet per second (one number).}
 }
 \value{
-A \code{data.frame} with \code{organization}, \code{class}, \code{min_pf}, \code{pf_pass},
-\code{min_velocity_fps}, \code{max_velocity_fps}, \code{velocity_pass}, \code{pass}.
+A \code{data.frame} with one row per division (10 rows) and columns:
+\itemize{
+\item \code{organization}: \code{"USPSA"}, \code{"IDPA"} or \code{"SASS"}.
+\item \code{class}: the division name.
+\item \code{min_pf}: the minimum power factor for it (no unit).
+\item \code{pf_pass}: logical, \code{TRUE} if the load meets \code{min_pf}.
+\item \code{min_velocity_fps}, \code{max_velocity_fps}: velocity limits in fps. \code{NA} where the division
+has none (only the SASS rows have them).
+\item \code{velocity_pass}: logical, \code{TRUE} if the velocity is inside the limits; \code{NA} when there
+are no limits.
+\item \code{pass}: logical, \code{TRUE} if the load passes everything that division checks.
+}
 }
 \description{
 Evaluate bullet load against all USPSA, IDPA, and SASS power-factor divisions

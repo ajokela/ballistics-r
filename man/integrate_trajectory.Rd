@@ -14,12 +14,25 @@ integrate_trajectory(
 )
 }
 \arguments{
-\item{initial_state}{Length-6 numeric vector \code{c(x, y, z, vx, vy, vz)}.}
+\item{initial_state}{Length-6 numeric vector \code{c(x, y, z, vx, vy, vz)}: position (m) and
+velocity (m/s); x is downrange, y up, z right.}
 
-\item{t_span}{Length-2 numeric vector \code{c(t_start, t_end)}.}
+\item{t_span}{Length-2 numeric vector \code{c(t_start, t_end)} (s).}
 
-\item{params}{Named list of \code{TrajectoryParams} fields (\code{mass_kg}, \code{bc},
-\code{drag_model}, \code{wind_segments}, \code{atmosphere}, \code{target_distance_m}, etc.).}
+\item{params}{Named list of the projectile and the effects, all metric; every field is
+optional:
+\itemize{
+\item \code{mass_kg} (default 0.01), \code{bc} (default 0.5), \code{drag_model} (\code{"G1"} default, \code{"G7"}, ...),
+\code{bullet_diameter} (m, default 0.00782), \code{bullet_length} (m), \code{twist_rate} (inches per
+turn, default 10), \code{is_twist_right} (default \code{TRUE}), \code{cd_scale} (default 1).
+\item \code{custom_drag_table} (\code{data.frame} of \code{mach}, \code{cd}); \code{bc_segments} (pairs of \code{mach},
+\code{bc}); \code{bc_segments_data} (\code{velocity_min}, \code{velocity_max} in fps, \code{bc_value}).
+\item \code{atmosphere} (as in \code{\link[=fast_integrate]{fast_integrate()}}), \code{atmo_segments}, \code{wind_segments} (see
+\link{wind_segments}), \code{shooter_altitude_m}, \code{shooting_angle} (rad), \code{omega_vector}
+(Earth's rotation, rad/s), \code{target_distance_m} (default 1000).
+\item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear} (with
+\code{wind_shear_model}), each \code{FALSE} by default.
+}}
 
 \item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}
 
@@ -28,7 +41,7 @@ integrate_trajectory(
 \item{max_step}{Maximum integration step size (s).}
 }
 \value{
-A \code{data.frame} with columns \verb{t, x, y, z, vx, vy, vz}.
+A \code{data.frame} with columns \code{t} (s), \code{x}, \code{y}, \code{z} (m) and \code{vx}, \code{vy}, \code{vz} (m/s).
 }
 \description{
 Exposes \verb{ballistics_engine::trajectory_integration::try_integrate_trajectory}.

@@ -14,16 +14,18 @@ transonic_correction(
 \arguments{
 \item{mach}{Numeric vector of Mach numbers.}
 
-\item{base_cd}{Numeric vector of base drag coefficients.}
+\item{base_cd}{Numeric vector of base drag coefficients (no unit). \code{mach} and \code{base_cd} must
+have the same length, or one of them length 1.}
 
-\item{shape}{Projectile shape string.}
+\item{shape}{Projectile shape string: \code{"spitzer"}, \code{"boat_tail"}, \code{"flat_base"} or
+\code{"round_nose"} (an unrecognised name is treated as \code{"spitzer"}).}
 
 \item{include_wave_drag}{Logical; add the wave-drag rise. A raw primitive: a \code{base_cd} read
 from a reference G table (e.g. \code{\link[=drag_coefficient]{drag_coefficient()}}) already includes transonic drag, so
-adding wave drag to it counts it twice.}
+adding wave drag to it counts it twice. With \code{FALSE}, \code{base_cd} is returned unchanged.}
 }
 \value{
-Numeric vector of corrected drag coefficients.
+Numeric vector of corrected drag coefficients (no unit).
 }
 \description{
 Apply transonic wave-drag correction to base Cd (vectorized)

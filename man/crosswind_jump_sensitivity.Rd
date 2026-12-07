@@ -14,22 +14,24 @@ crosswind_jump_sensitivity(
 )
 }
 \arguments{
-\item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
+\item{muzzle_velocity_mps}{Muzzle velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{mass_kg}{Mass (kg).}
+\item{mass_kg}{Bullet mass, in kilograms.}
 
-\item{twist_rate_calibers}{Twist rate in calibers/turn.}
+\item{twist_rate_calibers}{Twist rate in calibers per turn (twist length divided by bullet
+diameter).}
 
-\item{is_right_twist}{Logical.}
+\item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 }
 \value{
 Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
-jump is linear in the crosswind).
+jump is linear in the crosswind). Never negative.
 }
 \description{
-Crosswind aerodynamic-jump sensitivity (MOA per m/s)
+How much vertical jump (see \code{\link[=aerodynamic_jump]{aerodynamic_jump()}}) each m/s of crosswind adds. It is always
+positive (a size). It assumes a 0.6 m barrel and sea-level air.
 }

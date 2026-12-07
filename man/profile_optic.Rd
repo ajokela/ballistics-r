@@ -7,11 +7,42 @@
 profile_optic(profile)
 }
 \arguments{
-\item{profile}{Named list matching \code{ProfileData}.}
+\item{profile}{A profile as a named list (see \code{\link[=validate_profile]{validate_profile()}} for every field and its
+unit). The optic fields are:
+\itemize{
+\item \code{elevation_click}, \code{windage_click} (text such as \code{"0.1mil"} or \code{"0.25moa"}): the angle
+one click moves the point of impact. If only one is given, the other copies it.
+\item \code{clicks_per_revolution} (whole number, optional): clicks in one full turn of the turret.
+\item \code{zero_stop} (logical, optional): \code{TRUE} if the elevation turret stops at its zero.
+\item \code{elevation_travel_up_mil}, \code{elevation_travel_down_mil} (mil): turret travel left from
+the current zero, up and down.
+\item \code{windage_travel_left_mil}, \code{windage_travel_right_mil} (mil): travel left and right.
+\item \code{turret_elevation_dialed_mil}, \code{turret_windage_dialed_mil} (mil, signed): where the
+turret is dialed now. Positive is up for elevation and right for windage.
+\item \code{hold_bound_up_mil}, \code{hold_bound_down_mil}, \code{hold_bound_left_mil},
+\code{hold_bound_right_mil} (mil): how far the reticle can be used for a hold from the
+centre, as true angle.
+All of these are in milliradians (mil) and are not changed by the profile's \code{units}.
+}}
 }
 \value{
-Named list (\code{OpticProfile}), or \code{NULL} if no optic fields are set.
+\code{NULL} if no optic fields are set. Otherwise a named list with:
+\itemize{
+\item \code{elevation_click}, \code{windage_click}: click sizes as text (\code{"0.1mil"}).
+\item \code{clicks_per_revolution}: whole number or \code{NULL}.
+\item \code{zero_stop}: logical (\code{FALSE} when not given).
+\item \code{elevation_travel}, \code{windage_travel}: \code{NULL} or a list with \code{down_mil} and \code{up_mil}
+(mil, never negative). For windage, \code{down_mil} is the LEFT travel and \code{up_mil} the
+RIGHT travel.
+\item \code{turret_state}: \code{NULL} or a list with \code{elevation_mil} and \code{windage_mil} (mil, signed).
+\item \code{reticle_hold_bounds}: \code{NULL} or a list with \code{up_mil}, \code{down_mil}, \code{left_mil} and
+\code{right_mil} (mil).
+}
 }
 \description{
-Extract a validated \code{OpticProfile} from a \code{ProfileData} list
+Gathers the turret and reticle fields of a profile into one list. Pairs must come together:
+if you give \code{elevation_travel_up_mil} you must also give \code{elevation_travel_down_mil}, and
+the same for the windage travel, the two dialed turret offsets, and the four hold bounds
+(all four or none). Without an \code{elevation_click} none of the other optic fields may be set.
+Otherwise an error names the missing field.
 }

@@ -20,7 +20,8 @@ drag_coefficient_full(
 \arguments{
 \item{mach}{Numeric vector of Mach numbers.}
 
-\item{drag_model}{Drag model string.}
+\item{drag_model}{Drag model string: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"}, \code{"GI"},
+\code{"GS"} or \code{"RA4"}.}
 
 \item{apply_transonic_correction}{Logical; kept for compatibility. It has no effect on the
 reference G tables, which already include transonic drag (the engine does not add it a
@@ -28,21 +29,26 @@ second time, MBA-1155).}
 
 \item{apply_reynolds_correction}{Logical; include low-Reynolds correction.}
 
-\item{projectile_shape}{Optional shape (\code{"spitzer"}, \code{"round_nose"}, \code{"flat_base"}, \code{"boat_tail"}).}
+\item{projectile_shape}{Optional shape (\code{"spitzer"}, \code{"round_nose"}, \code{"flat_base"}, \code{"boat_tail"}).
+Only used with the transonic correction, which has no effect on the G tables.}
 
-\item{caliber_in}{Optional bullet diameter in inches.}
+\item{caliber_in}{Optional bullet diameter, in inches.}
 
-\item{weight_grains}{Optional bullet weight in grains.}
+\item{weight_grains}{Optional bullet weight, in grains.}
 
-\item{velocity_mps}{Optional velocity in m/s (for Reynolds calculation).}
+\item{velocity_mps}{Optional velocity, in m/s (for the Reynolds calculation). The one value
+\code{mach} does not carry; it is a single number applied to every \code{mach}.}
 
-\item{air_density_kg_m3}{Optional air density in kg/m^3.}
+\item{air_density_kg_m3}{Optional air density, in kg/m^3.}
 
-\item{temperature_c}{Optional temperature in Celsius.}
+\item{temperature_c}{Optional temperature, in degrees Celsius.}
 }
 \value{
-Numeric vector of corrected drag coefficients.
+Numeric vector of corrected drag coefficients (no unit), one per \code{mach}.
 }
 \description{
-Evaluate drag coefficient with optional transonic and Reynolds corrections
+The Reynolds correction only changes anything for slow, low-Reynolds-number flow (Reynolds
+number below 10,000). For the normal speeds of a bullet it leaves the table value unchanged.
+It is only tried when \code{mach} is below 1 and ALL of \code{caliber_in}, \code{velocity_mps},
+\code{air_density_kg_m3} and \code{temperature_c} are given.
 }

@@ -12,7 +12,13 @@ perturbation_read_axis(request, axis)
 \item{axis}{Axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
 }
 \value{
-Scalar value of that axis, or \code{NULL} if unavailable.
+The value of that axis. A continuous axis gives a number in the axis's own unit
+(the \code{unit} column of \code{\link[=perturbation_axes]{perturbation_axes()}}): for example \code{temperature} in kelvin
+(288.15 for a 15 C day), \code{pressure} in pascals (101325), \code{relative_humidity} as a
+fraction (0.5 = 50 percent), \code{wind_direction} in radians. A categorical axis gives
+\code{TRUE}/\code{FALSE}, a drag model name such as \code{"G7"} or a twist direction (\code{"right"} or
+\code{"left"}). It is \code{NULL} when the request has no value for the axis (for example an
+optional field you did not set, or a wind axis when the wind is given in segments).
 }
 \description{
 Read the value of a single \code{InputAxis} from a solve request

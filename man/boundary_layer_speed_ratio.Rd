@@ -10,14 +10,28 @@ boundary_layer_speed_ratio(
 )
 }
 \arguments{
-\item{height_rel_launch_m}{Numeric vector of heights relative to launch (m).}
+\item{height_rel_launch_m}{Numeric vector of heights above the launch point (the muzzle),
+in metres. Negative is below it.}
 
-\item{model}{One of \code{"none"}, \code{"logarithmic"}, \code{"power_law"}, \code{"ekman_spiral"},
-\code{"custom_layers"}.}
+\item{model}{\code{"logarithmic"} (the default), \code{"power_law"} (exponent 1/7), or one of
+\code{"none"}, \code{"ekman_spiral"}, \code{"custom_layers"}, which have no ratio of this kind and
+always give 1.}
 }
 \value{
-Numeric vector of wind-speed scaling ratios.
+A numeric vector, the same length as \code{height_rel_launch_m}: the multiplier for
+the wind speed at each height (a plain number, no unit; 1 or more). An \code{NA} height
+gives \code{NA}.
 }
 \description{
-Boundary-layer wind-shear speed ratio vs. height above launch
+Near the ground the wind is slower than higher up. This gives the factor by which a
+wind measured near the ground is multiplied at a given height. The engine uses it to
+strengthen the wind for a bullet that climbs well above the muzzle. It treats the wind
+you give as the wind the bullet already feels near the ground and never weakens it, so
+the ratio is never below 1.
+}
+\details{
+The model is fixed: the wind is read at a 10 m reference height over short grass
+(roughness 0.03 m). The height used is \code{height_rel_launch_m} plus an assumed 1.5 m for
+the bore's height above the ground. For example, at 10 m above the launch point the
+logarithmic ratio is about 1.024 and the power-law ratio about 1.020.
 }

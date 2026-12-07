@@ -7,14 +7,28 @@
 parse_target_spec(spec, units = c("metric", "imperial"))
 }
 \arguments{
-\item{spec}{Target specification string, as the CLI's \code{hold-corridor --target}:
-\code{rect:WIDTHxHEIGHT} or \code{circle:DIAMETER}, in inches for imperial and cm for metric.}
+\item{spec}{A string, as the CLI's \code{hold-corridor --target}:
+\itemize{
+\item \code{rect:WIDTHxHEIGHT}, for example \code{"rect:18x30"}: \code{WIDTH} is the left-right size
+and \code{HEIGHT} the up-down size. \code{rectangle} and \code{X} also work.
+\item \code{circle:DIAMETER}, for example \code{"circle:10"}: the width of the whole circle (\code{circ}
+also works).
+}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+The numbers must be above 0. They are in inches if \code{units} is \code{"imperial"} and in
+centimetres if \code{"metric"}.}
+
+\item{units}{\code{"metric"} (the default) or \code{"imperial"}. It only sets the unit of the
+numbers in \code{spec}.}
 }
 \value{
-Parsed \code{TargetSpec} list.
+A list, with the sizes always in metres. For a rectangle: \code{shape} (\code{"rect"}),
+\code{width_m} (left-right) and \code{height_m} (up-down). For a circle: \code{shape} (\code{"circle"}) and
+\code{diameter_m} (the full width). It can be passed as \code{target} to \code{\link[=solve_robust_hold]{solve_robust_hold()}}.
 }
 \description{
-Parse a target specification string (e.g. \code{"rect:18x30"}, \code{"circle:10"})
+Be careful with circles. Here \code{circle:D} is a DIAMETER, and a bare number is an error.
+In \code{\link[=parse_target_size]{parse_target_size()}} and the other uncertainty functions a single number is a circle
+RADIUS. The two are not the same size: \code{"circle:10"} here is a 10 cm wide target, but
+\code{parse_target_size("10")} is a circle with a 10 cm radius.
 }

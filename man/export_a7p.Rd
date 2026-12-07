@@ -7,14 +7,24 @@
 export_a7p(profile, file = NULL)
 }
 \arguments{
-\item{profile}{Named list matching \code{ProfileData}.}
+\item{profile}{A profile as a named list (see \code{\link[=validate_profile]{validate_profile()}} for every field and its
+unit; imperial and metric profiles are both accepted). The air must be possible, as
+\code{\link[=validate_profile]{validate_profile()}} checks.}
 
-\item{file}{Optional output file path to write the \code{.a7p} bytes to disk.}
+\item{file}{Optional output path. If given, the bytes are also written to this file.}
 }
 \value{
-Named list with \code{bytes} (R \code{raw}), \code{dropped_fields}, \code{not_carried},
-and \code{warnings}.
+A named list:
+\itemize{
+\item \code{bytes}: an R \code{raw} vector, the file contents.
+\item \code{dropped_fields}: character vector of profile fields that could not be stored in the
+file (for example \code{"temperature_supplied"}).
+\item \code{not_carried}: a list with one entry for each file field the export does not fill from
+the profile. Each entry is itself a list of 4 items explaining that field.
+\item \code{warnings}: character vector, such as velocity rounding.
+}
 }
 \description{
-Export a \code{ProfileData} list to an ArcherBC2 \code{.a7p} binary file
+The format needs a \code{bullet_length}, so an error is raised if the profile has none. The format
+also stores velocity in steps of 0.1 m/s, so values are rounded and a warning says so.
 }

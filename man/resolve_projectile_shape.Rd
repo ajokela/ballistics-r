@@ -14,15 +14,19 @@ resolve_projectile_shape(
 \arguments{
 \item{bullet_model}{Optional bullet model name.}
 
-\item{caliber_in}{Bullet diameter (inches).}
+\item{caliber_in}{Bullet diameter, in inches.}
 
-\item{weight_grains}{Bullet mass (grains).}
+\item{weight_grains}{Bullet mass, in grains.}
 
-\item{drag_model}{Drag model string.}
+\item{drag_model}{Drag model string (e.g. \code{"G7"}; any case).}
 }
 \value{
-Character scalar shape name.
+Character scalar shape name: \code{"spitzer"}, \code{"round_nose"}, \code{"flat_base"} or
+\code{"boat_tail"}.
 }
 \description{
-Infer projectile shape from model name, caliber, weight, and drag model
+A bullet-model name wins when it contains \code{boat} or \code{bt} (boat tail), \code{round} or \code{rn} (round
+nose), or \code{flat} or \code{fb} (flat base). Otherwise the shape is guessed: \code{"boat_tail"} for G7, or
+when the weight in grains divided by the caliber in inches is above 500; else \code{"spitzer"} for
+calibers under .35 inch and \code{"round_nose"} for larger.
 }

@@ -17,22 +17,33 @@ perturbation_bisect_axis(
 \arguments{
 \item{request}{\code{SolveRequestV1} list, or a resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
-\item{axis}{Continuous axis name.}
+\item{axis}{Continuous axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
 
-\item{range_m}{Evaluation range (m).}
+\item{range_m}{Evaluation range in metres (one number), inside the distance the request
+covers.}
 
-\item{lower}{Lower search bound.}
+\item{lower}{Lower search bound, in the axis's own unit (the \code{unit} column of
+\code{\link[=perturbation_axes]{perturbation_axes()}}).}
 
-\item{upper}{Upper search bound.}
+\item{upper}{Upper search bound, in the axis's own unit. The test must give a different
+answer at \code{lower} than at \code{upper}.}
 
-\item{predicate}{R function \verb{function(obs)} returning logical (\code{TRUE}/\code{FALSE}),
-where \code{obs} is a list \verb{(range_m, drop_m, windage_m, time_s, velocity_mps)}.}
+\item{predicate}{R function \verb{function(obs)} returning a single \code{TRUE} or \code{FALSE},
+where \code{obs} is a list with \code{range_m}, \code{drop_m} (m, positive = below the line of
+sight), \code{windage_m} (m, positive = right), \code{time_s} (s) and \code{velocity_mps} (m/s) at
+\code{range_m}. It should change from one answer to the other only once between \code{lower} and
+\code{upper}. An error in it, or any other return value, is an error.}
 
-\item{tolerance}{Bisection stopping tolerance in axis units.}
+\item{tolerance}{Stop when the search range is this narrow, in the axis's own unit
+(default 1e-4).}
 }
 \value{
-Numeric boundary value, or \code{NULL} if not bracketed.
+The axis value (a number in the axis's unit) where the predicate changes, found
+to within \code{tolerance}. \code{NULL} if the predicate gives the same answer at \code{lower} and
+\code{upper}; that does not say whether it is true or false throughout.
 }
 \description{
-Bisect a single continuous \code{InputAxis} against a monotone R predicate
+Searches for the value of one input at which a yes/no test on the result changes from
+true to false (or false to true). For example: how low can the muzzle velocity go before
+the drop at 500 m passes 1.5 m? It halves the search range again and again.
 }

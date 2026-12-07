@@ -7,11 +7,32 @@
 confidence_sequence(level = c("p95", "p90", "p99"))
 }
 \arguments{
-\item{level}{Confidence level: \code{"p90"}, \code{"p95"} (default), or \code{"p99"}.}
+\item{level}{Confidence level: \code{"p90"} (90 percent), \code{"p95"} (95 percent, the default)
+or \code{"p99"} (99 percent).}
 }
 \value{
-An opaque handle of class \code{"ConfidenceSeqHandle"}.
+An opaque handle of class \code{"ConfidenceSeqHandle"} with the methods above.
 }
 \description{
-Create an anytime-valid \code{BernoulliConfidenceSequence} handle
+Tracks hits and misses and gives a confidence interval for the hit probability. Unlike
+a fixed-sample interval (\code{\link[=wilson_interval]{wilson_interval()}}), you may look at it after every batch and
+stop as soon as it is tight enough. The interval stays valid however you decide to stop.
+\code{\link[=run_monte_carlo_adaptive]{run_monte_carlo_adaptive()}} uses the same method.
+}
+\details{
+The handle has these methods, called with \code{$} (for example \code{h$update(hits)}):
+\itemize{
+\item \verb{$update(hits)}: add a logical vector, \code{TRUE} for a hit. \code{NA} values are skipped.
+Returns nothing.
+\item \verb{$update_batch(hits, trials)}: add a count of hits out of a count of trials (whole
+numbers). Returns nothing. More \code{hits} than \code{trials} is an error.
+\item \verb{$successes()} and \verb{$trials()}: the running counts.
+\item \verb{$bounds()}: the interval, \code{c(lower, upper)}, as probabilities between 0 and 1.
+\item \verb{$half_width()}: half the width of that interval, in probability units (0.05 means
+plus or minus 5 percentage points).
+\item \verb{$summary()}: a named list with \code{successes}, \code{trials}, \code{lower}, \code{upper} and
+\code{half_width}.
+}
+
+With no trials the interval is \code{c(0, 1)} and the half-width is 0.5.
 }

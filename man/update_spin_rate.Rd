@@ -16,26 +16,27 @@ update_spin_rate(
 )
 }
 \arguments{
-\item{initial_spin_rad_s}{Initial spin rate (rad/s).}
+\item{initial_spin_rad_s}{Initial spin rate, in radians per second.}
 
-\item{time_elapsed_s}{Elapsed time (s).}
+\item{time_elapsed_s}{Elapsed time, in seconds. At 0 or below the initial spin is returned.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{mass_grains}{Mass (grains).}
+\item{mass_grains}{Mass, in grains.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
 \item{bullet_type}{Optional spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or
-\code{"cast"}.}
+\code{"cast"}. With \code{NULL} the general (non-match) decay rate is used.}
 }
 \value{
-Updated spin rate (rad/s).
+Updated spin rate, in radians per second.
 }
 \description{
-Update projectile spin rate after elapsed flight time
+Applies an empirical exponential decay to the spin. The bullet never keeps less than 50
+percent of its spin, however long the time. A match bullet decays more slowly than the others.
 }

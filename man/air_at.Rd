@@ -12,23 +12,57 @@ air_at(
 )
 }
 \arguments{
-\item{atmosphere}{Named list specifying either station air (\code{altitude_m},
-\code{temperature_c}, \code{pressure_hpa}, \code{humidity_percent}) or uniform air
-(\code{density_kg_m3}, \code{speed_of_sound_mps}).}
+\item{atmosphere}{A named list, or \code{NULL} (standard sea-level air: 0 m, 15 C, 1013.25 hPa,
+50 percent). It takes one of two forms.
 
-\item{downrange_m}{Numeric vector of downrange distances (m).}
+Station air (all fields optional):
+\itemize{
+\item \code{altitude_m}: station altitude above mean sea level, m (default \code{0}).
+\item \code{temperature_c}: degrees Celsius. If left out, the standard temperature for the altitude
+is used.
+\item \code{pressure_hpa}: ABSOLUTE station pressure, hPa. If left out, the standard pressure for
+the altitude is used.
+\item \code{humidity_percent}: percent \verb{0..100} (default \code{50}).
+\item \code{density_ratio}: optional, air density divided by 1.225 kg/m^3; overrides the computed
+density.
+\item \code{temperature_supplied}, \code{pressure_supplied}: optional logicals. By default a field is
+"supplied" when you included it. Set one to \code{FALSE} to have the engine treat the value
+as a placeholder and use the standard value for the altitude instead.
+}
 
-\item{altitude_m}{Numeric vector of altitudes above MEAN SEA LEVEL (m), not above the
+Uniform air (both fields required; the air is the same everywhere):
+\itemize{
+\item \code{density_kg_m3}: air density, kg/m^3.
+\item \code{speed_of_sound_mps}: speed of sound, m/s.
+}}
+
+\item{downrange_m}{Numeric vector of distances downrange, in metres. Only matters when
+\code{atmo_segments} is given.}
+
+\item{altitude_m}{Numeric vector of altitudes above MEAN SEA LEVEL, in metres, not above the
 station: the default 0 is sea level, so for a station at 1500 m pass 1500 to read the
-station's own air.}
+station's own air. \code{downrange_m} and \code{altitude_m} must have the same length, or one of
+them must have length 1.}
 
-\item{atmo_segments}{Optional downrange atmosphere segments (\code{temperature_c},
-\code{pressure_hpa}, \code{humidity_percent}, \code{until_m}).}
+\item{atmo_segments}{Optional downrange atmosphere zones, a \code{data.frame} or list of named
+lists with the fields \code{temperature_c} (Celsius), \code{pressure_hpa} (hPa),
+\code{humidity_percent} (percent) and \code{until_m} (metres downrange where the zone ends). See
+\code{\link[=atmo_sock]{atmo_sock()}} for how zones apply. Ignored for uniform air.}
 }
 \value{
-A \code{data.frame} with \code{density_kg_m3}, \code{speed_of_sound_mps},
-\code{temperature_k}, and \code{pressure_pa}.
+A \code{data.frame} with one row per query and these columns:
+\itemize{
+\item \code{density_kg_m3}: air density, kg/m^3.
+\item \code{speed_of_sound_mps}: speed of sound, m/s.
+\item \code{temperature_k}: air temperature, kelvin.
+\item \code{pressure_pa}: air pressure, pascals (not hPa).
+}
+
+For uniform air, \code{pressure_pa} is \code{NA} (uniform air has no pressure) and \code{temperature_k}
+is the dry-air temperature that gives its speed of sound.
 }
 \description{
-Evaluate local air properties aloft and downrange (\code{atmosphere::air_at})
+Gives the air density and speed of sound at a given downrange distance and altitude. The
+"station" is where you stand; the function lapses the air up or down from it, and (when you
+pass \code{atmo_segments}) switches to a different zone's weather at the right distance.
 }

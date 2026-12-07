@@ -8,11 +8,20 @@ bc5d_manager(table_dir = NULL)
 }
 \arguments{
 \item{table_dir}{Optional directory containing caliber-specific 5D BC tables
-(if \code{NULL}, creates an empty manager).}
+(if \code{NULL}, creates an empty manager that has no tables).}
 }
 \value{
-An opaque handle of class \code{"Bc5dManagerHandle"}.
+A handle of class \code{"Bc5dManagerHandle"}. Methods (call with \code{$}):
+\itemize{
+\item \code{has_table(caliber)}: \code{TRUE} when a table file exists for \code{caliber} (inches).
+\item \code{available_calibers()}: numeric vector of the calibers (inches) found in the directory,
+ascending.
+\item \code{lookup(caliber, weight_grains, base_bc, muzzle_velocity_fps, current_velocity_fps, drag_type)}: the correction factor for that bullet, as for \code{lookup} in
+\code{\link[=bc5d_table_load]{bc5d_table_load()}}, from the table for \code{caliber} (inches); an error when there is none.
+\item \code{get_effective_bc(caliber, weight_grains, base_bc, muzzle_velocity_fps, current_velocity_fps, drag_type)}: \code{base_bc} times that factor.
+}
 }
 \description{
-Create a directory-backed 5D BC table manager (\code{Bc5dTableManager})
+Keeps one 5D table per caliber in a directory (files named \verb{bc5d_<key>.bin}, with \verb{<key>} the
+caliber in thousandths of an inch, such as \code{bc5d_308.bin}), and loads each when first needed.
 }

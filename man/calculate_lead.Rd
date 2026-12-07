@@ -15,24 +15,47 @@ calculate_lead(
 )
 }
 \arguments{
-\item{inputs}{\code{BallisticInputs} list.}
+\item{inputs}{A \code{BallisticInputs} list from \code{\link[=ballistic_inputs]{ballistic_inputs()}}. Its numbers must be in the
+unit system named by \code{units} (for \code{"imperial"}: fps, grains, inches, yards, degrees F, inHg,
+feet and mph, as \code{\link[=ballistic_inputs]{ballistic_inputs()}} describes).}
 
-\item{speed}{Target speed (m/s in metric, mph in imperial).}
+\item{speed}{Target speed (required): m/s when \code{units = "metric"}, mph when \code{"imperial"}.}
 
-\item{angle_deg}{Target travel angle relative to line of sight (degrees; \code{90} = crossing).}
+\item{angle_deg}{Direction the target is TRAVELLING relative to your line of sight, in
+degrees: 0 is directly away, 90 is crossing left to right (the default), 180 is directly
+toward you and 270 is crossing right to left.}
 
-\item{range}{Target range (m in metric, yd in imperial).}
+\item{range}{Distance to the target: metres when \code{units = "metric"}, yards when
+\code{"imperial"} (default 500).}
 
-\item{wind}{Optional \code{WindConditions} list.}
+\item{wind}{Optional \code{WindConditions} list. Its \code{speed} and \code{vertical_speed} are in m/s
+(metric) or mph (imperial). See \code{\link[=wind_conditions]{wind_conditions()}} for the other fields.}
 
-\item{atmosphere}{Optional \code{AtmosphericConditions} list.}
+\item{atmosphere}{Optional \code{AtmosphericConditions} list. \code{temperature} is in degrees C
+(metric) or F (imperial), \code{pressure} in hPa (metric) or inHg (imperial), \code{altitude} in
+metres (metric) or feet (imperial) and \code{humidity} is a percent from 0 to 100 in both.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system of the inputs above: \code{"metric"} (the default) or \code{"imperial"}.
+The returned \verb{_m} and \code{time_of_flight_s} values are the same in both.}
 }
 \value{
-Named list with \code{time_of_flight_s}, \code{lead_m}, \code{lead_mil}, \code{lead_moa},
-\code{corrected_range_m}, \code{iterations} (plus imperial equivalents when \code{units = "imperial"}).
+A named list. Positive lead means hold in the target's direction of travel. It is
+an error if the target would reach you before the shot, or the iteration does not settle.
+\itemize{
+\item \code{time_of_flight_s}: bullet time of flight to the intercept range, in seconds.
+\item \code{lead_m}: lead in metres.
+\item \code{lead_mil}: lead in milliradians.
+\item \code{lead_moa}: lead in minutes of angle (\code{lead_m / corrected_range_m * 3438}).
+\item \code{corrected_range_m}: the range at the point of intercept, in metres. It equals \code{range}
+(in metres) when the target moves straight across.
+\item \code{iterations}: whole number of repeats used (0 when the target has no motion toward or
+away from you).
+With \code{units = "imperial"} these are added: \code{lead_in} (lead in inches) and
+\code{corrected_range_yd} (yards).
+}
 }
 \description{
-Solve wind-aware moving-target intercept lead
+Runs a trajectory to get the time of flight, then works out the lead. If the target moves
+toward or away from you, the range changes while the bullet flies, so the range is adjusted
+and the solve repeated until the change is under 0.1 m.
 }

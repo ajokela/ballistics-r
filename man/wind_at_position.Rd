@@ -13,21 +13,35 @@ wind_at_position(
 )
 }
 \arguments{
-\item{position}{Length-3 numeric vector \code{c(x, y, z)} (m).}
+\item{position}{A numeric vector \code{c(x, y, z)} in metres: \code{x} the distance downrange (it
+picks the segment: a segment applies up to, but not including, its \code{until_m}), \code{y} the
+height above the muzzle (used only for the shear) and \code{z} the sideways position, to the
+right (not used).}
 
-\item{wind_segments}{Wind segments \code{data.frame}/list.}
+\item{wind_segments}{Wind segments (\code{speed_kmh}, \code{angle_deg}, \code{until_m}, optional
+\code{vertical_mps}); see \link{wind_segments}.}
 
-\item{enable_wind_shear}{Logical; apply boundary-layer wind shear.}
+\item{enable_wind_shear}{Logical. If \code{TRUE}, the horizontal wind is multiplied by the
+boundary-layer ratio at height \code{y} (plus an assumed 1.5 m for the bore's height above
+the ground; never less than 1). The vertical wind is not scaled. Default \code{FALSE}.}
 
 \item{wind_shear_model}{Model name: \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or
 \code{"power"}), \code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, any case. Any other name is
-an error (the engine itself would fly it as no shear).}
+an error (the engine itself would fly it as no shear). Only \code{"logarithmic"} and
+\code{"power_law"} change the wind here; the other names leave it as the segment gives it.
+Used only when \code{enable_wind_shear} is \code{TRUE}, but the name is checked either way.}
 
-\item{shooter_altitude_m}{Site altitude (m).}
+\item{shooter_altitude_m}{Site altitude above sea level, in metres. It is accepted but
+not used: the shear depends on the height above the ground, not above sea level.}
 }
 \value{
-Length-3 numeric wind vector (m/s).
+A numeric vector \code{c(x, y, z)}, the velocity of the air in m/s: \code{x} downrange
+(negative is a headwind), \code{y} up (the segment's \code{vertical_mps}), \code{z} to the right
+(negative is air moving left, a wind from the right). A 10 m/s wind from the right is
+\code{c(0, 0, -10)}.
 }
 \description{
-Compute the 3D wind vector at a 3D projectile position with optional wind shear
+The wind at one point of the bullet's path: the segment that covers the downrange
+distance \code{x}, optionally strengthened for height by the boundary-layer ratio of
+\code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}. Beyond the last segment the wind is \code{c(0, 0, 0)}.
 }

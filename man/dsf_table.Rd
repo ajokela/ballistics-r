@@ -7,11 +7,49 @@
 dsf_table(points = NULL)
 }
 \arguments{
-\item{points}{Optional \code{data.frame} or list of \verb{\{mach, dsf\}} points.}
+\item{points}{\code{NULL} (default) for an empty table, or a \code{data.frame} (or a list of rows,
+each \code{list(mach = , dsf = )}) with the columns \code{mach} and \code{dsf}, both required, both
+without a unit.}
 }
 \value{
-An opaque handle of class \code{"DsfTableHandle"}.
+An opaque handle of class \code{"DsfTableHandle"} with the methods above.
 }
 \description{
-Create a Mach-keyed Drop Scale Factor (\code{DsfTable}) handle
+A drop scale factor (DSF) is a multiplier on the bullet drop below the line of sight. A DSF
+of 1.05 makes the drop 5 percent bigger; 1 changes nothing. A DSF table keys these
+multipliers to Mach number (the bullet's speed divided by the local speed of sound), so you
+can correct the transonic zone, where drag models are least reliable. Get one point from
+a shot with \code{\link[=derive_dsf_point]{derive_dsf_point()}}. Apply a table with \code{\link[=apply_dsf_trajectory]{apply_dsf_trajectory()}}.
 }
+\section{Rules for the points}{
+
+\itemize{
+\item \code{mach} has no unit and must be above 0 and below 1.2. Faster shots belong to
+muzzle-velocity truing (\code{\link[=true_velocity]{true_velocity()}}, \code{\link[=multi_observation_truing]{multi_observation_truing()}}).
+\item \code{dsf} has no unit and must be above 0.5 and below 2.
+\item A table holds at most 6 points. More is an error. Points are kept sorted by Mach.
+}
+}
+
+\section{How the table is read}{
+
+At a bullet speed of Mach \code{m}:
+\itemize{
+\item At or below the lowest point's Mach, the lowest point's DSF is used.
+\item Between two points, the DSF is interpolated in a straight line.
+\item Above the highest point, the DSF slides in a straight line to 1 at Mach 1.2.
+\item At Mach 1.2 and above, and for an empty table, the DSF is 1 (no change).
+}
+}
+
+\section{Methods of the handle}{
+
+\itemize{
+\item \verb{$points()}: a \code{data.frame} of the table, columns \code{mach} and \code{dsf}, sorted by Mach.
+\item \verb{$factor_at(mach)}: the DSF at each Mach number in a numeric vector (\code{NA} stays \code{NA}).
+\item \verb{$upsert(mach, dsf)}: add a point. A point within 0.05 Mach of an existing one replaces
+it. Returns \code{"appended"}, or \code{"replaced(mach=...,dsf=...)"} naming the point it replaced.
+Errors if the table already holds 6 points.
+}
+}
+

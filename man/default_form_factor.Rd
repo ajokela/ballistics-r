@@ -7,13 +7,16 @@
 default_form_factor(bullet_name, drag_model = "G1")
 }
 \arguments{
-\item{bullet_name}{Bullet name string.}
+\item{bullet_name}{Bullet name string (matched without regard to case; e.g. \code{"168gr SMK"}).}
 
 \item{drag_model}{Drag model string.}
 }
 \value{
-Numeric form factor.
+Numeric form factor (no unit), for example 0.90 for a G1 match bullet or 1.10 for a G1
+FMJ.
 }
 \description{
-Get legacy default form factor by bullet name and drag model
+A rough shape multiplier guessed from the bullet's name (for example \code{"SMK"} or \code{"VLD"}). The
+solvers do not use it. For a name it does not know the factor is 1.00 with G1 and 1.05 with G7,
+and it is always 1.00 for drag models other than G1 and G7.
 }

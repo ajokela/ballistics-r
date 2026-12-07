@@ -7,15 +7,16 @@
 default_twist_inches(diameter_m, mass_kg, muzzle_velocity_mps)
 }
 \arguments{
-\item{diameter_m}{Bullet diameter (m).}
+\item{diameter_m}{Bullet diameter, in metres.}
 
-\item{mass_kg}{Bullet mass (kg).}
+\item{mass_kg}{Bullet mass, in kilograms.}
 
-\item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
+\item{muzzle_velocity_mps}{Muzzle velocity, in m/s.}
 }
 \value{
-Twist rate in inches per turn.
+Twist rate, in inches per turn.
 }
 \description{
-Estimate default barrel twist rate (inches/turn) targeting Sg = 2.0
+The twist that would give the bullet a Miller stability of 2.0 in standard air. It returns 12
+(a 1:12 twist) when the diameter, mass or velocity is 0 or below.
 }

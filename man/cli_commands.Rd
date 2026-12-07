@@ -7,7 +7,14 @@
 cli_commands()
 }
 \value{
-A \code{data.frame} with columns \code{name} and \code{availability}.
+A \code{data.frame} with one row per command and two character columns:
+\itemize{
+\item \code{name}: the command name as typed in the CLI (for example \code{"solve-json"}).
+\item \code{availability}: where it runs. \code{"CliOnly"} means only the installed command-line program.
+A value starting \code{"Browser"} means the browser terminal (ballistics.rs) also runs it;
+\code{"Browser { feature: None }"} is always on and \verb{"Browser \{ feature: Some(\\"wasm-...\\") \}"}
+names the browser-build feature it needs.
+}
 }
 \description{
 List all \code{ballistics-engine} CLI commands and surface availability

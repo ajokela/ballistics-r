@@ -7,15 +7,18 @@
 air_density_cipm(temp_c = 15, pressure_hpa = 1013.25, humidity_percent = 50)
 }
 \arguments{
-\item{temp_c}{Temperature in Celsius (numeric vector).}
+\item{temp_c}{Temperature in degrees Celsius (numeric vector).}
 
-\item{pressure_hpa}{Station pressure in hPa (numeric vector).}
+\item{pressure_hpa}{Absolute station pressure in hPa (numeric vector).}
 
-\item{humidity_percent}{Relative humidity percent \verb{0..100} (numeric vector).}
+\item{humidity_percent}{Relative humidity in percent, \verb{0..100} (numeric vector). A value
+outside \verb{0..100} is clamped, not refused.}
 }
 \value{
-Numeric vector of air densities in kg/m^3.
+Numeric vector of air densities in kg/m^3. The three inputs are recycled when one of
+them has length 1; any other length mismatch is an error. An \code{NA} input gives \code{NA}.
 }
 \description{
-CIPM moist-air density calculation (vectorized)
+Air density from the CIPM-2007 formula, the one the whole engine uses. Damp air is lighter
+than dry air, so a higher humidity gives a slightly lower density.
 }

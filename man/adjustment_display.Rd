@@ -14,21 +14,45 @@ adjustment_display(
 )
 }
 \arguments{
-\item{drop_yd}{Linear drop (same unit as \code{range_yd}).}
+\item{drop_yd}{Linear drop, in the same length unit as \code{range_yd} (positive below the line of
+sight, which gives a positive up adjustment).}
 
-\item{range_yd}{Range.}
+\item{range_yd}{Range, in the same length unit as \code{drop_yd}. A range under 1 gives 0.}
 
-\item{unit}{One of \code{"mil"}, \code{"moa"}, \code{"smoa"}, \code{"iphy"}, \code{"clicks"}.}
+\item{unit}{Unit of the result: \code{"mil"}, \code{"moa"}, \code{"smoa"}, \code{"iphy"} (same as \code{"smoa"}) or
+\code{"clicks"}.}
 
-\item{click_spec}{Optional click graduation string (required for quantized clicks).}
+\item{click_spec}{Click graduation string such as \code{"0.1mil"}. Required when
+\code{unit = "clicks"} (it is an error to leave it \code{NULL}) and ignored for any other unit.}
 
-\item{bias_mil}{Optional zero-set angular bias in MIL.}
+\item{bias_mil}{Zero-set angular bias, in mil, added to the true angle before the CF is
+applied (default 0). It is converted to \code{unit} first, so it is always given in mil.}
 
-\item{cf}{Tracking correction factor (default \code{1.0}).}
+\item{cf}{Tracking correction factor, no unit (default 1), from \code{\link[=tall_target]{tall_target()}}. The angle is
+divided by it, so a scope that under-tracks (\code{cf} below 1) shows a larger number.}
 }
 \value{
-Named list with \code{value}, \code{unit_label}, and \code{quantized}.
+A named list:
+\itemize{
+\item \code{value}: the dial number in \code{unit}; a whole number of clicks when \code{unit = "clicks"}.
+\item \code{unit_label}: \code{"MIL"}, \code{"MOA"}, \code{"SMOA"}, \code{"IPHY"} or \code{"CLICKS"}.
+\item \code{quantized}: \code{NULL} unless \code{unit = "clicks"}. Then a list of \code{clicks} (the whole clicks)
+and \code{residual} (the angle left over, in the click's own base unit).
+}
 }
 \description{
-Format an angular or quantized-click adjustment with optional bias and tracking CF
+Converts a drop at a range into the number to show on a dial. The steps, in this order, are:
+\enumerate{
+\item Convert the drop to an angle in \code{unit}.
+\item Add the zero-set bias \code{bias_mil} (converted to \code{unit}).
+\item Divide by the tracking correction factor \code{cf}.
+\item For \code{unit = "clicks"} only, round to whole clicks.
+}
+}
+\details{
+For clicks, the bias and the CF are applied to the drop first and the result is then
+quantized, so the click count includes both.
+}
+\seealso{
+\code{\link[=clicks_for]{clicks_for()}}, \code{\link[=tracking_cf_in_range]{tracking_cf_in_range()}}
 }

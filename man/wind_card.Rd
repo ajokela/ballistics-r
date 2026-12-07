@@ -2,16 +2,29 @@
 % Please edit documentation in R/cards_pdf.R
 \name{wind_card}
 \alias{wind_card}
-\title{Generate a multi-speed wind drift card (\code{card_service::wind_card_v1})}
+\title{Wind card: wind drift at several wind speeds}
 \usage{
 wind_card(request)
 }
 \arguments{
-\item{request}{Named list matching \code{CardRequestV1} (including \code{wind_speeds}).}
+\item{request}{Named list of card settings, as for \code{\link[=come_ups]{come_ups()}}, plus \code{wind_speeds} (the
+speeds to tabulate, in the wind-speed unit: mph in imperial) and optionally
+\code{wind_angles_deg} (wind-from directions, default \code{90}, a full-value wind from the
+right). See \link{card_request}.}
 }
 \value{
-An object of S3 class \code{"ballistics_card"} (\code{CardResponseV1}).
+A \code{"ballistics_card"} list (described under \link{card_request}) whose rows hold
+\code{range} and \code{wind_columns}, the drift at each wind speed as an angle in the windage unit
+(negative = left). Print it to see the table, or use \code{as.data.frame()}.
 }
 \description{
-Generate a multi-speed wind drift card (\code{card_service::wind_card_v1})
+The CLI's \verb{ballistics wind-card}.
+}
+\examples{
+wind_card(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+               mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
+               start = 100, end = 1000, step = 100, wind_speeds = c(5, 10, 15)))
+}
+\seealso{
+\link{card_request}, \code{\link[=come_ups]{come_ups()}}, \code{\link[=range_table]{range_table()}}
 }

@@ -10,12 +10,15 @@ format_reference_drag_curve(
 )
 }
 \arguments{
-\item{drag_model}{Drag model string.}
+\item{drag_model}{Drag model string: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"}, \code{"GI"},
+\code{"GS"} or \code{"RA4"}.}
 
-\item{format}{One of \code{"table"}, \code{"csv"}, \code{"json"}.}
+\item{format}{One of \code{"table"} (a readable text table), \code{"csv"} (columns \verb{mach,cd}) or
+\code{"json"} (an object with \code{drag_model}, \code{mach_min}, \code{mach_max}, \code{point_count} and \code{points},
+a list of \code{mach} and \code{cd}).}
 }
 \value{
-Character scalar.
+Character scalar holding the formatted curve.
 }
 \description{
 Format a built-in reference drag curve as table, CSV, or JSON text

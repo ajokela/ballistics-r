@@ -11,16 +11,19 @@ sight_correction_for_jump(
 )
 }
 \arguments{
-\item{jump_components}{Result list from \code{\link[=aerodynamic_jump]{aerodynamic_jump()}}.}
+\item{jump_components}{The list returned by \code{\link[=aerodynamic_jump]{aerodynamic_jump()}} (fields \code{vertical_jump_moa}
+and \code{horizontal_jump_moa} are used; a missing field counts as 0).}
 
-\item{zero_range_m}{Zero range (m).}
+\item{zero_range_m}{Zero range, in metres. Must be above 0, otherwise the correction is 0.}
 
-\item{sight_height_m}{Sight height (m).}
+\item{sight_height_m}{Sight height, in metres. Not used; kept for compatibility.}
 }
 \value{
-Named list with \code{elevation_rad} and \code{windage_rad}, the correction in radians (the
-engine works in MOA; 1 MOA = pi / 10800 rad).
+A named list with \code{elevation_rad} (equal to \code{-vertical_jump_moa}, so a jump up gives a
+negative correction, meaning aim lower) and \code{windage_rad} (equal to \code{-horizontal_jump_moa}).
+Both are in RADIANS (the engine works in MOA; 1 MOA = pi / 10800 rad).
 }
 \description{
-Sight correction (elevation_rad, windage_rad) for aerodynamic jump
+The aim change that cancels a jump: the opposite of the jump. It does not depend on the zero
+range or the sight height (both only need to be valid; a \code{zero_range_m} of 0 or below gives 0).
 }

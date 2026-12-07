@@ -187,8 +187,9 @@ test_that("print(compute_wez) lists P(hit) per range", {
                    diameter = 0.0078232, num_sims = 10, target_size = "30x50",
                    wez_start = 100, wez_end = 300, wez_step = 100)
   out <- capture.output(print(w))
-  expect_true(any(grepl("P(hit)", out, fixed = TRUE)))
-  expect_equal(sum(grepl("P(hit)", out, fixed = TRUE)), 3L)
+  expect_true(any(grepl("p_hit", out, fixed = TRUE)))
+  # One table row per range, each with its hit probability.
+  expect_equal(sum(grepl("^ +[0-9]+\\.[0-9] m +[0-9.]+%", out)), 3L)
 })
 
 decision_request <- function(shot_azimuth = pi / 2) {

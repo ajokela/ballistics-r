@@ -7,13 +7,35 @@
 format_reticle_description(reticle, format = c("table", "json"))
 }
 \arguments{
-\item{reticle}{Named list (\code{ReticleDescription}).}
+\item{reticle}{Named list (\code{ReticleDescription}), see "Reticle description".}
 
-\item{format}{\code{"table"} or \code{"json"}.}
+\item{format}{\code{"table"} (default; one line per mark with its kind, down and right in mil, and
+label) or \code{"json"}.}
 }
 \value{
-Character scalar.
+A character scalar with the text.
 }
 \description{
 Format a \code{ReticleDescription} as table or JSON text
 }
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+

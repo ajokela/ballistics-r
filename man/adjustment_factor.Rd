@@ -10,8 +10,15 @@ adjustment_factor(base = c("mil", "moa", "smoa"))
 \item{base}{One of \code{"mil"}, \code{"moa"}, \code{"smoa"}.}
 }
 \value{
-Numeric scalar conversion factor.
+A number: the factor (no unit), 1000, 3438 or 3600.
 }
 \description{
-Angular conversion factor for a click base unit (\code{mil}, \code{moa}, \code{smoa})
+The number that turns a drop-to-range ratio into an angle: \code{angle = drop / range * factor},
+with drop and range in the same length unit. The factors are 1000 for \code{"mil"}, 3438 for
+\code{"moa"} (true minutes of angle; a fixed constant of this package, not the exact 3437.75) and
+3600 for \code{"smoa"} (shooter's MOA, exactly one inch per 100 yards). \code{"iphy"} (inches per 100
+yards) is the same unit as \code{"smoa"}, but this function only accepts \code{"smoa"}.
+}
+\seealso{
+\code{\link[=drop_to_adjustment]{drop_to_adjustment()}}, \code{\link[=parse_click_value]{parse_click_value()}}
 }

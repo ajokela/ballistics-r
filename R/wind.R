@@ -1,8 +1,71 @@
-#' Create a downrange segmented `WindSock` handle
+#' Wind segments: wind that changes with range
 #'
-#' @param segments A `data.frame` or list of wind segments (`speed_kmh`,
-#'   `angle_deg`, `until_m`, optional `vertical_mps`).
-#' @return An opaque handle of class `"WindSockHandle"`.
+#' Several functions take `wind_segments` (or `segments`): wind that changes along the
+#' bullet's path, the engine's `WindSock`. Give a `data.frame` with one row per segment, or
+#' a list of segments, each a named list with the same fields. The CLI's `--wind-segment
+#' SPEED:ANGLE:UNTIL` makes the same thing (see [parse_wind_segment()]).
+#'
+#' @section Fields:
+#' * `speed_kmh`: horizontal wind speed in km/h (0 or more).
+#' * `angle_deg`: the direction the wind blows FROM, in degrees: 0 = headwind (from the
+#'   target), 90 = from the right, 180 = tailwind, 270 = from the left.
+#' * `until_m`: the downrange distance in metres where this segment ends (greater than 0).
+#' * `vertical_mps` (optional, default 0): vertical wind in m/s, positive up.
+#'
+#' The fields carry their units in their names and are read in those units even when the
+#' function's `units` is `"imperial"`. A field with no unit in its name, such as `speed`,
+#' is an error. To convert: mph × 1.609344 = km/h, yards × 0.9144 = metres, and
+#' m/s × 3.6 = km/h.
+#'
+#' @section Which segment applies where:
+#' The segments are sorted by `until_m`. Each one applies from where the previous one ends
+#' (the first from the muzzle) up to its own `until_m`; the wind changes in a step at each
+#' boundary, with no blending. Beyond the last `until_m` there is no wind, so make the last
+#' segment reach past the farthest range you solve. With `wind_segments` given,
+#' [solve_trajectory()] flies them instead of its `wind` argument.
+#'
+#' @section Wind vectors:
+#' Functions that return a wind vector, such as `WindSockHandle$vector_for_range()`, give
+#' `c(x, y, z)` in m/s: `x` downrange (negative = a headwind), `y` up, `z` to the right
+#' (negative = blowing toward the left). A 10 mph wind from the right is `c(0, 0, -4.47)`.
+#'
+#' @examples
+#' # 10 mph from the right out to 500 yd, then 5 mph from the left out to 1100 yd.
+#' segs <- data.frame(speed_kmh = c(10, 5) * 1.609344, angle_deg = c(90, 270),
+#'                    until_m = c(500, 1100) * 0.9144)
+#' load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100)
+#' traj <- solve_trajectory(load, wind_segments = segs, max_range = 1000,
+#'                          units = "imperial", auto_zero = TRUE)
+#' tail(traj$points[c("x", "z")], 1)   # z < 0: left
+#' ws <- wind_sock(segs)
+#' round(ws$vector_for_range(200), 3)   # metres downrange
+#' @name wind_segments
+NULL
+
+#' Create a `WindSock`: wind that changes with range
+#'
+#' Builds the engine's `WindSock` from wind segments, so you can check the wind it will fly
+#' at any range. [solve_trajectory()] takes the same segments directly through its
+#' `wind_segments` argument; you do not need a `WindSock` to solve with segments.
+#'
+#' @param segments A `data.frame` with one row per segment, or a list of segments, with
+#'   `speed_kmh` (km/h), `angle_deg` (degrees the wind blows FROM: 0 = headwind, 90 = from
+#'   the right), `until_m` (metres downrange where the segment ends) and optional
+#'   `vertical_mps` (m/s, positive up). See [wind_segments] for the full definition; the
+#'   units are fixed whatever unit system you use elsewhere.
+#' @return A `"WindSockHandle"` with two methods:
+#'   * `$vector_for_range(range_m)`: the wind at `range_m` metres downrange, as
+#'     `c(x, y, z)` in m/s (`x` downrange, `y` up, `z` right; see [wind_segments]).
+#'     Beyond the last segment it is `c(0, 0, 0)`.
+#'   * `$max_speed_mps()`: the strongest wind among the segments, in m/s.
+#' @examples
+#' ws <- wind_sock(data.frame(speed_kmh = 10 * 1.609344, angle_deg = 90,
+#'                            until_m = 1000 * 0.9144))
+#' round(ws$vector_for_range(100), 3)
+#' ws$max_speed_mps()
+#' @seealso [wind_segments], [solve_trajectory()]
 #' @export
 wind_sock <- function(segments) {
   WindSockHandle$new(segments)
@@ -10,20 +73,74 @@ wind_sock <- function(segments) {
 
 #' Create a 3D `WindField` handle (`constant`, `profile`, `log`, or `ekman`)
 #'
+#' A wind field gives the wind at a point in space. Use it to see how the wind changes with
+#' height. It is for inspection: no other function in this package takes a `WindFieldHandle`.
+#' For wind that changes with distance downrange, use [wind_segments] instead.
+#'
+#' All fields share one frame. Positions are `c(x, y, z)` in metres: `x` downrange, `y` up
+#' (the height), `z` to the right. Winds come back as `c(x, y, z)` in m/s, the velocity of
+#' the AIR, so a wind blowing FROM the right (direction 90) is `c(0, 0, -speed)`: `z` is
+#' negative when the air moves to the left. Directions are in degrees, as the wind blows
+#' FROM: 0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Every field
+#' here depends only on the height `y`; the time, `x` and `z` are ignored, and the vertical
+#' wind is 0 (except for `"constant"`).
+#'
 #' @param type One of `"constant"`, `"profile"`, `"log"`, `"ekman"`.
-#' @param ... Parameters for the selected wind field:
-#'   - `"constant"`: `wx`, `wy`, `wz` (m/s).
-#'   - `"profile"`: `levels` (`data.frame` with `altitude_m`, `speed_mps`, `direction_from_deg`).
-#'   - `"log"`: `reference_speed_mps`, `reference_height_m`, `roughness_m`, `direction_from_deg`.
-#'   - `"ekman"`: `geostrophic_mps`, `latitude_deg`, `eddy_viscosity_m2s`, `direction_from_deg`.
-#' @param height_offset_m Optional vertical height offset (m) wrapped via `HeightOffset`.
-#' @return An opaque handle of class `"WindFieldHandle"`.
+#' @param ... The settings for the chosen `type`. All are numbers, one value each, except
+#'   `levels`.
+#'   * `"constant"`: the same wind everywhere. `wx`, `wy`, `wz` are the air velocity in m/s
+#'     along downrange, up and right (default 0 each). `wx` > 0 is a tailwind, `wy` > 0 an
+#'     updraft, `wz` > 0 air moving right (a wind from the left).
+#'   * `"profile"`: a wind measured at several heights (a sounding). `levels` is a
+#'     `data.frame` (or a list of lists) with one row per height and these columns, all
+#'     required: `altitude_m` (height in metres; each must be different, any order),
+#'     `speed_mps` (horizontal speed in m/s, 0 or more) and `direction_from_deg` (degrees,
+#'     wind FROM). Between two levels the speed changes in a straight line and the direction
+#'     turns the short way round; below the lowest level and above the highest the nearest
+#'     level's wind holds.
+#'   * `"log"`: the wind rises with height in a logarithmic curve. All four are required:
+#'     `reference_speed_mps` (the speed at the reference height, m/s, 0 or more),
+#'     `reference_height_m` (metres, above 0), `roughness_m` (the ground roughness `z0` in
+#'     metres, above 0 and below the reference height; 0.03 is short grass) and
+#'     `direction_from_deg` (degrees, wind FROM). The speed is 0 at or below `roughness_m`.
+#'     `y` must be the height above the ground (see `height_offset_m`).
+#'   * `"ekman"`: the wind turns and strengthens with height (the Ekman spiral). All four
+#'     are required: `geostrophic_mps` (the steady wind high above the ground, m/s, 0 or
+#'     more), `latitude_deg` (degrees, not 0 and between -90 and 90; its sign sets which way
+#'     the wind turns), `eddy_viscosity_m2s` (how strongly the air mixes, m^2/s, above 0)
+#'     and `direction_from_deg` (degrees, the direction the high wind blows FROM). The wind
+#'     is 0 at the ground. `y` must be the height above the ground.
+#' @param height_offset_m Optional number, in metres. The field is read at `y + height_offset_m`
+#'   instead of `y`. Use it when your `y = 0` is not the datum the field's heights use. For
+#'   example, if `y = 0` is the bore and the bore is 1.5 m above the ground, give `1.5` to
+#'   a `"log"` or `"ekman"` field so it sees the height above the ground. It can be applied
+#'   only once, and the value must be finite.
+#' @return A `"WindFieldHandle"`, an object you call with `$`. It has three methods:
+#'   * `$wind(time_s, pos)`: the wind at the position `pos = c(x, y, z)` in metres, as
+#'     `c(x, y, z)` in m/s. `time_s` (seconds) is accepted but does not change the answer.
+#'   * `$wind_at_altitudes(altitudes_m)`: the wind at each height in `altitudes_m` (metres)
+#'     as a `data.frame` with columns `altitude_m` (the heights you gave), `wx`, `wy` and
+#'     `wz` (the wind in m/s along downrange, up and right).
+#'   * `$with_height_offset(offset_m)`: a new handle that reads the field `offset_m` metres
+#'     higher (the same as `height_offset_m`). It is an error if an offset is already set.
 #' @export
 wind_field <- function(type = c("constant", "profile", "log", "ekman"),
                        ...,
                        height_offset_m = NULL) {
   type <- match.arg(type)
   args <- list(...)
+  needed <- switch(
+    type,
+    constant = character(0),
+    profile = "levels",
+    log = c("reference_speed_mps", "reference_height_m", "roughness_m", "direction_from_deg"),
+    ekman = c("geostrophic_mps", "latitude_deg", "eddy_viscosity_m2s", "direction_from_deg")
+  )
+  absent <- needed[!needed %in% names(args)]
+  if (length(absent) > 0L) {
+    stop(sprintf("wind_field(\"%s\") needs %s", type, paste(absent, collapse = ", ")),
+         call. = FALSE)
+  }
   handle <- switch(
     type,
     constant = WindFieldHandle$constant(args$wx %||% 0, args$wy %||% 0, args$wz %||% 0),
@@ -45,10 +162,17 @@ wind_field <- function(type = c("constant", "profile", "log", "ekman"),
 
 #' Convert wind speed, direction (radians), and vertical speed to a 3D wind vector
 #'
-#' @param speed_mps Horizontal wind speed (m/s).
-#' @param direction_rad Wind-FROM direction in radians (`0` = headwind, `pi/2` = from right).
-#' @param vertical_mps Vertical wind component (m/s; positive = updraft).
-#' @return Length-3 numeric vector `c(wx, wy, wz)` (m/s).
+#' Note that the direction is in RADIANS here. The segment functions take degrees.
+#'
+#' @param speed_mps Horizontal wind speed, in m/s.
+#' @param direction_rad The direction the wind blows FROM, in radians: `0` = headwind,
+#'   `pi/2` = from the right, `pi` = tailwind, `3 * pi / 2` = from the left.
+#' @param vertical_mps Vertical wind, in m/s. Positive is an updraft. Default 0.
+#' @return A numeric vector `c(wx, wy, wz)`, the velocity of the air in m/s: `wx` along
+#'   downrange (negative is a headwind), `wy` up, `wz` to the right (negative is air moving
+#'   left). `wx = -speed_mps * cos(direction_rad)`, `wy = vertical_mps` and
+#'   `wz = -speed_mps * sin(direction_rad)`. A 10 m/s wind from the right,
+#'   `wind_vector(10, pi / 2)`, is `c(0, 0, -10)`.
 #' @export
 wind_vector <- function(speed_mps, direction_rad, vertical_mps = 0) {
   rust_wind_vector(speed_mps, direction_rad, vertical_mps)
@@ -56,7 +180,8 @@ wind_vector <- function(speed_mps, direction_rad, vertical_mps = 0) {
 
 #' Validate a table/list of wind segments
 #'
-#' @param segments A `data.frame` or list of wind segments.
+#' @param segments A `data.frame` or list of wind segments: `speed_kmh`, `angle_deg`,
+#'   `until_m` and optional `vertical_mps`, as defined in [wind_segments].
 #' @return `TRUE` if valid; raises an error otherwise.
 #' @export
 validate_wind_segments <- function(segments) {
@@ -68,8 +193,11 @@ validate_wind_segments <- function(segments) {
 #' @param spec Wind segment string, `SPEED:ANGLE:UNTIL[:VERTICAL]`, as the CLI's `--wind-segment`
 #'   (e.g. `"10:90:500"`, `"10:3oc:500"`, `"10:10h30:500:1"`). The angle is degrees or a clock
 #'   position (`3oc`, `10h30`).
-#' @param imperial Logical; interpret speed/distance in imperial units (mph/yd).
-#' @return Named list with `speed_kmh`, `angle_deg`, `until_m`, `vertical_mps`,
+#' @param imperial Logical; if `TRUE`, SPEED is mph and UNTIL is yards, as the CLI with
+#'   `--units imperial`; otherwise m/s and metres. The angle is the direction the wind blows
+#'   FROM (0 = headwind, 90 or `3oc` = from the right), and VERTICAL is always m/s.
+#' @return One segment in [wind_segments] form: a named list with `speed_kmh`, `angle_deg`,
+#'   `until_m`, `vertical_mps`,
 #'   `has_explicit_vertical` (a 4th, vertical field was given) and `angle_was_clock` (the
 #'   angle was written as a clock position).
 #' @export
@@ -79,9 +207,22 @@ parse_wind_segment <- function(spec, imperial = FALSE) {
 
 #' Parse a wind direction token (degrees, or a clock position like `"3oc"` or `"10h30"`)
 #'
-#' @param token Direction string.
-#' @param standalone Logical; use standalone parser rules.
-#' @return Named list with `degrees` and `was_clock`.
+#' Turns what a shooter might write into degrees, wind FROM: 0 = headwind, 90 = from the
+#' right, 180 = tailwind, 270 = from the left.
+#'
+#' @param token A string with one direction, in one of these forms:
+#'   * a number, always degrees: `"90"`. It is returned as written, not wrapped into 0 to
+#'     360 (`"450"` gives 450, `"-90"` gives -90);
+#'   * a clock position with an hour from 1 to 12, as `"3oc"` or as hour, `h`, minutes
+#'     (`"10h30"`; minutes 0 to 59). Upper and lower case both work. The clock is as seen
+#'     by the shooter, with 12 o'clock straight ahead (a headwind): `"12oc"` is 0, `"3oc"`
+#'     is 90, `"6oc"` is 180, `"9oc"` is 270 and `"10h30"` is 315. Each hour is 30 degrees
+#'     and each minute is half a degree.
+#' @param standalone Logical. If `TRUE`, the colon form `"10:30"` (hour:minutes, 315
+#'   degrees) is also accepted. It is off by default because in a wind segment such as
+#'   `"10:30:500"` a colon separates the fields, so `10:30` there means speed 10, angle 30.
+#' @return A named list with `degrees` (the direction in degrees, wind FROM) and `was_clock`
+#'   (`TRUE` if it was written as a clock position).
 #' @export
 parse_wind_direction <- function(token, standalone = FALSE) {
   rust_parse_wind_direction(token, isTRUE(standalone))
@@ -89,10 +230,22 @@ parse_wind_direction <- function(token, standalone = FALSE) {
 
 #' Convert a compass wind bearing to shooter-relative angle
 #'
-#' @param bearing Compass wind-FROM bearing (degrees or radians).
-#' @param shot_azimuth Shot compass bearing (degrees or radians).
-#' @param radians Logical; `TRUE` if inputs/output are radians, `FALSE` for degrees.
-#' @return Shooter-relative wind-FROM angle.
+#' A weather report gives the wind as a compass bearing. The segment and card functions
+#' want it relative to the shot. This subtracts the shot's bearing: the result is the
+#' wind-FROM angle you can give them (0 = headwind, 90 = from the right, 180 = tailwind,
+#' 270 = from the left). For example, a wind from the east (90) on a shot fired due north
+#' (0) is from the right: `compass_to_shooter_bearing(90, 0)` is 90.
+#'
+#' @param bearing A single number: the compass bearing the wind blows FROM, measured
+#'   clockwise from north (0 = north, 90 = east). In degrees, or in radians if
+#'   `radians = TRUE`.
+#' @param shot_azimuth A single number: the compass bearing you are shooting TOWARD, in the
+#'   same unit as `bearing`.
+#' @param radians Logical. `TRUE` if `bearing` and `shot_azimuth` are in radians and the
+#'   result should be too; `FALSE` (the default) for degrees.
+#' @return A single number, `bearing - shot_azimuth` wrapped into 0 up to (not including)
+#'   360 degrees, or 0 up to `2 * pi` radians. It is the angle the wind blows FROM, relative
+#'   to the shot, in the unit you gave.
 #' @export
 compass_to_shooter_bearing <- function(bearing, shot_azimuth, radians = FALSE) {
   rust_compass_bearing_to_shooter_relative(bearing, shot_azimuth, isTRUE(radians))
@@ -100,10 +253,25 @@ compass_to_shooter_bearing <- function(bearing, shot_azimuth, radians = FALSE) {
 
 #' Boundary-layer wind-shear speed ratio vs. height above launch
 #'
-#' @param height_rel_launch_m Numeric vector of heights relative to launch (m).
-#' @param model One of `"none"`, `"logarithmic"`, `"power_law"`, `"ekman_spiral"`,
-#'   `"custom_layers"`.
-#' @return Numeric vector of wind-speed scaling ratios.
+#' Near the ground the wind is slower than higher up. This gives the factor by which a
+#' wind measured near the ground is multiplied at a given height. The engine uses it to
+#' strengthen the wind for a bullet that climbs well above the muzzle. It treats the wind
+#' you give as the wind the bullet already feels near the ground and never weakens it, so
+#' the ratio is never below 1.
+#'
+#' The model is fixed: the wind is read at a 10 m reference height over short grass
+#' (roughness 0.03 m). The height used is `height_rel_launch_m` plus an assumed 1.5 m for
+#' the bore's height above the ground. For example, at 10 m above the launch point the
+#' logarithmic ratio is about 1.024 and the power-law ratio about 1.020.
+#'
+#' @param height_rel_launch_m Numeric vector of heights above the launch point (the muzzle),
+#'   in metres. Negative is below it.
+#' @param model `"logarithmic"` (the default), `"power_law"` (exponent 1/7), or one of
+#'   `"none"`, `"ekman_spiral"`, `"custom_layers"`, which have no ratio of this kind and
+#'   always give 1.
+#' @return A numeric vector, the same length as `height_rel_launch_m`: the multiplier for
+#'   the wind speed at each height (a plain number, no unit; 1 or more). An `NA` height
+#'   gives `NA`.
 #' @export
 boundary_layer_speed_ratio <- function(height_rel_launch_m,
                                        model = c("logarithmic", "power_law", "ekman_spiral", "none", "custom_layers")) {
@@ -113,11 +281,41 @@ boundary_layer_speed_ratio <- function(height_rel_launch_m,
 
 #' Evaluate a `WindShearProfile` across altitudes
 #'
-#' @param profile Named list describing `WindShearProfile` (`model`,
-#'   `surface_wind`, `reference_height`, `roughness_length`, `power_exponent`,
-#'   `geostrophic_wind`, `custom_layers`).
-#' @param altitudes_m Numeric vector of altitudes (m).
-#' @return A `data.frame` with columns `altitude_m, wx, wy, wz`.
+#' Gives the wind at several heights above the ground, for a wind you describe at the
+#' surface plus a model of how it changes with height. Unlike
+#' [boundary_layer_speed_ratio()], the heights here are heights above the GROUND, used as
+#' given, and the wind is not kept at or above the surface wind.
+#'
+#' @param profile A named list. Every field is optional; a missing one takes the default
+#'   shown. An empty list gives no wind at all.
+#'   * `model`: how the wind changes with height. `"none"` (default; the surface wind at
+#'     every height), `"logarithmic"` (or `"log"`), `"power_law"` (or `"power"`),
+#'     `"ekman_spiral"` (or `"ekman"`) or `"custom_layers"` (or `"custom"`). Any case.
+#'     Another name is an error.
+#'   * `surface_wind`: the wind at the surface, a list with `speed_mps` (m/s, default 0)
+#'     and `direction_deg` (degrees, wind FROM: 0 = headwind, 90 = from the right; default
+#'     0). It may also hold `altitude_m`, which is not used. The surface wind is what the
+#'     models below scale.
+#'   * `reference_height`: the height, in metres, at which `surface_wind` was measured.
+#'     Default 10. Used by `"logarithmic"` and `"power_law"`.
+#'   * `roughness_length`: the ground roughness `z0`, in metres. Default 0.03 (short
+#'     grass). Used by `"logarithmic"`: the wind is 0 at or below this height.
+#'   * `power_exponent`: the exponent for `"power_law"`, no unit. Default 1/7 (about
+#'     0.143). The wind is 0 at or below 0 m.
+#'   * `geostrophic_wind`: for `"ekman_spiral"`, the wind from 1000 m up, a list like
+#'     `surface_wind`. Default: 1.5 times the surface speed, from a direction 30 degrees
+#'     larger than the surface direction. Below 1000 m the speed and direction change in a
+#'     straight line from the surface wind to it.
+#'   * `custom_layers`: for `"custom_layers"`, a `data.frame` (or list of lists) with
+#'     columns `altitude_m` (metres, lowest first), `speed_mps` (m/s) and `direction_deg`
+#'     (degrees, wind FROM). The wind between layers is mixed in a straight line; below the
+#'     first layer and above the last one it holds that layer's wind. With no layers the
+#'     surface wind is used.
+#' @param altitudes_m Numeric vector of heights above the ground, in metres.
+#' @return A `data.frame`, one row per altitude, with columns `altitude_m` (the heights you
+#'   gave), `wx` (m/s along downrange; negative is a headwind), `wy` (m/s up; always 0) and
+#'   `wz` (m/s to the right; negative is air moving left, a wind from the right). A wind
+#'   from the right of 5 m/s is `wz = -5`.
 #' @export
 wind_shear_at_altitude <- function(profile, altitudes_m) {
   rust_wind_shear_at_altitude(profile, as.double(altitudes_m))
@@ -125,14 +323,30 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 
 #' Compute the 3D wind vector at a 3D projectile position with optional wind shear
 #'
-#' @param position Length-3 numeric vector `c(x, y, z)` (m).
-#' @param wind_segments Wind segments `data.frame`/list.
-#' @param enable_wind_shear Logical; apply boundary-layer wind shear.
+#' The wind at one point of the bullet's path: the segment that covers the downrange
+#' distance `x`, optionally strengthened for height by the boundary-layer ratio of
+#' [boundary_layer_speed_ratio()]. Beyond the last segment the wind is `c(0, 0, 0)`.
+#'
+#' @param position A numeric vector `c(x, y, z)` in metres: `x` the distance downrange (it
+#'   picks the segment: a segment applies up to, but not including, its `until_m`), `y` the
+#'   height above the muzzle (used only for the shear) and `z` the sideways position, to the
+#'   right (not used).
+#' @param wind_segments Wind segments (`speed_kmh`, `angle_deg`, `until_m`, optional
+#'   `vertical_mps`); see [wind_segments].
+#' @param enable_wind_shear Logical. If `TRUE`, the horizontal wind is multiplied by the
+#'   boundary-layer ratio at height `y` (plus an assumed 1.5 m for the bore's height above
+#'   the ground; never less than 1). The vertical wind is not scaled. Default `FALSE`.
 #' @param wind_shear_model Model name: `"logarithmic"` (or `"log"`), `"power_law"` (or
 #'   `"power"`), `"ekman_spiral"`, `"custom_layers"` or `"none"`, any case. Any other name is
-#'   an error (the engine itself would fly it as no shear).
-#' @param shooter_altitude_m Site altitude (m).
-#' @return Length-3 numeric wind vector (m/s).
+#'   an error (the engine itself would fly it as no shear). Only `"logarithmic"` and
+#'   `"power_law"` change the wind here; the other names leave it as the segment gives it.
+#'   Used only when `enable_wind_shear` is `TRUE`, but the name is checked either way.
+#' @param shooter_altitude_m Site altitude above sea level, in metres. It is accepted but
+#'   not used: the shear depends on the height above the ground, not above sea level.
+#' @return A numeric vector `c(x, y, z)`, the velocity of the air in m/s: `x` downrange
+#'   (negative is a headwind), `y` up (the segment's `vertical_mps`), `z` to the right
+#'   (negative is air moving left, a wind from the right). A 10 m/s wind from the right is
+#'   `c(0, 0, -10)`.
 #' @export
 wind_at_position <- function(position,
                              wind_segments,
@@ -147,7 +361,10 @@ wind_at_position <- function(position,
 
 #' Evaluate `WindShearWindSock` at a 3D position
 #'
-#' @param segments_mps `data.frame(speed_mps, angle_deg, until_m)`.
+#' @param segments_mps `data.frame(speed_mps, angle_deg, until_m)`: like [wind_segments]
+#'   but with the speed in m/s (`speed_mps`): `angle_deg` is the direction the wind blows
+#'   FROM (0 = headwind, 90 = from the right) and `until_m` the metres downrange where each
+#'   segment ends.
 #' @param shear_profile Optional `WindShearProfile` list.
 #' @param shooter_altitude_m Site altitude (m).
 #' @param position Length-3 position vector `c(x, y, z)` (m).
@@ -162,9 +379,31 @@ wind_shear_sock_vector <- function(segments_mps,
 
 #' Parse a named wind-scenario set document
 #'
-#' @param text JSON/text wind-scenario set specification.
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Parsed `WindScenarioSetV1` list.
+#' A scenario set is a few named guesses at the wind, such as a low call and a high call.
+#' [solve_robust_hold()] flies each one and shows the range of holds they span. This reads
+#' the JSON text form and returns the same set as an R list.
+#'
+#' @param text One string of JSON text (not a file name). It holds:
+#'   * `version`: must be `1`.
+#'   * `scenarios`: a list of at most 8 scenarios, each with a unique, non-blank `name` and
+#'     `segments`, a list of text segments in the CLI's form `SPEED:ANGLE:UNTIL[:VERTICAL]`
+#'     (see [parse_wind_segment()]), for example `"5:90:400"`. The angle is degrees or a
+#'     clock position, wind FROM (0 = headwind, 90 or `3oc` = from the right).
+#'   * `nominal` (optional): the `name` of your best guess. It is only the baseline the
+#'     report compares with; it is not weighted.
+#'
+#'   For example:
+#'   `{"version": 1, "nominal": "low", "scenarios": [{"name": "low", "segments":
+#'   ["5:90:400", "3:90:800"]}, {"name": "high", "segments": ["12:90:400", "9:270:800"]}]}`.
+#' @param units `"metric"` (the default) or `"imperial"`. It sets the unit of SPEED and
+#'   UNTIL in the text segments: m/s and metres for `"metric"`, mph and yards for
+#'   `"imperial"`. The vertical field is always m/s.
+#' @return A list with `version` (integer, 1), `nominal` (the name, or `NULL` if none) and
+#'   `scenarios`, a list with one entry per scenario, in the order written. Each entry is a
+#'   list with `name` and `segments`, a `data.frame` in the [wind_segments] form with
+#'   `speed_kmh` (km/h), `angle_deg` (degrees, wind FROM), `until_m` (metres downrange where
+#'   the segment ends) and `vertical_mps` (m/s, positive up). The units no longer depend on
+#'   `units`. The list can be passed to [solve_robust_hold()].
 #' @export
 parse_wind_scenario_set <- function(text, units = c("metric", "imperial")) {
   units <- match.arg(units)
@@ -173,10 +412,24 @@ parse_wind_scenario_set <- function(text, units = c("metric", "imperial")) {
 
 #' Parse a target specification string (e.g. `"rect:18x30"`, `"circle:10"`)
 #'
-#' @param spec Target specification string, as the CLI's `hold-corridor --target`:
-#'   `rect:WIDTHxHEIGHT` or `circle:DIAMETER`, in inches for imperial and cm for metric.
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Parsed `TargetSpec` list.
+#' Be careful with circles. Here `circle:D` is a DIAMETER, and a bare number is an error.
+#' In [parse_target_size()] and the other uncertainty functions a single number is a circle
+#' RADIUS. The two are not the same size: `"circle:10"` here is a 10 cm wide target, but
+#' `parse_target_size("10")` is a circle with a 10 cm radius.
+#'
+#' @param spec A string, as the CLI's `hold-corridor --target`:
+#'   * `rect:WIDTHxHEIGHT`, for example `"rect:18x30"`: `WIDTH` is the left-right size
+#'     and `HEIGHT` the up-down size. `rectangle` and `X` also work.
+#'   * `circle:DIAMETER`, for example `"circle:10"`: the width of the whole circle (`circ`
+#'     also works).
+#'
+#'   The numbers must be above 0. They are in inches if `units` is `"imperial"` and in
+#'   centimetres if `"metric"`.
+#' @param units `"metric"` (the default) or `"imperial"`. It only sets the unit of the
+#'   numbers in `spec`.
+#' @return A list, with the sizes always in metres. For a rectangle: `shape` (`"rect"`),
+#'   `width_m` (left-right) and `height_m` (up-down). For a circle: `shape` (`"circle"`) and
+#'   `diameter_m` (the full width). It can be passed as `target` to [solve_robust_hold()].
 #' @export
 parse_target_spec <- function(spec, units = c("metric", "imperial")) {
   units <- match.arg(units)
@@ -185,20 +438,105 @@ parse_target_spec <- function(spec, units = c("metric", "imperial")) {
 
 #' Solve robust minimax hold corridors across named segmented-wind scenarios
 #'
-#' @param scenarios A parsed `WindScenarioSetV1` list or raw scenario JSON text.
-#' @param ranges_m Numeric vector of target ranges in meters.
-#' @param target Optional `TargetSpec` list or spec string (e.g. `"rect:18x30"`, inches in
-#'   imperial, cm in metric).
-#' @param load Named list describing `CorridorLoad` (`muzzle_velocity_mps`, `bc`,
-#'   `drag_model`, `mass_kg`, `diameter_m`, `zero_distance_m`, `sight_height_m`,
-#'   atmosphere fields `temperature_c`, `pressure_hpa`, `humidity_pct`, `altitude_m`), in SI.
-#'   Omitted fields take `hold-corridor`'s defaults: drag model G1 and a sight height of
-#'   2 in (imperial) or 50 mm (metric). A typed temperature or pressure flies as typed at
-#'   altitude; an omitted one is the standard atmosphere at `altitude_m`.
-#' @param format Optional output format (`NULL` for structured R list, or
-#'   `"table"` / `"json"` for formatted text).
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Structured `RobustHoldReportV1` list, or formatted string if `format` is set.
+#' You have a few concrete guesses at the wind (a low call, a high call) and no way to say
+#' which is likelier. This flies the bullet through each guess and reports, at each range,
+#' how far apart the guesses put the bullet (the corridor) and the one hold that keeps the
+#' worst case closest to the aim point (the minimax hold). It does not weigh the scenarios
+#' or give probabilities; the corridor is only the span of the guesses you supplied.
+#'
+#' The rifle is zeroed once, in calm air, at `zero_distance_m`, and every scenario uses
+#' that zero. A "mil" is a milliradian: 1 mil is 1 m at 1000 m, so a hold of `m` mil at
+#' `r` metres is `m * r / 1000` metres on the target.
+#'
+#' @param scenarios The wind guesses, one of:
+#'   * the list from [parse_wind_scenario_set()];
+#'   * one string of JSON text in that function's format (the `units` argument then sets
+#'     the unit of the SPEED and UNTIL in its segment text);
+#'   * a list you build: `scenarios`, a list of at most 8 scenarios, each a list with a
+#'     unique `name` and `segments` (wind segments as in [wind_segments], with the fixed
+#'     units `speed_kmh`, `angle_deg`, `until_m`; a scenario needs at least one), plus
+#'     optionally `nominal` (the `name` of your best guess; it is only the baseline for
+#'     the comparison, never weighted) and `version` (1).
+#' @param ranges_m Numeric vector of the ranges to report, in metres: at most 64, each above
+#'   0, none repeated. The bullet must reach all of them.
+#' @param target Optional target the corridor is judged against; `NULL` (the default) for
+#'   none. Either a string `"rect:WIDTHxHEIGHT"` or `"circle:DIAMETER"`, in inches
+#'   (imperial) or centimetres (metric), see [parse_target_spec()]; or a list as that
+#'   function returns: `list(shape = "rect", width_m, height_m)` or
+#'   `list(shape = "circle", diameter_m)`, in metres. A circle is given by its DIAMETER
+#'   here, and a bare number is not accepted. The target decides which measure is minimized:
+#'   with a rectangle, or with no target, each axis on its own; with a circle, the straight
+#'   distance.
+#' @param load A named list for the rifle and the air. Every field is optional; a missing
+#'   one takes the default shown. The units are fixed (SI) whatever `units` is. Use exactly
+#'   these names: a misspelt or unlisted name is not an error, it is just not read.
+#'   * `muzzle_velocity_mps`: muzzle velocity, m/s. Default 800.
+#'   * `bc`: ballistic coefficient, for `drag_model`. Default 0.5.
+#'   * `drag_model`: `"g1"` (default), `"g2"`, `"g5"`, `"g6"`, `"g7"`, `"g8"`, `"gi"`, `"gs"`
+#'     or `"ra4"`; any case.
+#'   * `mass_kg`: bullet mass, kg. Default 0.010886 (168 grains).
+#'   * `diameter_m`: bullet diameter, metres. Default 0.00782.
+#'   * `bullet_length_m`: bullet length, metres. Default: estimated from the mass and
+#'     diameter.
+#'   * `zero_distance_m`: the zero distance, metres. Default 100.
+#'   * `sight_height_m`: the height of the sight above the bore, metres. Default 2 in
+#'     (0.0508) if `units` is `"imperial"`, 50 mm (0.05) if `"metric"`.
+#'   * `temperature_c`: temperature, degrees C. `pressure_hpa`: station pressure (a
+#'     barometer reading at the site), hPa. A value you give flies as given at
+#'     `altitude_m`. If you omit it, the standard atmosphere at `altitude_m` is used (15 C
+#'     and 1013.25 hPa at sea level).
+#'   * `humidity_pct`: relative humidity, a percentage from 0 to 100. Default 50.
+#'   * `altitude_m`: site altitude above sea level, metres. Default 0.
+#' @param format `NULL` (the default) for the structured list, `"table"` for a text report
+#'   or `"json"` for the same report as JSON text (a character string).
+#' @param units `"metric"` (the default) or `"imperial"`. It sets the unit of the SPEED and
+#'   UNTIL in JSON text, of the numbers in a target string, the default sight height, and
+#'   the distances and sizes printed by `format = "table"` (yards and inches, or metres and
+#'   centimetres). Lists you build, `target` lists, `ranges_m` and `load` are not affected.
+#' @return A list (or a string if `format` is set) with:
+#'   * `version`: 1.
+#'   * `ranges_m`: the ranges you asked for, metres, in your order.
+#'   * `scenario_names`: the scenario names, sorted by name. Rows list the scenarios in
+#'     this order, whatever order you gave them.
+#'   * `nominal`: your nominal name; only present if you gave one.
+#'   * `target`: your target as a list in metres; only present if you gave one.
+#'   * `metric`: `"rectangular"` (each axis on its own: no target, or a rectangle) or
+#'     `"circular"` (the straight distance: a circle).
+#'   * `rows`: one list per range, in your order, with:
+#'     * `range_m`: the range, metres.
+#'     * `scenarios`: one list per scenario with `name`, `elevation_mil` and `windage_mil`.
+#'       `elevation_mil` is how far the bullet is below the line of sight, as an angle:
+#'       positive means hold UP. `windage_mil` is the wind drift as an angle: positive means
+#'       the wind pushes the bullet to the RIGHT (a wind from the left) and negative to the
+#'       left (a wind from the right). It is the drift itself, not the correction, so you
+#'       aim the other way to cancel it.
+#'     * `elevation_min_mil`, `elevation_max_mil`, `windage_min_mil`, `windage_max_mil`: the
+#'       smallest and largest value over the scenarios, the corridor.
+#'     * `minimax_elevation_mil`, `minimax_windage_mil`: the single point, in the same
+#'       signs, that keeps the worst scenario as close as possible. For a rectangle it is
+#'       the middle of the corridor on each axis; for a circle, the centre of the smallest
+#'       circle that holds every scenario.
+#'     * `worst_case_miss_mil`: how far the worst scenario is from that point, in mil: the
+#'       larger of the two axes for a rectangle, the straight distance for a circle.
+#'       `worst_case_elevation_miss_mil` and `worst_case_windage_miss_mil` give each axis on
+#'       its own (always present).
+#'     * `worst_case_scenario`: the name of the scenario farthest from that point (the first
+#'       by name in a tie).
+#'     * `nominal_worst_case_miss_mil`: the same worst-case distance if you held on the
+#'       nominal scenario's point instead; only present if you gave a `nominal`.
+#'     * `fits_target`: `TRUE` if holding at the minimax point puts every scenario inside
+#'       the target at that range (touching the edge counts); only present if you gave a
+#'       `target`.
+#' @examples
+#' txt <- paste0('{"version": 1, "nominal": "low", "scenarios": [',
+#'               '{"name": "low", "segments": ["5:90:400", "3:90:800"]},',
+#'               '{"name": "high", "segments": ["12:90:400", "9:270:800"]}]}')
+#' sc <- parse_wind_scenario_set(txt, units = "imperial")
+#' r <- solve_robust_hold(sc, ranges_m = c(300, 600), target = "rect:18x30",
+#'                        load = list(muzzle_velocity_mps = 800, bc = 0.25,
+#'                                    drag_model = "g7"), units = "imperial")
+#' r$rows[[1]]$minimax_windage_mil
+#' r$rows[[1]]$fits_target
 #' @export
 solve_robust_hold <- function(scenarios,
                               ranges_m,

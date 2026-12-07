@@ -7,19 +7,33 @@
 drag_table(mach = NULL, cd = NULL, csv = NULL, file = NULL, reference = NULL)
 }
 \arguments{
-\item{mach}{Numeric vector of Mach numbers (when constructing directly).}
+\item{mach}{Numeric vector of Mach numbers (when constructing directly). Needs at least 2
+points, finite, 0 or more, and strictly increasing.}
 
-\item{cd}{Numeric vector of drag coefficients (when constructing directly).}
+\item{cd}{Numeric vector of drag coefficients (when constructing directly), the same length
+as \code{mach}, all above 0.}
 
-\item{csv}{Optional CSV string with Mach/Cd columns.}
+\item{csv}{Optional CSV text with two columns, \verb{mach,cd}, one point per line. Blank lines and
+lines starting with \verb{#} are ignored, and one header row (such as \verb{mach,cd}) is skipped.}
 
-\item{file}{Optional file path to load a drag table from.}
+\item{file}{Optional path to a text file in the same two-column format as \code{csv}.}
 
-\item{reference}{Optional built-in reference drag model (\code{"G1"}, \code{"G7"}, etc.).}
+\item{reference}{Optional built-in reference drag model: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"},
+\code{"G7"}, \code{"G8"}, \code{"GI"}, \code{"GS"} or \code{"RA4"} (any case).}
 }
 \value{
-An opaque handle of class \code{"DragTableHandle"}.
+A handle of class \code{"DragTableHandle"}. Call its methods with \code{$}:
+\itemize{
+\item \code{interpolate(mach)}: drag coefficient at each Mach number in the numeric vector \code{mach}
+(no unit). It interpolates in a straight line between points and holds the first or last
+value outside the table's Mach range. \code{NA} gives \code{NA}.
+\item \code{as_data_frame()}: the table as a \code{data.frame} with columns \code{mach} and \code{cd}.
+Pass the handle (or its data frame) wherever a custom drag table is accepted, for example
+\code{custom_drag_table} in \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
+}
 }
 \description{
-Construct a custom or reference \code{DragTable} handle
+A drag table is a curve of drag coefficient (Cd, no unit; lower means less air drag) against
+Mach number (speed divided by the speed of sound). Give ONE source. If several are given the
+first that applies is used, in this order: \code{reference}, \code{file}, \code{csv}, then \code{mach} with \code{cd}.
 }

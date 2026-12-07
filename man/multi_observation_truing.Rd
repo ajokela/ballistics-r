@@ -23,40 +23,108 @@ multi_observation_truing(
 )
 }
 \arguments{
-\item{observations}{\code{data.frame(range_yd, drop)}, list of observations, or
-character vector of \code{"range:drop"} strings.}
+\item{observations}{The measured drops. One of:
+\itemize{
+\item a \code{data.frame} with columns \code{range_yd} (yards; \code{range} is accepted as a synonym) and
+\code{drop};
+\item a list of observations, each \code{list(range_yd = , drop = )};
+\item a character vector of \code{"RANGE:DROP"} strings, such as \code{"600:5.1"}.
+}
 
-\item{drop_unit}{\code{"mil"}, \code{"moa"}, or \code{"in"}.}
+\code{drop} is in \code{drop_unit} and positive means below the line of sight; it must not be zero.
+Ranges must be positive and differ from each other. In a \code{data.frame} or list the range is
+always yards. In a string it is yards when \code{units = "imperial"} and metres when
+\code{units = "metric"}; the report always gives yards.}
 
-\item{bc_input}{Nominal BC.}
+\item{drop_unit}{Unit of the drops: \code{"mil"} (milliradians; 1 mil is 3.6 inches at 100
+yards), \code{"moa"} (true minutes of angle) or \code{"in"} (inches of drop below the line of
+sight, a linear tape measurement rather than an angle).}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"}.}
+\item{bc_input}{Your nominal ballistic coefficient (no unit), the starting point of the fit
+and the value kept if BC cannot be fitted. Default 0.25.}
 
-\item{mass_gr}{Bullet weight (grains).}
+\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
 
-\item{diameter_in}{Bullet diameter (inches).}
+\item{mass_gr}{Bullet mass in grains (default 168).}
 
-\item{zero_yd}{Zero distance (yards).}
+\item{diameter_in}{Bullet diameter in inches (default 0.308).}
 
-\item{sight_in}{Sight height (inches; default 2, the CLI's).}
+\item{zero_yd}{Zero distance in yards (default 100).}
 
-\item{temperature_f}{Optional ambient temperature (F).}
+\item{sight_in}{Sight height above the bore in inches (default 2, the CLI's).}
 
-\item{pressure_inhg}{Optional station pressure (inHg).}
+\item{temperature_f}{Air temperature in degrees F. \code{NULL} (default) means no reading, and
+the standard (ICAO) temperature for \code{altitude_ft} is used.}
 
-\item{humidity_pct}{Relative humidity percent.}
+\item{pressure_inhg}{Station pressure in inHg (actual, not sea-level corrected). \code{NULL}
+(default) means standard pressure for \code{altitude_ft}.}
 
-\item{altitude_ft}{Station altitude (ft).}
+\item{humidity_pct}{Relative humidity in percent, 0 to 100 (default 50).}
 
-\item{bc_segments}{Optional velocity-BC segments.}
+\item{altitude_ft}{Station altitude in feet (default 0).}
 
-\item{dial_cf}{Scope elevation tracking correction factor (default \code{1.0}).}
+\item{bc_segments}{\code{NULL} (default) or a \code{data.frame} (or list of rows) of velocity bands,
+each with \code{velocity_min} and \code{velocity_max} (fps) and \code{bc_value} (BC for that band; \code{bc}
+is accepted as a synonym). All three are required.}
 
-\item{units}{Unit system for parsing string \code{observations} (\code{"imperial"} or \code{"metric"}).}
+\item{dial_cf}{Scope elevation tracking correction factor, no unit, strictly between 0.5 and
+1.5 (default 1, meaning no correction). See the section above. Ignored when
+\code{drop_unit = "in"}.}
+
+\item{units}{\code{"imperial"} (default) or \code{"metric"}. This only changes how the ranges in
+string \code{observations} are read (yards or metres). It changes no other number, and all
+other arguments are imperial either way.}
 }
 \value{
-Named list (\code{MultiTruingReport}).
+A named list:
+\itemize{
+\item \code{fitted_mv_fps}: fitted muzzle velocity, fps.
+\item \code{fitted_bc}: the BC after fitting. Equal to \code{bc_input} when \code{bc_fitted} is \code{FALSE}.
+\item \code{bc_input}: the BC you supplied.
+\item \code{bc_fitted}: \code{TRUE} if the observations could separate BC from MV and BC was fitted;
+\code{FALSE} if only MV was fitted and BC was held at \code{bc_input}.
+\item \code{observations}: a \code{data.frame} with one row per observation: \code{range_yd} (yards),
+\code{observed_drop}, \code{predicted_drop} and \code{residual} (all three in \code{drop_unit}, scope units
+after \code{dial_cf}; residual is predicted minus observed).
+\item \code{rms}: root-mean-square of the residuals, in \code{drop_unit}.
+\item \code{iterations}: iterations used (integer). \code{converged}: \code{TRUE} if the fit settled.
+\item \code{sensitivity_ratio}: how strongly BC moves the drops compared with MV (no unit). BC is
+only fitted at 0.2 or more.
+\item \code{condition_number}: how entangled MV and BC are in these observations (no unit). BC is
+only fitted at 1000 or less; a large value means the ranges are too alike.
+\item \code{quality}: a one-line plain-English verdict on the fit.
+\item \code{reason}: why BC was held at \code{bc_input}, or \code{""} when there is nothing to explain.
+\item \code{mach_1_2_distance_m}: distance in metres where the fitted load slows below Mach 1.2,
+found on a 3000 yard solve. \code{NULL} if it never does. Feed it to \code{\link[=mv_calibration_window]{mv_calibration_window()}}.
+\item \code{window_solved_range_m}: how far in metres that solve actually reached.
+\item \code{muzzle_mach}: the fitted load's Mach number at the muzzle.
+}
 }
 \description{
-Multi-observation joint MV and BC truing
+Fits the muzzle velocity (MV) to drops you measured at two or more ranges. When the ranges
+are spread out enough (including a transonic one) it also fits the ballistic coefficient
+(BC). When they are not, it keeps your BC and fits MV only, and says why in \code{reason}. A fit
+with as many observations as fitted values is exactly determined: its residuals are zero by
+construction and \code{quality} says so.
+}
+\section{What \code{dial_cf} does}{
+
+The scope's tracking correction factor (CF) is the true angle the turret delivers divided by
+the angle you dialed (from \code{\link[=tall_target]{tall_target()}}; 0.95 means 5 percent under-tracking). Angular
+observations (\code{drop_unit} \code{"mil"} or \code{"moa"}) are multiplied by it before the fit, so the
+tracking error is not baked into the fitted MV and BC. In the result, \code{observed_drop},
+\code{predicted_drop}, \code{residual} and \code{rms} are divided by it again, so they read in scope
+(dial) units. \code{fitted_mv_fps} and \code{fitted_bc} are true values. \code{drop_unit = "in"} is a tape
+measurement and is never scaled.
+}
+
+\examples{
+obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.15, 3.65, 6.7))  # drop in mil
+fit <- multi_observation_truing(obs, bc_input = 0.475)
+fit$fitted_mv_fps
+fit$observations
+}
+\seealso{
+\code{\link[=true_velocity]{true_velocity()}}, \code{\link[=plan_truing_experiment]{plan_truing_experiment()}} to choose the ranges,
+\code{\link[=uncertainty_truing]{uncertainty_truing()}} for error bars, \code{\link[=tall_target]{tall_target()}} for \code{dial_cf}
 }

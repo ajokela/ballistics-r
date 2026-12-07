@@ -14,21 +14,22 @@ spin_damping_moment(
 )
 }
 \arguments{
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{length_m}{Length (m).}
+\item{length_m}{Bullet length, in metres.}
 
-\item{bullet_type}{Spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or \code{"cast"}.}
+\item{bullet_type}{Spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or \code{"cast"}. Any
+other name is an error.}
 }
 \value{
-Spin-damping moment (N*m).
+Spin-damping moment, in newton-metres (zero or positive).
 }
 \description{
-Aerodynamic spin-damping moment (N*m)
+The twisting force of the air that slows a bullet's spin. It is a size (never negative).
 }

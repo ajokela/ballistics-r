@@ -12,20 +12,80 @@ generate_dope_card_pdf(
 )
 }
 \arguments{
-\item{config}{Named list of \code{DopeCardConfig} fields (\code{rifle_name}, \code{location},
-\code{bullet}, \code{weight_gr}, \code{bc}, \code{drag_model}, \code{velocity_fps}, \code{font_scale} or
-\code{font_preset}, \code{elevation_unit_label}, \code{windage_unit_label}, etc.).}
+\item{config}{A named list of the labels and numbers printed in the header and footer.
+Every field is optional; a missing one takes the default shown. None of them changes the
+rows.
+\itemize{
+\item \code{rifle_name}: text for the title and header. Default \code{"Rifle"}.
+\item \code{location}: text for the header. Default empty.
+\item \code{temperature_f}: air temperature, degrees F. Default 59.
+\item \code{pressure_inhg}, \code{pressure_hpa}: station pressure, in inHg and in hPa. Give one and
+the other is worked out from it (1 inHg = 33.8639 hPa); give neither for 29.92 inHg
+and 1013.25 hPa.
+\item \code{density_altitude_ft}: density altitude, feet. Default: worked out from
+\code{temperature_f} and the pressure (close to 0 for standard air).
+\item \code{altitude_ft}: site altitude above sea level, feet. Default 0.
+\item \code{wind_speed_mph}: wind speed, mph. Default 0. \code{target_speed_mph}: the crossing-target
+speed the Lead column assumed, mph. Default 0. They are printed, not used.
+\item \code{solver_mode}: text for the header. Default \code{"RK4"}.
+\item \code{powder}, \code{bullet}: text for the footer. Default empty.
+\item \code{weight_gr}: bullet weight, grains. Default 168. \code{velocity_fps}: muzzle velocity,
+feet per second. Default 2650.
+\item \code{bc}: ballistic coefficient. Default 0.5. \code{drag_model}: its drag model, as text such
+as \code{"G7"}. Default \code{"G7"}. They print as \code{BC:0.262 (g7)}.
+\item \code{bc_label}: text that replaces that BC group in the footer, for rows flown with a
+velocity-banded BC; see \code{\link[=pdf_ladder_bc_label]{pdf_ladder_bc_label()}}. Default empty (print \code{bc}).
+\item \code{elevation_unit_label}, \code{windage_unit_label}: the unit printed under Drop, and under
+Wind and Lead, such as \code{"MIL"}, \code{"MOA"} or \code{"CLICKS"}. They only label; the row
+values must already be in these units. Default \code{"MIL"}.
+\item \code{font_scale}: the size of the table text as a multiple of the normal size, from 0.5
+to 3 (values outside are cut to that range). Default 1. The header and footer keep
+their size. \code{font_preset}: \code{"small"} (0.8), \code{"medium"} (1) or \code{"large"} (1.4); if
+given, it is used instead of \code{font_scale}.
+\item \code{bold_data}: \code{TRUE} for bold numbers in the table. Default \code{FALSE}.
+\item \code{engine_version}: text printed in the footer as \verb{Engine:}. Default: the version of
+this package's engine. \code{table_version}: text printed as \verb{Table:}; default empty
+(prints nothing).
+\item \code{truncation_note}: one line printed in red in the footer, for a card that stops
+short of the range asked for. Default empty.
+}}
 
-\item{rows}{A \code{data.frame} or list of \code{CardRow} entries (\code{range}, \code{drop_adj},
-\code{wind_adj}, \code{velocity}, \code{energy}, \code{time}, etc.).}
+\item{rows}{The rows, as a \code{data.frame} or a list of lists, one row per range, in the
+order to print. At least one row is needed. Fields:
+\itemize{
+\item \code{range}: the range (required), in the unit \code{range_unit} names. It is printed as
+given, not converted.
+\item \code{drop_adj}: the elevation to dial or hold at that range, in the unit of
+\code{elevation_unit_label}.
+\item \code{wind_adj}: the wind correction, in the unit of \code{windage_unit_label}.
+\item \code{lead_adj}: the lead for a moving target, in the unit of \code{windage_unit_label}.
+}
 
-\item{range_unit}{\code{"yards"} or \code{"meters"}.}
+\code{drop_adj}, \code{wind_adj} and \code{lead_adj} are optional: a missing column, or an \code{NA},
+prints a dash. Other columns (such as \code{velocity} or \code{energy}, as in the output of
+\code{\link[=come_ups]{come_ups()}}) are accepted and not printed. The rows of a card from \code{\link[=come_ups]{come_ups()}} or
+\code{\link[=range_table]{range_table()}} (\code{as.data.frame(card)}, or its \verb{$rows}) can be passed as they are, if
+their units match the labels and \code{range_unit}.}
 
-\item{file}{Optional file path to write the PDF bytes to disk.}
+\item{range_unit}{\code{"yards"} (the default) or \code{"meters"}. It only chooses the label on the
+Range column (Yd or M); it does not convert \code{range}.}
+
+\item{file}{Optional file path. If given, the PDF bytes are also written there.}
 }
 \value{
-An R \code{raw} vector containing the PDF document bytes.
+An R \code{raw} vector holding the PDF file's bytes (the same bytes written to
+\code{file}). It is an error if \code{rows} is empty or has no \code{range}.
 }
 \description{
-Render a printable PDF dope card directly from \code{DopeCardConfig} and \code{CardRow}s
+Makes a Letter-size PDF dope card from rows you already have. Nothing is solved or
+converted here: you supply the finished numbers and the labels, and they are printed as
+given. To have the engine solve the rows and print them, use \code{\link[=pdf_card]{pdf_card()}}.
+}
+\details{
+Each row prints four columns: the range, the elevation (Drop), the wind (Wind) and the
+lead for a moving target (Lead). Other row columns are not printed. Values are printed
+to one decimal, or as whole numbers when the unit label is \code{"CLICKS"}; a missing value
+prints as a dash. The rows fill the left half of each page first, then the right half.
+The header shows the rifle, location, density altitude, pressure, temperature, altitude,
+wind and target speed; the footer shows the load.
 }

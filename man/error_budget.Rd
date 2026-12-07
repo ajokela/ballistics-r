@@ -7,18 +7,85 @@
 error_budget(request, sources, ranges_m, target = NULL)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} or \code{ResolvedSolveRequestV1}.}
+\item{request}{\code{SolveRequestV1} (see \code{\link[=solve_request_v1]{solve_request_v1()}}) or \code{ResolvedSolveRequestV1}
+(see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
-\item{sources}{Named list or named numeric vector mapping \code{InputAxis} names
-to 1-sigma uncertainties in SI units (e.g. \code{list(muzzle_velocity_mps = 3, wind_speed = 1.0)}).}
+\item{sources}{Named list or named numeric vector. Each name is an axis from
+\code{\link[=perturbation_axes]{perturbation_axes()}} and each value is that input's 1-sigma uncertainty, in the
+axis's own SI unit (the \code{unit} column there). For example
+\code{list(muzzle_velocity_mps = 3, wind_speed = 1.0)} is 3 m/s on muzzle velocity and
+1 m/s on wind speed. A temperature uncertainty is in kelvin, a pressure one in pascals,
+an angle one in radians, a relative humidity one as a 0 to 1 fraction. Only continuous
+axes can be used; a categorical one is listed in \code{unavailable_sources}.}
 
-\item{ranges_m}{Numeric vector of ranges (m).}
+\item{ranges_m}{Numeric vector of ranges in metres, inside the distance the request
+covers (up to its \code{max_range_m}).}
 
-\item{target}{Optional \code{TargetGeometryV1} list for analytical hit probability.}
+\item{target}{Optional target for the hit probability, in metres, centred on the average
+impact point: \code{list(radius_m = ...)} for a circle or \code{list(width_m = ..., height_m = ...)} for a rectangle (full sideways and up-down extents). The nested form
+\code{list(circle = list(radius_m = ...))} also works. See \code{\link[=p_hit_bivariate]{p_hit_bivariate()}}. Without it,
+no hit probability is given.}
 }
 \value{
-An object of S3 class \code{"ballistics_error_budget"} (\code{ErrorBudgetReportV1}).
+An object of S3 class \code{"ballistics_error_budget"}: a named list
+(the engine's \code{ErrorBudgetReportV1}). Fields:
+\itemize{
+\item \code{schema_version}: 1.
+\item \code{method}: the name of the method.
+\item \code{assumptions}: plain-language caveats (character vector), for example that sources
+are treated as independent and the effects as first-order (straight-line).
+\item \code{unavailable_sources}: sources that could not be used, a list (empty if none). Each
+has \code{axis}, \code{sigma}, \code{code} (such as \code{"categorical_axis"}) and \code{reason}.
+\item \code{rows}: a list with one element per range, each with:
+\itemize{
+\item \code{range_m}: the range (m).
+\item \code{sigma_drop_m}: standard deviation of the vertical impact (m).
+\item \code{sigma_windage_m}: standard deviation of the sideways impact (m).
+\item \code{covariance_m2}: how the vertical and sideways impact vary together (m^2).
+\item \code{ellipse_95}: the 95 percent ellipse, a list with \code{semi_major_m} and \code{semi_minor_m}
+(half of its long and short axes, m), \code{rotation_rad} (radians, direction of the
+long axis measured from the vertical (drop) axis toward the sideways (windage)
+axis) and \code{area_m2} (m^2).
+\item \code{p_hit}: probability the impact is inside \code{target}; \code{NULL} if \code{target} is \code{NULL}.
+\item \code{sources}: the sources, ranked from the one that adds most to the least, a list
+where each has:
+\itemize{
+\item \code{axis}: the input's name.
+\item \code{sigma}: the uncertainty you gave, in the axis's unit.
+\item \code{d_drop_d_x}, \code{d_windage_d_x}: metres of drop (positive = lower) and of sideways
+impact (positive = right) per one unit of the axis.
+\item \code{scheme}: \code{"central"}, \code{"forward_one_sided"} or \code{"backward_one_sided"} (see
+\code{\link[=perturbation_central_difference]{perturbation_central_difference()}}). One-sided is normal for \code{wind_speed} in
+still air.
+\item \code{variance_share}: the fraction (0 to 1) of the total impact variance (vertical
+plus sideways) from this source. The shares add up to 1.
+\item \code{ellipse_area_reduction_m2}: how much the 95 percent ellipse area (m^2) would
+shrink if only this source were known perfectly. With only two sources this is
+the same for both (use \code{variance_share} instead).
+\item \code{p_hit_gain_if_perfect}: how much \code{p_hit} would rise if only this source were
+known perfectly; \code{NULL} without a target.
+}
+\item \code{priority_statement}: one sentence naming the input most worth measuring better at
+that range.
+}
+}
 }
 \description{
-Propagate input uncertainties to impact covariance and ranked variance shares
+Says how much each uncertain input spreads the impact, and which one is worth measuring
+better. For each input you give a 1-sigma uncertainty (one standard deviation). The
+function finds how far each input moves the impact (see
+\code{\link[=perturbation_central_difference]{perturbation_central_difference()}}) and adds the effects up as if the inputs were
+independent and the effects were straight lines. It also draws a 95 percent ellipse
+around the impact point.
+}
+\examples{
+req <- solve_request_v1(mass_kg = 0.010886, diameter_m = 0.0078232, drag_model = "g7",
+                        ballistic_coefficient = 0.243, muzzle_velocity_mps = 807.72,
+                        max_range_m = 800, zero_distance_m = 100, sight_height_m = 0.0381,
+                        twist_rate_m_per_turn = 0.254,
+                        wind = list(speed_mps = 4, direction_from_rad = pi / 2))
+eb <- error_budget(req, sources = c(muzzle_velocity_mps = 3, wind_speed = 1),
+                   ranges_m = c(300, 500), target = list(width_m = 0.3, height_m = 0.5))
+eb$rows[[2]]$p_hit
+eb$rows[[2]]$priority_statement
 }

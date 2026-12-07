@@ -9,11 +9,57 @@ import_reticle_document(xml = NULL, file = NULL)
 \arguments{
 \item{xml}{XML string (or pass \code{file} to read from disk).}
 
-\item{file}{Optional path to a \code{.reticle} XML file.}
+\item{file}{Optional path to a \code{.reticle} XML file. When given, it is used instead of \code{xml}.}
 }
 \value{
-Named list with \code{reticle} (\code{ReticleDescription}) and \code{report}.
+A named list:
+\itemize{
+\item \code{reticle}: the \code{ReticleDescription}.
+\item \code{report}: list of \code{drawing_elements_dropped} (number of drawing tags skipped),
+\code{dropped_element_tags} (a \code{data.frame} with columns \code{tag} and \code{count}), \code{canvas_mil}
+(\code{list(width_mil, height_mil)}, the drawing's extent, or \code{NULL}) and \code{zero_in_canvas_mil}
+(\code{list(x_mil, y_mil)}, where the centre sits in that canvas measured from its top-left, or
+\code{NULL}). The canvas values are for drawing only and do not move any mark.
+}
 }
 \description{
-Import a third-party \code{.reticle} XML drawing document
+Reads a \code{.reticle} XML drawing and turns it into a \code{ReticleDescription}. Only the \verb{<bdc>}
+entries become marks (as \code{"hash"} marks with no label). Everything under \verb{<elements>}
+(lines, circles, rectangles, paths) is the picture, not an aiming point, so it is dropped
+and counted in the report. Windage marks are normally drawn as lines, so an imported
+reticle usually has marks on the vertical line only.
+}
+\section{Document details}{
+
+Every value in the file carries its unit as a suffix, such as \code{"96moa"} or \code{"1.5mil"}
+(\code{mil}, \code{mils}, \code{mrad} and \code{moa} are read); a value with no suffix is an error. In the file
+\code{position-y} is positive UP, and the importer flips it so that \code{down_mil} is positive below
+the centre. The format has no focal plane, so the result is always \code{"ffp"} with
+\code{reference_magnification} 1. If the real reticle is \code{"sfp"}, set both fields yourself
+before using it.
+}
+
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+
+\seealso{
+\code{\link[=import_ventum_reticle]{import_ventum_reticle()}}
 }

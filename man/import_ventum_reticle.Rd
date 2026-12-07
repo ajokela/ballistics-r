@@ -9,11 +9,62 @@ import_ventum_reticle(json = NULL, file = NULL)
 \arguments{
 \item{json}{JSON string (or pass \code{file} to read from disk).}
 
-\item{file}{Optional path to a Ventum JSON reticle file.}
+\item{file}{Optional path to a Ventum JSON reticle file. When given, it is used instead of
+\code{json}.}
 }
 \value{
-Named list with \code{reticle} (\code{ReticleDescription}) and \code{report}.
+A named list:
+\itemize{
+\item \code{reticle}: the \code{ReticleDescription} (marks in mil from the centre).
+\item \code{report}: list of \code{is_empty} (\code{TRUE} if nothing was dropped), \code{tally} (text such as
+\code{"arc x1, line x3"}, \code{""} if nothing was dropped) and \code{dropped_element_types} (a
+\code{data.frame} with columns \code{element_type} and \code{count}).
+}
 }
 \description{
-Import a Ventum JSON reticle specification
+Reads a reticle drawn in the Ventum tool and turns it into a \code{ReticleDescription} that the
+other reticle functions accept. Nothing is dropped silently: whatever could not become a
+mark is counted in the report.
+}
+\section{Ventum fields}{
+
+\code{json} is one JSON object with these keys, all optional:
+\itemize{
+\item \code{name}: text.
+\item \code{plane}: \code{"ffp"} (default) or \code{"sfp"}.
+\item \code{ref_magnification}: number, default 1. Used only for \code{"sfp"}.
+\item \code{unit}: \code{"mil"} (default) or \code{"moa"}. Every coordinate is in this unit; MOA is converted
+to mil at 0.2908882 mil per MOA.
+\item \code{spec}: a list of drawing elements (or a string holding that list). Positions are \code{x},
+positive to the right, and \code{y}, positive downward, from the centre, so no sign change is
+needed. A \code{dot} becomes a \code{"dot"} mark and a \code{tick} a \code{"hash"} mark. A \code{text} element near
+a mark (within 1 mil) becomes that mark's label. \code{line}, \code{circle}, \code{rect}, \code{grid} and any
+other element are decoration and are dropped. A circle with a start and end angle is
+counted as \code{"arc"}.
+}
+}
+
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+
+\seealso{
+\code{\link[=import_reticle_document]{import_reticle_document()}}
 }

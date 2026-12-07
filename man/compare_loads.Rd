@@ -29,52 +29,115 @@ compare_loads(
 )
 }
 \arguments{
-\item{loads}{Either a character vector of CLI-style load specs or a list of
-load lists (\code{name}, \code{drag_model}, \code{bc}, \code{mass}, \code{velocity}, \code{diameter}).}
+\item{loads}{The loads to compare: either a character vector of specs, or a list of
+lists, one per load.
+\itemize{
+\item A spec is \code{"NAME:DRAG:BC:MASS:VELOCITY"} or \code{"NAME:DRAG:BC:MASS:VELOCITY:DIAMETER"},
+for example \code{"A:G7:0.262:175:2650:0.308"}: \code{NAME} (no colon), \code{DRAG} (the drag
+model: \code{g1}, \code{g2}, \code{g5}, \code{g6}, \code{g7}, \code{g8}, \code{gi}, \code{gs} or \code{ra4}), \code{BC} (the
+coefficient for \code{DRAG}, no unit), \code{MASS}, \code{VELOCITY} and \code{DIAMETER} in the units of
+the table above. All numbers must be above 0. The diameter is 0.308 in (7.82 mm)
+if left out.
+\item A list has the fields \code{bc}, \code{mass}, \code{velocity} and \code{diameter} (all required, in the
+units above), \code{name} (default \code{"Load"}) and \code{drag_model} (default \code{"G7"}; the
+default differs from the specs, which must name one). It may also hold
+\code{bc_segments_data} (a velocity-banded BC) and \code{custom_drag_table} (a \code{data.frame}
+of \code{mach} and \code{cd}).
+}}
 
-\item{zero_distance}{Shared zero distance (m or yd).}
+\item{zero_distance}{Zero distance for every load. Default 100.}
 
-\item{start}{Start range (m or yd).}
+\item{start}{First range of the table. Default 100.}
 
-\item{end}{End range (m or yd).}
+\item{end}{Last range of the table. Default 1000.}
 
-\item{step}{Range step (m or yd).}
+\item{step}{Spacing of the ranges, from 0.001 to 100000. Default 100.}
 
-\item{wind_speed}{Wind speed (m/s or mph).}
+\item{wind_speed}{Wind speed. Default 0 (no wind).}
 
-\item{wind_direction}{Wind-FROM direction (degrees).}
+\item{wind_direction}{The direction the wind blows FROM, in degrees (not radians):
+0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Default 90.}
 
-\item{adjustment_unit}{Elevation unit (\code{"mil"}, \code{"moa"}, \code{"smoa"}, \code{"iphy"}, \code{"clicks"}).}
+\item{adjustment_unit}{The unit of the Drop column: \code{"mil"} (the default), \code{"moa"},
+\code{"smoa"} (shooter's MOA, 1 inch per 100 yards), \code{"iphy"} (inches per hundred yards) or
+\code{"clicks"}. Clicks need \code{elevation_click}.}
 
-\item{windage_unit}{Windage unit.}
+\item{windage_unit}{The unit of the Drift column, with the same choices. Default: the
+same as \code{adjustment_unit}. \code{"clicks"} needs \code{adjustment_unit = "clicks"} too.}
 
-\item{elevation_click}{Optional elevation click spec (e.g. \code{"0.1mil"}).}
+\item{elevation_click}{Turret elevation click size as text with its unit, such as
+\code{"0.25moa"} or \code{"0.1mil"}. Needed when \code{adjustment_unit} is \code{"clicks"}, and not used
+otherwise. Default \code{NULL}.}
 
-\item{windage_click}{Optional windage click spec.}
+\item{windage_click}{The same for windage. Default \code{NULL} (uses \code{elevation_click}).}
 
-\item{elevation_cf}{Elevation tracking CF.}
+\item{elevation_cf, windage_cf}{The scope's tracking correction factors, a ratio above 0.5
+and below 1.5 (not a percentage): the number printed is the true angle divided by it.
+Default 1 (the turret moves exactly what it says).}
 
-\item{windage_cf}{Windage tracking CF.}
+\item{sight_height}{Height of the sight above the bore. Default 2 inches if \code{units} is
+\code{"imperial"}, 50 mm if \code{"metric"}.}
 
-\item{sight_height}{Sight height (mm in metric, in in imperial).}
+\item{temperature}{Air temperature. Default \code{NULL}: 59 F (15 C).}
 
-\item{temperature}{Optional ambient temperature (C or F).}
+\item{pressure}{Air pressure. Station pressure (the barometer reading at the site)
+unless \code{pressure_type} says otherwise. Default \code{NULL}: 29.92 inHg (1013.25 hPa). A
+temperature or pressure you give flies as given at \code{altitude}; if you omit it, the
+standard atmosphere at \code{altitude} is used.}
 
-\item{pressure}{Optional station/QNH pressure (hPa or inHg).}
+\item{pressure_type}{\code{"absolute"} (the default; the station pressure) or \code{"qnh"} (the
+pressure reduced to sea level, as an airport reports it, which is converted to the
+station pressure using \code{altitude}).}
 
-\item{pressure_type}{Optional \code{"absolute"} or \code{"qnh"}.}
+\item{humidity}{Relative humidity, a percentage from 0 to 100. Default \code{NULL}: 50.}
 
-\item{humidity}{Optional relative humidity percent.}
+\item{altitude}{Site altitude above sea level. Default \code{NULL}: 0.}
 
-\item{altitude}{Optional altitude (m or ft).}
+\item{units}{\code{"metric"} (the default) or \code{"imperial"}. It selects the unit of every
+number in the table above.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
-
-\item{format}{Output format (\code{"table"}, \code{"json"}, \code{"csv"}).}
+\item{format}{\code{"table"} (the default; a text table with Drop, Drift and Velocity for each
+load), \code{"json"} (also linear drop and drift, energy, time of flight, and the change
+against the first load) or \code{"csv"} (the same figures, one row per range).}
 }
 \value{
-Named list with \code{text}, \code{warnings}, and \code{notes}.
+A named list with:
+\itemize{
+\item \code{text}: the report as one string, in the \code{format} asked for. The table shows, for
+each load, \code{Drop} (the elevation in \code{adjustment_unit}: positive is hold UP, the
+bullet is below the line of sight), \code{Drift} (the wind drift in \code{windage_unit}:
+positive is the bullet pushed to the RIGHT, negative to the LEFT, so a wind from
+the right gives a negative drift) and \code{Vel} (the speed at that range, in fps or
+m/s). A drop of \code{-0.00} at the zero range is zero. The json and csv give the linear
+drop and drift in inches (mm), the energy in ft-lb (J) and the time of flight in
+seconds.
+\item \code{warnings}: a character vector of warnings (empty if none).
+\item \code{notes}: a character vector of notes (empty if none).
+}
 }
 \description{
-Compare multiple ballistic loads side-by-side (\code{terminal_commands::compare})
+The CLI's \verb{ballistics compare}. Each load is zeroed on its own at the same zero
+distance, then flown through the same wind and air, and the results are shown side by
+side. As in the CLI, it takes 2 to 8 loads, and \code{start} must be below \code{end}.
+}
+\details{
+All numbers are in the unit system chosen by \code{units}; the table below gives both. Angles
+are in degrees.\tabular{lll}{
+   Argument \tab \code{units = "imperial"} \tab \code{units = "metric"} \cr
+   \code{zero_distance}, \code{start}, \code{end}, \code{step} \tab yards \tab metres \cr
+   load \code{mass} \tab grains \tab grams \cr
+   load \code{velocity} \tab feet per second \tab metres per second \cr
+   load \code{diameter} \tab inches \tab mm \cr
+   \code{wind_speed} \tab mph \tab m/s \cr
+   \code{sight_height} \tab inches \tab mm \cr
+   \code{temperature} \tab degrees F \tab degrees C \cr
+   \code{pressure} \tab inHg \tab hPa \cr
+   \code{altitude} \tab feet \tab metres \cr
+}
+}
+\examples{
+res <- compare_loads(c("A:G7:0.262:175:2650:0.308", "B:G1:0.45:150:2900"),
+                     units = "imperial", start = 100, end = 500, step = 100,
+                     wind_speed = 10, wind_direction = 90)
+cat(res$text)
 }

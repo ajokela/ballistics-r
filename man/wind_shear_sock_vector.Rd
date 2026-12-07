@@ -12,7 +12,10 @@ wind_shear_sock_vector(
 )
 }
 \arguments{
-\item{segments_mps}{\code{data.frame(speed_mps, angle_deg, until_m)}.}
+\item{segments_mps}{\code{data.frame(speed_mps, angle_deg, until_m)}: like \link{wind_segments}
+but with the speed in m/s (\code{speed_mps}): \code{angle_deg} is the direction the wind blows
+FROM (0 = headwind, 90 = from the right) and \code{until_m} the metres downrange where each
+segment ends.}
 
 \item{shear_profile}{Optional \code{WindShearProfile} list.}
 

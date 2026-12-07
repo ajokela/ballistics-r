@@ -1,6 +1,22 @@
 #' Create a streaming `Welford` mean/variance accumulator handle
 #'
-#' @return An opaque handle of class `"WelfordHandle"`.
+#' Keeps a running count, mean and variance of the numbers you feed it, one batch at a
+#' time, without storing them. Use it to summarise a long Monte Carlo run in constant memory.
+#' The numbers keep whatever unit you push in.
+#'
+#' The handle has these methods, called with `$` (for example `h$push(x)`):
+#' * `$push(values)`: add a numeric vector. `NA` values are skipped. Returns nothing.
+#' * `$count()`: how many values have been added.
+#' * `$mean()`: their mean.
+#' * `$sample_variance()`: the variance with an n - 1 divisor.
+#' * `$population_variance()`: the variance with an n divisor.
+#' * `$sample_std()`: the standard deviation, the square root of `$sample_variance()`.
+#' * `$summary()`: a named list with `count`, `mean`, `sample_variance`,
+#'   `population_variance` and `sample_std`.
+#'
+#' With no values, every statistic is 0. With one value, both variances are 0.
+#'
+#' @return An opaque handle of class `"WelfordHandle"` with the methods above.
 #' @export
 welford <- function() {
   WelfordHandle$new()
@@ -8,8 +24,28 @@ welford <- function() {
 
 #' Create an anytime-valid `BernoulliConfidenceSequence` handle
 #'
-#' @param level Confidence level: `"p90"`, `"p95"` (default), or `"p99"`.
-#' @return An opaque handle of class `"ConfidenceSeqHandle"`.
+#' Tracks hits and misses and gives a confidence interval for the hit probability. Unlike
+#' a fixed-sample interval ([wilson_interval()]), you may look at it after every batch and
+#' stop as soon as it is tight enough. The interval stays valid however you decide to stop.
+#' [run_monte_carlo_adaptive()] uses the same method.
+#'
+#' The handle has these methods, called with `$` (for example `h$update(hits)`):
+#' * `$update(hits)`: add a logical vector, `TRUE` for a hit. `NA` values are skipped.
+#'   Returns nothing.
+#' * `$update_batch(hits, trials)`: add a count of hits out of a count of trials (whole
+#'   numbers). Returns nothing. More `hits` than `trials` is an error.
+#' * `$successes()` and `$trials()`: the running counts.
+#' * `$bounds()`: the interval, `c(lower, upper)`, as probabilities between 0 and 1.
+#' * `$half_width()`: half the width of that interval, in probability units (0.05 means
+#'   plus or minus 5 percentage points).
+#' * `$summary()`: a named list with `successes`, `trials`, `lower`, `upper` and
+#'   `half_width`.
+#'
+#' With no trials the interval is `c(0, 1)` and the half-width is 0.5.
+#'
+#' @param level Confidence level: `"p90"` (90 percent), `"p95"` (95 percent, the default)
+#'   or `"p99"` (99 percent).
+#' @return An opaque handle of class `"ConfidenceSeqHandle"` with the methods above.
 #' @export
 confidence_sequence <- function(level = c("p95", "p90", "p99")) {
   level <- match.arg(level)
@@ -18,23 +54,97 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 
 #' Run a Monte Carlo ballistic dispersion simulation
 #'
-#' @param inputs Base `BallisticInputs` list (see [ballistic_inputs()]).
-#' @param wind Optional base `WindConditions` list.
-#' @param atmosphere Optional base `AtmosphericConditions` list.
-#' @param params Named list of `MonteCarloParams` (`num_simulations`,
-#'   `velocity_std_dev`, `angle_std_dev`, `bc_std_dev`, `wind_speed_std_dev`,
-#'   `target_distance`, `base_wind_speed`, `base_wind_direction`,
-#'   `azimuth_std_dev`). The base wind may be given here or as `wind`, not both.
+#' Fires the same shot many times. Each time, the muzzle velocity, launch angle, aim
+#' direction, ballistic coefficient and wind speed (and wind direction, if you ask) are
+#' nudged by random amounts. It records where each bullet is when it reaches the target
+#' distance. Use it to see how big a group to expect and how often a shot lands inside a
+#' circle of a given size.
+#'
+#' Each nudge is a bell-curve (normal) spread around its base value. The spreads are
+#' independent of each other. You set their standard deviations (SD) in `params` and
+#' `wind_direction_std_dev`; a spread you leave out is 0, so that input does not vary.
+#'
+#' The rifle is NOT zeroed for you. The bullet leaves the bore at `inputs$muzzle_angle`
+#' (radians, up is positive; the default is 0, level). Set it yourself, for example with
+#' [calculate_zero_angle()]. `angle_std_dev` spreads the bullet around that angle.
+#' `inputs$target_distance` is not the target distance here: use `params$target_distance`.
 #'
 #' The launch geometry is the CLI's `monte-carlo` one (and the WEZ's): the bore 1.5 m above
 #' the ground and the ground at 0, unless `inputs` sets `muzzle_height` /
-#' `ground_threshold`. Results are in SI units whatever `units` is (`units` converts the
-#' inputs and `hit_radius`).
-#' @param wind_direction_std_dev Standard deviation of wind direction (radians).
-#' @param seed Optional integer RNG seed for reproducibility.
-#' @param hit_radius Circular hit-zone radius (m in metric, in in imperial).
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return An object of S3 class `"ballistics_mc"`.
+#' `ground_threshold`. A trial that hits the ground before the target distance is a miss.
+#' A trial whose solve fails is dropped, so the result can hold fewer trials than asked.
+#'
+#' @param inputs The base shot: a list from [ballistic_inputs()] (bullet, muzzle velocity,
+#'   sight height, launch angle and so on). Each field is in the unit system chosen by
+#'   `units`; [ballistic_inputs()] gives every field's unit in both systems.
+#' @param wind Optional base wind (one constant wind; for wind that changes along the range
+#'   see [wind_segments]). A list with:
+#'   * `speed`: wind speed (m/s metric, mph imperial). Default 0.
+#'   * `direction`: radians, the direction the wind blows FROM. 0 = headwind, pi/2 = from
+#'     the right, pi = tailwind, 3*pi/2 = from the left. Default 0. Not converted by `units`.
+#'   * `vertical_speed`: vertical wind (same unit as `speed`). Positive = updraft. Default 0.
+#'
+#'   Give the base wind here or in `params`, not both (that is an error).
+#' @param atmosphere Optional base air, a list with `temperature` (degrees C metric, F
+#'   imperial), `pressure` (station, i.e. absolute, pressure: hPa metric, inHg imperial),
+#'   `humidity` (relative humidity, 0 to 100 percent in both systems; `humidity_percent` is
+#'   also read) and `altitude` (m metric, ft imperial). Left out, the air in `inputs` is
+#'   used. When given, it replaces the air fields in `inputs`.
+#' @param params Named list of the spreads and the target. Fields you leave out take the
+#'   default shown.
+#'   * `num_simulations`: number of trials. Default 1000 (the R default list sets 500).
+#'   * `velocity_std_dev`: muzzle velocity SD (m/s metric, fps imperial). Default 0.
+#'   * `angle_std_dev`: SD of the vertical launch angle, in radians. Default 0.
+#'   * `azimuth_std_dev`: SD of the horizontal aim, in radians. Default 0.
+#'   * `bc_std_dev`: SD of the ballistic coefficient (same units as the BC). Default 0.
+#'   * `wind_speed_std_dev`: wind speed SD (m/s metric, mph imperial). Default 0.
+#'   * `target_distance`: distance to the target plane (m metric, yd imperial). Default:
+#'     where the undisturbed bullet lands.
+#'   * `base_wind_speed`: base wind speed (m/s metric, mph imperial). Default 0.
+#'   * `base_wind_direction`: base wind direction in radians, wind-FROM as for `wind`.
+#'     Default 0. Not converted by `units`.
+#'
+#'   `base_wind_speed` and `base_wind_direction` are the base wind if you do not use `wind`.
+#' @param wind_direction_std_dev SD of the wind direction, in radians. Default 0. Not
+#'   converted by `units`.
+#' @param seed Optional whole number to seed the random draws, so a run can be repeated.
+#'   `NULL` gives a different run each time.
+#' @param hit_radius Radius of the circular hit zone around the point of aim at the target
+#'   plane (m metric, in imperial). The default is 0.3 m (11.811 in).
+#' @param units Unit system: `"metric"` or `"imperial"`. It converts `inputs`, `wind`,
+#'   `atmosphere`, the speed and distance fields of `params`, and `hit_radius`. It does not
+#'   convert angles (always radians), `bc_std_dev` or `wind_direction_std_dev`. The results
+#'   are in SI (metres, m/s) whatever `units` is.
+#' @return An object of S3 class `"ballistics_mc"`: a named list, with the attribute
+#'   `"units"` set to `units`. All lengths are metres and speeds m/s. Fields:
+#'   * `ranges`: one number per trial, the distance (m) at which its flight ended, normally
+#'     at the ground. It does not depend on the target distance.
+#'   * `impact_velocities`: one number per trial, the speed (m/s) at that ground impact, not
+#'     at the target plane.
+#'   * `impacts`: a `data.frame`, one row per trial, with `x`, `y`, `z` and
+#'     `reached_target`. `y` and `z` are how far the bullet is from where the undisturbed
+#'     bullet is at the target plane, in metres: `y` positive = high, negative = low; `z`
+#'     positive = right, negative = left. `x` is always 0 (the target plane).
+#'     `reached_target` is `FALSE` for a trial that fell short; its row reads `y = -1e9`,
+#'     `z = 0`, which marks a miss and is not a real position.
+#'   * `target_arrival_count`: how many trials reached the target plane.
+#'   * `target_shortfall_fraction`: the fraction (0 to 1) that did not.
+#'   * `target_plane_cep`: metres. The median distance from the point of aim among the
+#'     trials that reached the plane (half of them landed closer). `NULL` if none did.
+#'   * `hit_probability`: the fraction (0 to 1) of all trials that landed within
+#'     `hit_radius` of the point of aim. Trials that fell short count as misses.
+#'   * `hit_probability_wilson_95`: a 95 percent Wilson confidence interval for
+#'     `hit_probability`, a list with `p_hat` (the estimate), `lower`, `upper` and `trials`.
+#' @examples
+#' load <- ballistic_inputs(bc_value = 0.243, bc_type = "G7", bullet_mass = 0.010886,
+#'                          muzzle_velocity = 807.72, bullet_diameter = 0.0078232,
+#'                          sight_height = 0.0381)
+#' load$muzzle_angle <- calculate_zero_angle(load, 100)  # zero at 100 m
+#' mc <- run_monte_carlo(load, seed = 1, hit_radius = 0.1,
+#'                       params = list(num_simulations = 200, velocity_std_dev = 3,
+#'                                     angle_std_dev = 0.0003, target_distance = 300))
+#' mc$hit_probability   # share of shots inside a 0.1 m circle
+#' sd(mc$impacts$y)     # vertical spread at 300 m, in metres
 #' @export
 run_monte_carlo <- function(inputs = ballistic_inputs(),
                             wind = NULL,
@@ -65,18 +175,70 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
 
 #' Run an adaptive-stopping seeded Monte Carlo simulation
 #'
-#' Stops early once the anytime-valid Bernoulli confidence sequence half-width
-#' reaches `convergence$target_half_width`.
+#' Like [run_monte_carlo()], but it chooses its own number of trials. It runs in batches
+#' and stops once the anytime-valid confidence interval for the hit probability is narrow
+#' enough (its half-width reaches `convergence$target_half_width`) or the trial limit is
+#' reached. It keeps running totals, not every trial, so a long run uses little memory.
 #'
-#' @param inputs Base `BallisticInputs` list (SI).
-#' @param wind Optional base `WindConditions` list (SI).
-#' @param atmosphere Optional base `AtmosphericConditions` list (SI).
-#' @param params `MonteCarloParams` list (SI).
-#' @param convergence Named list with `level` (`"p90"`/`"p95"`/`"p99"`),
-#'   `target_half_width`, `min_samples`, `max_samples`, `batch_size`.
-#' @param hit_radius_m Target hit radius in meters.
-#' @param seed RNG seed.
-#' @return Named list representing `AdaptiveMcReportV1`.
+#' Unlike [run_monte_carlo()]: there is no `units` argument, so everything is in SI;
+#' `params$num_simulations` is ignored (the trial count comes from `convergence`); the wind
+#' direction is not spread (there is no `wind_direction_std_dev`); and the run is always
+#' seeded. The rifle is not zeroed and the launch geometry is the same as in
+#' [run_monte_carlo()], so read its details first.
+#'
+#' @param inputs The base shot: a list from [ballistic_inputs()], in SI (metres, m/s, kg,
+#'   radians, degrees C, hPa). Set `muzzle_angle` yourself to aim.
+#' @param wind Optional base wind list in SI: `speed` (m/s), `direction` (radians,
+#'   wind-FROM: 0 = headwind, pi/2 = from the right) and `vertical_speed` (m/s, positive =
+#'   updraft). Give the base wind here or in `params`, not both.
+#' @param atmosphere Optional base air list in SI: `temperature` (degrees C), `pressure`
+#'   (station pressure, hPa), `humidity` (0 to 100 percent) and `altitude` (m).
+#' @param params Named list of the spreads, as for [run_monte_carlo()] but all in SI:
+#'   `velocity_std_dev` (m/s), `angle_std_dev` and `azimuth_std_dev` (radians),
+#'   `bc_std_dev`, `wind_speed_std_dev` (m/s), `target_distance` (m; default where the
+#'   undisturbed bullet lands), `base_wind_speed` (m/s) and `base_wind_direction` (radians,
+#'   wind-FROM). A spread you leave out is 0. `num_simulations` is ignored.
+#' @param convergence Named list that says when to stop. The defaults are the CLI's
+#'   `monte-carlo --adaptive` defaults, and a field you leave out takes the same value:
+#'   * `level`: confidence level, `"p90"`, `"p95"` or `"p99"` (`"p95"`).
+#'   * `target_half_width`: stop when the interval's half-width is at or below this, in
+#'     probability units, so 0.05 means plus or minus 5 percentage points (0.02). Must be
+#'     above 0.
+#'   * `min_samples`: never stop before this many trials (1000).
+#'   * `max_samples`: never run more than this many trials (100000). At least `min_samples`.
+#'   * `batch_size`: trials between checks (500). Above 0.
+#'
+#'   For a quicker, rougher answer, pass e.g. `list(target_half_width = 0.05, min_samples =
+#'   50, batch_size = 50)`.
+#' @param hit_radius_m Radius of the circular hit zone around the point of aim at the
+#'   target plane, in metres.
+#' @param seed Whole number to seed the random draws (default 42). The same seed gives the
+#'   same result.
+#' @return A named list (the engine's `AdaptiveMcReportV1`):
+#'   * `schema_version`: 1.
+#'   * `method`: the name of the statistical method.
+#'   * `assumptions`: four plain-language caveats. For example, the interval covers
+#'     sampling error only, not error in the model or in your inputs.
+#'   * `confidence_percent`: the confidence level as a whole number (90, 95 or 99).
+#'   * `hit_probability`: the fraction (0 to 1) of trials inside the hit zone. Trials that
+#'     fell short of the target count as misses.
+#'   * `ci_low`, `ci_high`: the confidence interval for `hit_probability`.
+#'   * `samples`: trials counted. `attempts`: trials drawn, including any whose solve
+#'     failed. `arrivals`: trials that reached the target plane.
+#'   * `stop_reason`: `"target_half_width_met"` or `"max_samples_reached"`.
+#'   * `hit_radius_m`: the hit-zone radius used (m).
+#'   * `target_distance_m`: the target plane distance used (m).
+#'   * `mean_impact_velocity_mps`, `std_impact_velocity_mps`: mean and SD of the speed at
+#'     ground impact (m/s), over the trials that reached the target plane.
+#'   * `mean_drop_at_target_m`, `std_drop_at_target_m`: mean and SD (m) of the vertical
+#'     miss at the target plane. It is the distance from where the undisturbed bullet is,
+#'     positive = high, not a drop below the bore. The mean is near 0; the SD is the
+#'     vertical spread.
+#'   * `mean_wind_drift_at_target_m`, `std_wind_drift_at_target_m`: the same for the
+#'     sideways miss (m), positive = right. The SD is the horizontal spread.
+#'
+#'   The four `mean_`/`std_` miss fields cover only the `arrivals` trials. The SD uses an
+#'   n - 1 divisor.
 #' @export
 run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      wind = NULL,
@@ -84,10 +246,10 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      params = list(velocity_std_dev = 3.0),
                                      convergence = list(
                                        level = "p95",
-                                       target_half_width = 0.05,
-                                       min_samples = 50,
-                                       max_samples = 2000,
-                                       batch_size = 50
+                                       target_half_width = 0.02,
+                                       min_samples = 1000,
+                                       max_samples = 100000,
+                                       batch_size = 500
                                      ),
                                      hit_radius_m = 0.3,
                                      seed = 42) {
@@ -96,10 +258,30 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
 
 #' Single-shot Monte Carlo kernel evaluation (`monte_carlo::solve_trajectory_for_monte_carlo`)
 #'
-#' @param inputs `BallisticInputs` list (SI).
-#' @param atmosphere Optional `AtmosphericConditions` list (SI).
-#' @return Named list (`TrajectoryOutput`: `drop`, `wind_drift`, `time`,
-#'   `velocity`, `energy`, `mach`, `spin_drift`, `distance`).
+#' Flies one shot, with no random spread, to `inputs$target_distance` and reports the
+#' result there. This is the one-trial solver that Monte Carlo runs repeat. There is no
+#' `units` argument: everything is SI. Unlike [run_monte_carlo()] it does not set the bore
+#' height; it flies `inputs$muzzle_angle` and `inputs$muzzle_height` as given (the rifle is
+#' not zeroed). The wind is a constant wind from `inputs$wind_speed` (m/s) and
+#' `inputs$wind_angle` (radians, wind-FROM: 0 = headwind, pi/2 = from the right). It is an
+#' error if the bullet does not reach the target distance.
+#'
+#' @param inputs Shot list from [ballistic_inputs()], in SI: metres, m/s, kg, radians.
+#'   `target_distance` (m) is where the result is read. It must be above 0.
+#' @param atmosphere Optional air list in SI: `temperature` (degrees C), `pressure` (station
+#'   pressure, hPa), `humidity` (0 to 100 percent) and `altitude` (m). It replaces the air
+#'   fields in `inputs`.
+#' @return A named list of numbers, all read at the target distance:
+#'   * `drop`: metres below the horizontal line of sight (positive = below).
+#'   * `wind_drift`: total sideways miss in metres, positive = right (a wind from the right
+#'     gives a negative value). It includes `spin_drift` when that is enabled.
+#'   * `time`: time of flight (s).
+#'   * `velocity`: speed (m/s).
+#'   * `energy`: kinetic energy (J).
+#'   * `mach`: speed as a Mach number.
+#'   * `spin_drift`: the part of the sideways drift caused by bullet spin (m). It is 0
+#'     unless `inputs$use_enhanced_spin_drift` is `TRUE`.
+#'   * `distance`: the downrange distance reached (m).
 #' @export
 solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
   rust_solve_trajectory_for_monte_carlo(inputs, atmosphere)
@@ -107,9 +289,17 @@ solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) 
 
 #' Circular Error Probable (CEP, 50% radius) from 2D impact coordinates
 #'
-#' @param wind_drift Numeric vector of lateral impacts.
-#' @param drop Numeric vector of vertical impacts.
-#' @return Numeric scalar CEP.
+#' Finds the centre of the impacts (the mean of each coordinate), then the distance of
+#' every impact from that centre. The CEP is the median of those distances: a circle of
+#' that radius around the centre holds half the impacts. It measures spread, not
+#' accuracy: it is the same wherever the group lands.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts. Any length unit,
+#'   but use the same unit as `drop`.
+#' @param drop Numeric vector of vertical positions of the impacts, the same length as
+#'   `wind_drift` and in the same unit.
+#' @return A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
+#'   empty or have different lengths.
 #' @export
 calculate_cep <- function(wind_drift, drop) {
   rust_calculate_cep(as.double(wind_drift), as.double(drop))
@@ -117,9 +307,24 @@ calculate_cep <- function(wind_drift, drop) {
 
 #' 95% confidence ellipse from 2D impact coordinates
 #'
-#' @param wind_drift Numeric vector of lateral impacts.
-#' @param drop Numeric vector of vertical impacts.
-#' @return Named list with `center_x`, `center_y`, `semi_major`, `semi_minor`, `angle_rad`.
+#' Fits an ellipse to a group of impacts. The ellipse is centred on the mean impact. Its
+#' axes follow the directions in which the group is widest and narrowest. It is sized so
+#' that about 95 percent of impacts from a normal (bell-curve) group fall inside.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts (the first axis of
+#'   the ellipse). Any length unit, but use the same unit as `drop`.
+#' @param drop Numeric vector of vertical positions of the impacts (the second axis), the
+#'   same length as `wind_drift` and in the same unit.
+#' @return A named list, in the unit you passed in except for the angle:
+#'   * `center_x`: mean of `wind_drift`.
+#'   * `center_y`: mean of `drop`.
+#'   * `semi_major`: half the length of the long axis of the ellipse.
+#'   * `semi_minor`: half the length of the short axis.
+#'   * `angle_rad`: radians, the direction of the long axis, measured from the `wind_drift`
+#'     axis toward the `drop` axis, between -pi/2 and pi/2. Near 0 means the group is
+#'     widest sideways; near plus or minus pi/2 means it is tallest.
+#'
+#'   All five are 0 if there are fewer than 2 points or the vectors differ in length.
 #' @export
 confidence_ellipse <- function(wind_drift, drop) {
   rust_calculate_confidence_ellipse(as.double(wind_drift), as.double(drop))
@@ -127,10 +332,16 @@ confidence_ellipse <- function(wind_drift, drop) {
 
 #' Subsample 2D Monte Carlo impact points for plotting
 #'
-#' @param wind_drift Numeric vector of lateral impacts.
-#' @param drop Numeric vector of vertical impacts.
-#' @param max_points Maximum number of points to return.
-#' @return A `data.frame` with columns `wind_drift` and `drop`.
+#' Thins a long list of impacts so a plot stays light. If there are `max_points` or fewer,
+#' all points are returned. Otherwise it keeps evenly spaced points (every n-th one, in the
+#' original order); it does not pick at random.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts.
+#' @param drop Numeric vector of vertical positions of the impacts, the same length as
+#'   `wind_drift`.
+#' @param max_points Most points to return: a whole number.
+#' @return A `data.frame` with columns `wind_drift` and `drop`, in the units you passed in,
+#'   one row per kept point.
 #' @export
 sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
   rust_sample_points_for_visualization(as.double(wind_drift), as.double(drop), max_points)
@@ -138,9 +349,15 @@ sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
 
 #' Linear-interpolated percentile over a sorted numeric vector
 #'
-#' @param sorted_values Sorted numeric vector.
+#' Returns the value below which a fraction `p` of the sorted values fall. Between two
+#' neighbouring values it interpolates in a straight line, as [stats::quantile()] does by
+#' default.
+#'
+#' @param sorted_values Numeric vector sorted from smallest to largest. This is not checked:
+#'   an unsorted vector gives a wrong answer without an error. Any unit.
 #' @param p Probability in `[0, 1]` (as [stats::quantile()]'s `probs`): `0.5` is the median.
-#' @return Numeric scalar percentile.
+#' @return Numeric scalar percentile, in the unit of `sorted_values`. It is 0 for an empty
+#'   vector.
 #' @export
 mc_percentile <- function(sorted_values, p) {
   if (!is.numeric(p) || length(p) != 1L || is.na(p) || p < 0 || p > 1) {
@@ -151,10 +368,15 @@ mc_percentile <- function(sorted_values, p) {
 
 #' Fixed-sample Wilson score confidence interval for a binomial proportion
 #'
-#' @param successes Number of hits/successes.
-#' @param trials Total number of trials.
-#' @param level Confidence level (`"p90"`, `"p95"`, `"p99"`).
-#' @return Length-2 numeric vector `c(lower, upper)`.
+#' A confidence interval for a hit rate, from a fixed number of shots. For an interval you
+#' can check as the shots come in and stop whenever you like, use [confidence_sequence()].
+#'
+#' @param successes Number of hits (a whole number, at most `trials`, or an error).
+#' @param trials Total number of trials (a whole number).
+#' @param level Confidence level: `"p90"` (90 percent), `"p95"` (95 percent, the default) or
+#'   `"p99"` (99 percent).
+#' @return Length-2 numeric vector `c(lower, upper)`, a hit probability between 0 and 1.
+#'   With no trials it is `c(0, 1)`.
 #' @export
 wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
   level <- match.arg(level)
@@ -163,11 +385,17 @@ wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
 
 #' Parse a WEZ target-size specification string (e.g. `"18x30"`, `"5"`)
 #'
+#' Turns the text you would type for a target size into a size in metres.
+#'
 #' @param spec Target size, as the CLI's `monte-carlo --target-size`: `"WIDTHxHEIGHT"` for a
-#'   rectangle, or a single number for a circle of that RADIUS; inches in imperial, cm in
-#'   metric, with no unit suffix.
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return Named list describing the metric target geometry.
+#'   rectangle (`"18x30"`: 18 wide, 30 high; the `x` may be upper case and spaces are
+#'   ignored), or a single number for a circle of that RADIUS (not diameter). Both must be
+#'   above 0. Inches in imperial, cm in metric, with no unit suffix.
+#' @param units Unit system of the numbers in `spec`: `"metric"` (cm) or `"imperial"`
+#'   (inches).
+#' @return A named list in metres. For a rectangle: `shape` (`"rect"`), `width_m` (the
+#'   sideways extent, across the windage direction) and `height_m` (the up-down extent). For a
+#'   circle: `shape` (`"circle"`), `radius_m` and `diameter_m` (twice the radius).
 #' @export
 parse_target_size <- function(spec, units = c("metric", "imperial")) {
   units <- match.arg(units)
@@ -176,36 +404,98 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 
 #' Compute Weapon Employment Zone (WEZ) hit probability vs. range
 #'
+#' For each range in a sweep, fires `num_sims` randomly nudged shots and reports the share
+#' that land inside the target. It answers "how far can I hit this target with ONE hold?".
+#' The rifle is aimed once (at `angle`) and is not re-dialled for each range, so the hit
+#' probability falls as the bullet drops away from the line of sight. The target is centred
+#' on that straight line of sight (the bore height of 1.5 m plus the default sight height),
+#' the same at every range. The air is standard sea level (15 C, 1013.25 hPa) with the
+#' humidity you give. The random draws use a fixed seed per range, so the same inputs give
+#' the same answer.
+#'
+#' Each nudge is a bell-curve (normal) spread, set by the standard deviations (SD) below.
+#' Every SD you leave at 0 is switched off. The sideways aim spread is half of `angle_std`.
+#' The rows also say which kind of error matters most at each range.
+#'
 #' @param velocity Muzzle velocity (m/s in metric, fps in imperial).
-#' @param angle Zero/launch angle in radians. `NULL` (the default) zeroes the rifle the way the
+#' @param angle Zero/launch angle in radians (the bore's elevation above level, up is
+#'   positive), held for every range. `NULL` (the default) zeroes the rifle the way the
 #'   WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
 #'   1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.
-#' @param bc Ballistic coefficient.
+#' @param bc Ballistic coefficient (no unit), for the drag model in `drag_model`. Not used
+#'   when `custom_drag_table` is given.
 #' @param mass Bullet mass (kg in metric, grains in imperial).
 #' @param diameter Bullet diameter (m in metric, inches in imperial).
-#' @param num_sims Monte Carlo trials per range.
-#' @param velocity_std Muzzle velocity SD (m/s or fps).
-#' @param angle_std Launch angle / precision SD (radians).
-#' @param bc_std BC standard deviation.
-#' @param wind_std Wind speed SD (m/s or mph).
-#' @param wind_direction_std Wind direction SD (radians).
-#' @param wind_speed Mean wind speed (m/s or mph).
-#' @param wind_direction Mean wind direction (radians).
-#' @param wind_vertical Vertical wind (m/s or mph).
-#' @param wind_call_error Wind-call estimation error SD (m/s or mph).
-#' @param target_size Spec string as [parse_target_size()] (`"18x30"`, or `"5"` for a circle of
-#'   radius 5; inches in imperial, cm in metric) or list (`radius_m` or `width_m`/`height_m`).
-#' @param wez_start Start range (m or yd).
-#' @param wez_end End range (m or yd).
-#' @param wez_step Range step (m or yd).
-#' @param drag_model Drag model string (default `"G7"`).
-#' @param custom_drag_table Optional custom drag table.
-#' @param cd_scale Whole-curve drag multiplier.
-#' @param cant Rifle cant angle (radians).
-#' @param sight_offset_lateral_m Lateral sight offset (m).
-#' @param humidity_percent Relative humidity percent (`0..100`).
-#' @param units Unit system (`"metric"` or `"imperial"`).
-#' @return An object of S3 class `"ballistics_wez"`.
+#' @param num_sims Monte Carlo trials per range (default 200).
+#' @param velocity_std Muzzle velocity SD (m/s metric, fps imperial).
+#' @param angle_std SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
+#'   default). The sideways aim SD is half of it.
+#' @param bc_std SD of the ballistic coefficient (no unit).
+#' @param wind_std SD of the wind speed from gusts and variation (m/s metric, mph imperial).
+#' @param wind_direction_std SD of the wind direction (radians).
+#' @param wind_speed Mean wind speed (m/s metric, mph imperial).
+#' @param wind_direction Mean wind direction in radians, the direction the wind blows FROM:
+#'   0 = headwind, pi/2 = from the right (the default), pi = tailwind, 3*pi/2 = from the
+#'   left. Not converted by `units`.
+#' @param wind_vertical Vertical wind (m/s metric, mph imperial). Positive = updraft.
+#' @param wind_call_error SD of your error in judging the wind speed (m/s metric, mph
+#'   imperial). It adds to `wind_std` as the root of the sum of squares.
+#' @param target_size Target size, one of:
+#'   * a text spec as [parse_target_size()]: `"18x30"` is a rectangle 18 wide and 30 high,
+#'     `"5"` is a circle of radius 5 (not diameter). Inches in imperial, cm in metric.
+#'     The defaults are `"18x30"` (imperial) and `"30x50"` (metric).
+#'   * a list in METRES (not converted by `units`): `radius_m` (circle), `diameter_m`
+#'     (circle) or both `width_m` (sideways) and `height_m` (up-down) for a rectangle.
+#' @param wez_start Start range (m metric, yd imperial). Default 100.
+#' @param wez_end End range, included (m metric, yd imperial). Default 1000. At least
+#'   `wez_start`.
+#' @param wez_step Range step (m metric, yd imperial). Must be above 0. Default 100.
+#' @param drag_model Drag model for `bc`: `"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"` (default),
+#'   `"G8"`, `"GI"`, `"GS"` or `"RA4"`.
+#' @param custom_drag_table Optional drag table that replaces `drag_model` and `bc`: a
+#'   `data.frame` (or list) with `mach` (rising, at least 2 rows, 0 or more) and `cd` (the
+#'   drag coefficient, above 0). With it, the error-source columns are unavailable
+#'   (`attribution_unavailable` is `TRUE` on every row); `p_hit` is not affected.
+#' @param cd_scale Multiplier on the whole drag curve of `custom_drag_table` (1 = no
+#'   change). It has no effect without a custom table.
+#' @param cant Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
+#'   Not converted by `units`.
+#' @param sight_offset_lateral_m Sideways distance from bore to sight, in metres in both
+#'   unit systems. Positive = the sight is to the right of the bore.
+#' @param humidity_percent Relative humidity, 0 to 100 percent in both unit systems.
+#' @param units Unit system (`"metric"` or `"imperial"`). It converts `velocity`, `mass`,
+#'   `diameter`, `velocity_std`, the wind speeds and errors, `target_size` text and the
+#'   `wez_*` ranges. It does not convert angles (always radians), `bc_std`,
+#'   `sight_offset_lateral_m`, `humidity_percent` or a `target_size` list. The results are
+#'   in SI whatever `units` is.
+#' @return An object of S3 class `"ballistics_wez"`: a named list, with the attribute
+#'   `"units"` set to `units`. Fields:
+#'   * `target_size`: the target as used, in metres: `width_m` and `height_m` for a
+#'     rectangle, or `radius_m` for a circle.
+#'   * `wind_speed_std_mps`: `wind_std` in m/s.
+#'   * `wind_call_error_mps`: `wind_call_error` in m/s.
+#'   * `combined_wind_speed_std_mps`: the wind-speed SD actually used, the root of the sum
+#'     of the squares of the two above (m/s).
+#'   * `num_sims_per_step`: trials per range.
+#'   * `rows`: a plain list with one element per range (not a data frame). Each is a list
+#'     with:
+#'     * `range_m`: the range in metres, whatever `units` is.
+#'     * `p_hit`: the fraction (0 to 1) of trials that landed inside the target.
+#'     * `dominant_error_source`: which source adds most to the miss: `"wind_call"` (your
+#'       wind-call error), `"mv_sd"` (muzzle velocity spread) or `"other"` (everything
+#'       else: aim, BC, and the gust and direction spread). `NULL` when it cannot be worked
+#'       out.
+#'     * `wind_call_share`, `mv_sd_share`, `other_share`: each source's share (0 to 1) of
+#'       the miss variance. The three add up to 1, or all are 0.
+#'     * `attribution_unavailable`: `TRUE` when the three shares and the dominant source
+#'       are not meaningful. This is so when the bullet does not reach that range, or a
+#'       custom drag table is used. `p_hit` is still valid.
+#' @examples
+#' wez <- compute_wez(velocity = 807.72, bc = 0.243, mass = 0.010886, diameter = 0.0078232,
+#'                    num_sims = 100, velocity_std = 3, wind_speed = 4, wind_std = 1,
+#'                    wind_call_error = 1, target_size = "60x60",
+#'                    wez_start = 100, wez_end = 300, wez_step = 100)
+#' t(sapply(wez$rows, function(r) c(range_m = r$range_m, p_hit = r$p_hit)))
 #' @export
 compute_wez <- function(velocity,
                         angle = NULL,
@@ -259,40 +549,83 @@ compute_wez <- function(velocity,
 }
 
 #' Error function erf(x) from `ballistics_engine::special` (vectorized)
-#' @param x Numeric vector.
-#' @return Numeric vector.
+#'
+#' The standard error function. For example `special_erf(1)` is about 0.8427. `NA` stays `NA`.
+#'
+#' @param x Numeric vector (no unit).
+#' @return Numeric vector, the same length as `x`, with values between -1 and 1.
 #' @export
 special_erf <- function(x) rust_special_erf(as.double(x))
 
 #' Complementary error function erfc(x) (vectorized)
-#' @param x Numeric vector.
-#' @return Numeric vector.
+#'
+#' Equals 1 minus [special_erf()]. `NA` stays `NA`.
+#'
+#' @param x Numeric vector (no unit).
+#' @return Numeric vector, the same length as `x`, with values between 0 and 2.
 #' @export
 special_erfc <- function(x) rust_special_erfc(as.double(x))
 
 #' Standard normal CDF Phi(z) (vectorized)
-#' @param z Numeric vector.
-#' @return Numeric vector.
+#'
+#' The probability that a standard normal (bell-curve, mean 0, SD 1) value is at or below
+#' `z`. For example `special_normal_cdf(1.96)` is about 0.975. `NA` stays `NA`.
+#'
+#' @param z Numeric vector: distance from the mean in standard deviations (no unit).
+#' @return Numeric vector of probabilities between 0 and 1, the same length as `z`.
 #' @export
 special_normal_cdf <- function(z) rust_special_normal_cdf(as.double(z))
 
 #' Log-gamma function ln Gamma(x) (vectorized)
-#' @param x Numeric vector.
-#' @return Numeric vector.
+#'
+#' The natural log of the gamma function. For a whole number n it is the log of
+#' (n - 1) factorial. `NA` stays `NA`.
+#'
+#' @param x Numeric vector (no unit).
+#' @return Numeric vector, the same length as `x`.
 #' @export
 special_ln_gamma <- function(x) rust_special_ln_gamma(as.double(x))
 
 #' Log-beta function ln B(a, b) (vectorized)
-#' @param a Numeric vector.
-#' @param b Numeric vector.
-#' @return Numeric vector.
+#'
+#' The natural log of the beta function. `NA` stays `NA`.
+#'
+#' @param a Numeric vector (no unit). Length 1, or the same length as `b`.
+#' @param b Numeric vector (no unit). Length 1, or the same length as `a`.
+#' @return Numeric vector, as long as the longer of `a` and `b`. Other lengths are an error.
 #' @export
 special_ln_beta <- function(a, b) rust_special_ln_beta(as.double(a), as.double(b))
 
 #' List all 32 perturbation input axes and their metadata
 #'
-#' @return A `data.frame` with columns `axis`, `group`, `kind`, `unit`,
-#'   `requires_rezero`, `domain_lower`, `domain_upper`.
+#' An "axis" is one input of a solve request that the decision-support functions can vary:
+#' [perturbation_central_difference()], [perturbation_bisect_axis()], [error_budget()],
+#' [tolerance_envelope()] and so on. Their `axis` argument takes the names in the `axis`
+#' column. A request holds its values in SI units, so each axis is read and set in the unit
+#' in the `unit` column.
+#'
+#' @return A `data.frame` with one row per axis and these columns:
+#'   * `axis`: the axis name.
+#'   * `group`: its group, one of `"projectile_drag"`, `"muzzle_velocity"`,
+#'     `"zero_sight_geometry"`, `"atmosphere"`, `"wind"`, `"shot_geometry"` or `"effects"`
+#'     (see [perturbation_axes_in_group()]). [explain_difference()] reports differences by
+#'     group.
+#'   * `kind`: `"continuous"` (a number) or `"categorical"` (a choice or a switch). Only
+#'     continuous axes can be differentiated, bisected or given an uncertainty.
+#'   * `unit`: the unit of a continuous axis: `"kg"`, `"m"`, `"m/turn"` (metres of barrel
+#'     per full turn of the rifling), `"m/s"`, `"rad"`, `"K"` (kelvin), `"Pa"` (pascal) or
+#'     `"fraction"` (relative humidity, 0 to 1, so 0.5 = 50 percent). It is `""` for
+#'     `ballistic_coefficient` (no unit) and for every categorical axis.
+#'   * `requires_rezero`: `TRUE` when changing the axis invalidates the zero, so the engine
+#'     must re-zero the rifle for the changed solve before it is comparable.
+#'   * `domain_lower`, `domain_upper`: the physical limits of the axis, `NA` when it has
+#'     none. Only `relative_humidity` (0 to 1) and `wind_speed` (0 to `Inf`) have them.
+#'
+#'   The categorical axes are `twist_direction` (`"right"` or `"left"`), `drag_model` (for
+#'   example `"G7"`) and the switches `magnus_enabled`, `coriolis_enabled` and
+#'   `enhanced_spin_drift_enabled` (`TRUE` or `FALSE`). Angles are radians. A wind
+#'   direction is the direction the wind blows FROM, relative to the shooter: 0 = headwind,
+#'   pi/2 = from the right. `wind_vertical` is positive for an updraft.
 #' @export
 perturbation_axes <- function() {
   rust_perturbation_axes()
@@ -300,8 +633,11 @@ perturbation_axes <- function() {
 
 #' List perturbation axes belonging to a named `InputGroup`
 #'
-#' @param group Group name (e.g. `"atmosphere"`, `"wind"`, `"muzzle_velocity"`).
-#' @return Character vector of axis names.
+#' @param group Group name, one of `"projectile_drag"`, `"muzzle_velocity"`,
+#'   `"zero_sight_geometry"`, `"atmosphere"`, `"wind"`, `"shot_geometry"` or `"effects"`.
+#'   [perturbation_axes()] lists each axis with its group.
+#' @return Character vector of the axis names in that group (for `"wind"`: `"wind_speed"`,
+#'   `"wind_direction"` and `"wind_vertical"`). An unknown group is an error.
 #' @export
 perturbation_axes_in_group <- function(group) {
   rust_perturbation_axes_in_group(group)
@@ -309,10 +645,20 @@ perturbation_axes_in_group <- function(group) {
 
 #' Evaluate a `SolveRequestV1` at explicit downrange distances via the perturbation kernel
 #'
-#' @param request `SolveRequestV1` list or JSON string, or a resolved request (see
-#'   [as_resolved_request()]).
-#' @param ranges_m Numeric vector of downrange distances (m).
-#' @return A `data.frame` with columns `range_m, drop_m, windage_m, time_s, velocity_mps`.
+#' Solves the request once and reads the result at each distance you give. All results are
+#' in SI units.
+#'
+#' @param request `SolveRequestV1` list or JSON string (see [solve_request_v1()]), or a
+#'   resolved request (see [as_resolved_request()]).
+#' @param ranges_m Numeric vector of downrange distances in metres. Each must lie inside the
+#'   distance the solve covers (up to the request's `max_range_m`), or it is an error.
+#' @return A `data.frame` with one row per distance and these columns:
+#'   * `range_m`: the distance (m).
+#'   * `drop_m`: how far the bullet is below the line of sight, in metres. Positive = below.
+#'   * `windage_m`: sideways offset in metres. Positive = to the right (a wind from the
+#'     right gives a negative value).
+#'   * `time_s`: time of flight (s).
+#'   * `velocity_mps`: speed (m/s).
 #' @export
 perturbation_evaluate <- function(request, ranges_m) {
   rust_perturbation_evaluate(request, as.double(ranges_m))
@@ -322,7 +668,13 @@ perturbation_evaluate <- function(request, ranges_m) {
 #'
 #' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Axis name (see [perturbation_axes()]).
-#' @return Scalar value of that axis, or `NULL` if unavailable.
+#' @return The value of that axis. A continuous axis gives a number in the axis's own unit
+#'   (the `unit` column of [perturbation_axes()]): for example `temperature` in kelvin
+#'   (288.15 for a 15 C day), `pressure` in pascals (101325), `relative_humidity` as a
+#'   fraction (0.5 = 50 percent), `wind_direction` in radians. A categorical axis gives
+#'   `TRUE`/`FALSE`, a drag model name such as `"G7"` or a twist direction (`"right"` or
+#'   `"left"`). It is `NULL` when the request has no value for the axis (for example an
+#'   optional field you did not set, or a wind axis when the wind is given in segments).
 #' @export
 perturbation_read_axis <- function(request, axis) {
   rust_perturbation_read_axis(request, axis)
@@ -332,7 +684,11 @@ perturbation_read_axis <- function(request, axis) {
 #'
 #' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
 #' @param axis Axis name (see [perturbation_axes()]).
-#' @param value New axis value.
+#' @param value New axis value. For a continuous axis, a number in the axis's own unit (the
+#'   `unit` column of [perturbation_axes()]: SI, so kelvin for `temperature`, pascals for
+#'   `pressure`, a 0 to 1 fraction for `relative_humidity`, radians for angles). For a
+#'   categorical axis: `TRUE`/`FALSE` for a switch, a drag model name such as `"G1"` for
+#'   `drag_model`, or `"right"` / `"left"` for `twist_direction` (either in any case).
 #' @return Modified `SolveRequestV1` list, rebuilt from the resolved request by the engine's
 #'   reverse conversion (pressure stated as absolute, wind as shooter-relative), so it can be
 #'   solved or passed to any decision-support function as an ordinary request.
@@ -353,8 +709,10 @@ perturbation_with_axis <- function(request, axis, value) {
 #' some other way (e.g. from JSON). Anything untagged is read as a `SolveRequestV1` and
 #' resolved first.
 #'
-#' @param x A `ResolvedSolveRequestV1` list.
-#' @return `x`, with class `"ballistics_resolved_request"` added.
+#' @param x A `ResolvedSolveRequestV1` list: the `$resolved_request` of a [solve_v1()] result
+#'   has the right shape. Its fields are in SI units (metres, m/s, kg, kelvin, pascals,
+#'   radians, relative humidity as a 0 to 1 fraction).
+#' @return `x`, with class `"ballistics_resolved_request"` added. Nothing else changes.
 #' @export
 as_resolved_request <- function(x) {
   if (!is.list(x)) stop("as_resolved_request() needs a list (a ResolvedSolveRequestV1)")
@@ -364,11 +722,31 @@ as_resolved_request <- function(x) {
 
 #' Compute central-difference drop and windage sensitivities along one `InputAxis`
 #'
+#' Measures how much the impact moves when one input changes by a small amount. It solves
+#' the shot with the input a little higher and a little lower and divides the difference
+#' in impact by the size of the change.
+#'
 #' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
-#' @param axis Continuous axis name (see [perturbation_axes()]).
-#' @param ranges_m Numeric vector of ranges (m).
-#' @param step Optional finite-difference step size.
-#' @return A `data.frame` with columns `range_m, d_drop_d_x, d_windage_d_x, step_used, scheme`.
+#' @param axis Continuous axis name (see [perturbation_axes()]; a categorical axis is an
+#'   error).
+#' @param ranges_m Numeric vector of ranges in metres, inside the distance the request
+#'   covers (up to its `max_range_m`).
+#' @param step Optional step size, in the axis's own unit (the `unit` column of
+#'   [perturbation_axes()]). `NULL` (the default) lets the engine choose; the size it used
+#'   is returned in `step_used`.
+#' @return A `data.frame` with one row per range and these columns:
+#'   * `range_m`: the range (m).
+#'   * `d_drop_d_x`: change in `drop_m` (metres below the line of sight, so a positive
+#'     number means the bullet lands lower as the input rises) per one unit of the axis. For
+#'     `muzzle_velocity_mps` that is metres per (m/s); for an angle axis, metres per
+#'     radian.
+#'   * `d_windage_d_x`: change in `windage_m` (metres, positive = right) per one unit of
+#'     the axis.
+#'   * `step_used`: the step size used, in the axis's unit.
+#'   * `scheme`: `"central"` (one step each side), or `"forward_one_sided"` or
+#'     `"backward_one_sided"` when one side was out of the axis's physical range (such as
+#'     below 0 m/s of wind), so only the other side was used. A one-sided value is less
+#'     accurate.
 #' @export
 perturbation_central_difference <- function(request, axis, ranges_m, step = NULL) {
   rust_perturbation_central_difference(request, axis, as.double(ranges_m), step)
@@ -376,15 +754,28 @@ perturbation_central_difference <- function(request, axis, ranges_m, step = NULL
 
 #' Bisect a single continuous `InputAxis` against a monotone R predicate
 #'
+#' Searches for the value of one input at which a yes/no test on the result changes from
+#' true to false (or false to true). For example: how low can the muzzle velocity go before
+#' the drop at 500 m passes 1.5 m? It halves the search range again and again.
+#'
 #' @param request `SolveRequestV1` list, or a resolved request (see [as_resolved_request()]).
-#' @param axis Continuous axis name.
-#' @param range_m Evaluation range (m).
-#' @param lower Lower search bound.
-#' @param upper Upper search bound.
-#' @param predicate R function `function(obs)` returning logical (`TRUE`/`FALSE`),
-#'   where `obs` is a list `(range_m, drop_m, windage_m, time_s, velocity_mps)`.
-#' @param tolerance Bisection stopping tolerance in axis units.
-#' @return Numeric boundary value, or `NULL` if not bracketed.
+#' @param axis Continuous axis name (see [perturbation_axes()]).
+#' @param range_m Evaluation range in metres (one number), inside the distance the request
+#'   covers.
+#' @param lower Lower search bound, in the axis's own unit (the `unit` column of
+#'   [perturbation_axes()]).
+#' @param upper Upper search bound, in the axis's own unit. The test must give a different
+#'   answer at `lower` than at `upper`.
+#' @param predicate R function `function(obs)` returning a single `TRUE` or `FALSE`,
+#'   where `obs` is a list with `range_m`, `drop_m` (m, positive = below the line of
+#'   sight), `windage_m` (m, positive = right), `time_s` (s) and `velocity_mps` (m/s) at
+#'   `range_m`. It should change from one answer to the other only once between `lower` and
+#'   `upper`. An error in it, or any other return value, is an error.
+#' @param tolerance Stop when the search range is this narrow, in the axis's own unit
+#'   (default 1e-4).
+#' @return The axis value (a number in the axis's unit) where the predicate changes, found
+#'   to within `tolerance`. `NULL` if the predicate gives the same answer at `lower` and
+#'   `upper`; that does not say whether it is true or false throughout.
 #' @export
 perturbation_bisect_axis <- function(request, axis, range_m, lower, upper,
                                      predicate, tolerance = 1e-4) {
@@ -393,10 +784,34 @@ perturbation_bisect_axis <- function(request, axis, range_m, lower, upper,
 
 #' Explain differences between two solve requests by symmetric counterfactual group swaps
 #'
+#' Says where the difference between two shots comes from. For each group of inputs
+#' (see [perturbation_axes()]) it swaps that group's values from request B into A, and from
+#' A into B, and averages the two changes in the result. Whatever the groups do not explain
+#' is reported as an interaction remainder, not shared out among them.
+#'
 #' @param request_a Baseline `SolveRequestV1` or `ResolvedSolveRequestV1`.
 #' @param request_b Comparison `SolveRequestV1` or `ResolvedSolveRequestV1`.
-#' @param ranges_m Numeric vector of ranges (m).
-#' @return Named list (`SolutionDiffReportV1`).
+#' @param ranges_m Numeric vector of ranges in metres, inside the distance both requests
+#'   cover.
+#' @return A named list (the engine's `SolutionDiffReportV1`):
+#'   * `schema_version`: 1.
+#'   * `method`: the name of the method.
+#'   * `assumptions`: plain-language caveats (character vector).
+#'   * `skipped_axes`: a list of the axes that could not be swapped and were left out of
+#'     their group in both directions (empty if none). Each has `group`, `axis`,
+#'     `direction` (`"forward"` or `"backward"`, the two swap directions) and `reason`.
+#'     Their effect goes into the interaction remainder.
+#'   * `rows`: a list with one element per range, each with `range_m` (m), `total`,
+#'     `contributions` and `interaction_remainder`.
+#'     * `total`: the difference B minus A in the result at that range.
+#'     * `contributions`: a list with one element per group, each with `group` (one of the
+#'       seven group names of [perturbation_axes()]) and `delta`: that group's share of the
+#'       difference.
+#'     * `interaction_remainder`: what `total` has that the groups do not explain.
+#'
+#'   Every `total`, `delta` and `interaction_remainder` is a list of four numbers, each B
+#'   minus A (a counterfactual swap): `drop_m` (m; positive means B is lower), `windage_m`
+#'   (m; positive means B is further right), `time_s` (s) and `velocity_mps` (m/s).
 #' @export
 explain_difference <- function(request_a, request_b, ranges_m) {
   rust_explain_difference(request_a, request_b, as.double(ranges_m))
@@ -417,13 +832,23 @@ explain_difference <- function(request_a, request_b, ranges_m) {
 
 #' Bivariate normal hit probability over a rectangular or circular target
 #'
-#' @param var_drop Drop variance (m^2).
-#' @param var_wind Windage variance (m^2).
-#' @param cov Drop-windage covariance (m^2).
-#' @param target Target geometry list: either `list(circle = list(radius_m = ...))`
-#'   / `list(rect = list(width_m = ..., height_m = ...))` or the flat shorthand
-#'   `list(radius_m = ...)` / `list(width_m = ..., height_m = ...)`.
-#' @return Hit probability in `[0, 1]`.
+#' The chance that a shot lands inside a target when its miss is spread as a two-way
+#' bell curve (vertical and sideways, possibly correlated). The target is centred on the
+#' average impact point (there is no offset).
+#'
+#' @param var_drop Variance of the vertical impact, in square metres (m^2). This is the
+#'   square of the standard deviation in metres.
+#' @param var_wind Variance of the sideways impact, in m^2.
+#' @param cov Covariance of the vertical and sideways impact, in m^2 (0 if they are
+#'   unrelated).
+#' @param target Target geometry list, in metres, centred on the average impact point:
+#'   either `list(circle = list(radius_m = ...))` / `list(rect = list(width_m = ...,
+#'   height_m = ...))` or the flat shorthand `list(radius_m = ...)` /
+#'   `list(width_m = ..., height_m = ...)`. `radius_m` is the circle's radius. For a
+#'   rectangle, `width_m` is the full sideways extent and `height_m` the full up-down extent
+#'   (not half-extents). A target with no area gives 0.
+#' @return Hit probability in `[0, 1]`. It is 1 if both variances are 0 and the target has
+#'   area.
 #' @export
 p_hit_bivariate <- function(var_drop, var_wind, cov, target) {
   rust_p_hit_bivariate(var_drop, var_wind, cov, .normalize_target_geometry(target))
@@ -431,12 +856,75 @@ p_hit_bivariate <- function(var_drop, var_wind, cov, target) {
 
 #' Propagate input uncertainties to impact covariance and ranked variance shares
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1`.
-#' @param sources Named list or named numeric vector mapping `InputAxis` names
-#'   to 1-sigma uncertainties in SI units (e.g. `list(muzzle_velocity_mps = 3, wind_speed = 1.0)`).
-#' @param ranges_m Numeric vector of ranges (m).
-#' @param target Optional `TargetGeometryV1` list for analytical hit probability.
-#' @return An object of S3 class `"ballistics_error_budget"` (`ErrorBudgetReportV1`).
+#' Says how much each uncertain input spreads the impact, and which one is worth measuring
+#' better. For each input you give a 1-sigma uncertainty (one standard deviation). The
+#' function finds how far each input moves the impact (see
+#' [perturbation_central_difference()]) and adds the effects up as if the inputs were
+#' independent and the effects were straight lines. It also draws a 95 percent ellipse
+#' around the impact point.
+#'
+#' @param request `SolveRequestV1` (see [solve_request_v1()]) or `ResolvedSolveRequestV1`
+#'   (see [as_resolved_request()]).
+#' @param sources Named list or named numeric vector. Each name is an axis from
+#'   [perturbation_axes()] and each value is that input's 1-sigma uncertainty, in the
+#'   axis's own SI unit (the `unit` column there). For example
+#'   `list(muzzle_velocity_mps = 3, wind_speed = 1.0)` is 3 m/s on muzzle velocity and
+#'   1 m/s on wind speed. A temperature uncertainty is in kelvin, a pressure one in pascals,
+#'   an angle one in radians, a relative humidity one as a 0 to 1 fraction. Only continuous
+#'   axes can be used; a categorical one is listed in `unavailable_sources`.
+#' @param ranges_m Numeric vector of ranges in metres, inside the distance the request
+#'   covers (up to its `max_range_m`).
+#' @param target Optional target for the hit probability, in metres, centred on the average
+#'   impact point: `list(radius_m = ...)` for a circle or `list(width_m = ...,
+#'   height_m = ...)` for a rectangle (full sideways and up-down extents). The nested form
+#'   `list(circle = list(radius_m = ...))` also works. See [p_hit_bivariate()]. Without it,
+#'   no hit probability is given.
+#' @return An object of S3 class `"ballistics_error_budget"`: a named list
+#'   (the engine's `ErrorBudgetReportV1`). Fields:
+#'   * `schema_version`: 1.
+#'   * `method`: the name of the method.
+#'   * `assumptions`: plain-language caveats (character vector), for example that sources
+#'     are treated as independent and the effects as first-order (straight-line).
+#'   * `unavailable_sources`: sources that could not be used, a list (empty if none). Each
+#'     has `axis`, `sigma`, `code` (such as `"categorical_axis"`) and `reason`.
+#'   * `rows`: a list with one element per range, each with:
+#'     * `range_m`: the range (m).
+#'     * `sigma_drop_m`: standard deviation of the vertical impact (m).
+#'     * `sigma_windage_m`: standard deviation of the sideways impact (m).
+#'     * `covariance_m2`: how the vertical and sideways impact vary together (m^2).
+#'     * `ellipse_95`: the 95 percent ellipse, a list with `semi_major_m` and `semi_minor_m`
+#'       (half of its long and short axes, m), `rotation_rad` (radians, direction of the
+#'       long axis measured from the vertical (drop) axis toward the sideways (windage)
+#'       axis) and `area_m2` (m^2).
+#'     * `p_hit`: probability the impact is inside `target`; `NULL` if `target` is `NULL`.
+#'     * `sources`: the sources, ranked from the one that adds most to the least, a list
+#'       where each has:
+#'       * `axis`: the input's name.
+#'       * `sigma`: the uncertainty you gave, in the axis's unit.
+#'       * `d_drop_d_x`, `d_windage_d_x`: metres of drop (positive = lower) and of sideways
+#'         impact (positive = right) per one unit of the axis.
+#'       * `scheme`: `"central"`, `"forward_one_sided"` or `"backward_one_sided"` (see
+#'         [perturbation_central_difference()]). One-sided is normal for `wind_speed` in
+#'         still air.
+#'       * `variance_share`: the fraction (0 to 1) of the total impact variance (vertical
+#'         plus sideways) from this source. The shares add up to 1.
+#'       * `ellipse_area_reduction_m2`: how much the 95 percent ellipse area (m^2) would
+#'         shrink if only this source were known perfectly. With only two sources this is
+#'         the same for both (use `variance_share` instead).
+#'       * `p_hit_gain_if_perfect`: how much `p_hit` would rise if only this source were
+#'         known perfectly; `NULL` without a target.
+#'     * `priority_statement`: one sentence naming the input most worth measuring better at
+#'       that range.
+#' @examples
+#' req <- solve_request_v1(mass_kg = 0.010886, diameter_m = 0.0078232, drag_model = "g7",
+#'                         ballistic_coefficient = 0.243, muzzle_velocity_mps = 807.72,
+#'                         max_range_m = 800, zero_distance_m = 100, sight_height_m = 0.0381,
+#'                         twist_rate_m_per_turn = 0.254,
+#'                         wind = list(speed_mps = 4, direction_from_rad = pi / 2))
+#' eb <- error_budget(req, sources = c(muzzle_velocity_mps = 3, wind_speed = 1),
+#'                    ranges_m = c(300, 500), target = list(width_m = 0.3, height_m = 0.5))
+#' eb$rows[[2]]$p_hit
+#' eb$rows[[2]]$priority_statement
 #' @export
 error_budget <- function(request, sources, ranges_m, target = NULL) {
   if (!is.list(sources)) sources <- as.list(sources)
@@ -449,16 +937,80 @@ error_budget <- function(request, sources, ranges_m, target = NULL) {
 
 #' Compute one-variable tolerance envelopes keeping impact inside a target
 #'
-#' @param request `SolveRequestV1` or `ResolvedSolveRequestV1`.
-#' @param axes Character vector of `InputAxis` names to envelope.
-#' @param range_m Target range (m).
-#' @param target `TargetGeometryV1` list.
-#' @param domains Optional named list mapping axis names to `c(lower, upper)` search bounds.
-#' @return An object of S3 class `"ballistics_tolerance"` (`ToleranceReportV1`).
+#' For each input you name, finds how far it can move up and down from its current value,
+#' with everything else held fixed, before the impact leaves the target. For example: how
+#' far off may the wind speed be before I miss a circle of radius 0.25 m at 500 m? The
+#' bounds are one input at a time: two inputs each at their limit together may miss even if
+#' either alone would not. They are not probabilities.
+#'
+#' @param request `SolveRequestV1` (see [solve_request_v1()]) or `ResolvedSolveRequestV1`
+#'   (see [as_resolved_request()]).
+#' @param axes Character vector of axis names from [perturbation_axes()]. Continuous axes
+#'   only; a categorical one is listed in `unavailable_axes`.
+#' @param range_m Target range in metres (one number), inside the distance the request
+#'   covers (up to its `max_range_m`).
+#' @param target Target geometry, in metres, centred on the nominal impact point (the
+#'   current impact with every input at its value): `list(radius_m = ...)` for a circle or
+#'   `list(width_m = ..., height_m = ...)` for a rectangle (full sideways and up-down
+#'   extents). The nested form `list(circle = list(radius_m = ...))` also works. See
+#'   [p_hit_bivariate()].
+#' @param domains Named list with one entry per axis in `axes`: `c(lower, upper)`, the
+#'   range to search, in the axis's own unit (the `unit` column of [perturbation_axes()]).
+#'   The axis's current value must lie strictly between the two. Required: an axis with no
+#'   entry is an error.
+#'   For `wind_speed` the lower bound may not be below 0; for `relative_humidity` the
+#'   bounds must lie in 0 to 1.
+#' @return An object of S3 class `"ballistics_tolerance"`: a named list (the engine's
+#'   `ToleranceReportV1`). Fields:
+#'   * `schema_version`: 1.
+#'   * `method`: the name of the method.
+#'   * `assumptions`: plain-language caveats (character vector).
+#'   * `range_m`: the range (m).
+#'   * `unavailable_axes`: axes that could not be searched, a list (empty if none). Each has
+#'     `axis`, `code` (such as `"categorical_axis"`) and `reason`.
+#'   * `axes`: a list with one element per searched axis, in the order requested, each with:
+#'     * `axis`: the axis name.
+#'     * `nominal`: the axis's current value, in its unit.
+#'     * `nominal_inside_target`: `TRUE` when the current impact is inside the target. It is
+#'       `FALSE` only for a target with no area; then nothing is searched.
+#'     * `near_bound`: the value, between the lower bound of the domain and `nominal`, at
+#'       which the impact leaves the target; `NULL` if it does not leave within the domain.
+#'     * `far_bound`: the same between `nominal` and the upper bound of the domain.
+#'     * `near_limiting_boundary`, `far_limiting_boundary`: which edge of the target is
+#'       crossed at that bound: `"top"`, `"bottom"` (up-down, bottom = the bullet lands
+#'       lower), `"left"`, `"right"` (sideways, as the shooter sees it) or `"radial"` (a
+#'       circle). `NULL` when there is no bound.
+#'     * `unbounded_in_domain`: `TRUE` when the impact stays inside the target over the
+#'       whole domain in both directions.
+#'     * `near_has_no_effect`, `far_has_no_effect`: `TRUE` when there is no bound because
+#'       the input has no measurable effect on the impact in that direction.
+#'     * `near_at_physical_boundary`, `far_at_physical_boundary`: `TRUE` when `nominal` sits
+#'       on the axis's own physical limit (for example calm wind), so that direction was
+#'       not searched.
+#'     * `margin_linear_m`: the smaller half-extent of the target (m): the radius for a
+#'       circle, half the shorter side for a rectangle. The same for every axis.
+#' @examples
+#' req <- solve_request_v1(mass_kg = 0.010886, diameter_m = 0.0078232, drag_model = "g7",
+#'                         ballistic_coefficient = 0.243, muzzle_velocity_mps = 807.72,
+#'                         max_range_m = 800, zero_distance_m = 100, sight_height_m = 0.0381,
+#'                         twist_rate_m_per_turn = 0.254,
+#'                         wind = list(speed_mps = 4, direction_from_rad = pi / 2))
+#' tol <- tolerance_envelope(req, "wind_speed", range_m = 500,
+#'                           target = list(radius_m = 0.25),
+#'                           domains = list(wind_speed = c(0, 15)))
+#' c(tol$axes[[1]]$near_bound, tol$axes[[1]]$far_bound)  # wind speed limits, m/s
 #' @export
-tolerance_envelope <- function(request, axes, range_m, target, domains = NULL) {
+tolerance_envelope <- function(request, axes, range_m, target, domains) {
+  axes <- as.character(axes)
+  if (missing(domains) || is.null(domains)) domains <- list()
+  absent <- setdiff(axes, names(domains))
+  if (length(absent) > 0L) {
+    stop(sprintf(paste0("`domains` needs a c(lower, upper) search range for each axis, in the ",
+                        "axis's unit (see perturbation_axes()); missing: %s"),
+                 paste(absent, collapse = ", ")), call. = FALSE)
+  }
   res <- rust_tolerance_envelope(
-    request, as.character(axes), range_m, .normalize_target_geometry(target), domains
+    request, axes, range_m, .normalize_target_geometry(target), domains
   )
   class(res) <- c("ballistics_tolerance", class(res))
   res

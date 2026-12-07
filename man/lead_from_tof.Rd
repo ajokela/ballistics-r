@@ -7,17 +7,30 @@
 lead_from_tof(speed_mps, angle_deg = 90, tof_s, range_m)
 }
 \arguments{
-\item{speed_mps}{Target speed (m/s).}
+\item{speed_mps}{Target speed, in metres per second (0 or more).}
 
-\item{angle_deg}{Target heading angle relative to line of sight (degrees; \code{90} = crossing).}
+\item{angle_deg}{Direction the target is TRAVELLING, in degrees, relative to your line of
+sight: 0 is directly away, 90 is crossing left to right (the default), 180 is directly
+toward you and 270 is crossing right to left.}
 
-\item{tof_s}{Bullet time of flight (s).}
+\item{tof_s}{Bullet time of flight, in seconds.}
 
-\item{range_m}{Target range (m).}
+\item{range_m}{Target range, in metres. Under 1 m the angular leads are 0.}
 }
 \value{
-Named list with \code{lead_m}, \code{lead_mil}, \code{lead_moa}.
+A named list. Positive means hold in the target's direction of travel (to the right
+for a 90 degree target, to the left for 270):
+\itemize{
+\item \code{lead_m}: lead in metres (the target's sideways speed times \code{tof_s}).
+\item \code{lead_mil}: the same as an angle in milliradians (\code{lead_m / range_m * 1000}).
+\item \code{lead_moa}: the same in minutes of angle (\code{lead_m / range_m * 3438}).
+}
 }
 \description{
-Compute moving-target lead components from an explicit time of flight
+The lead is how far ahead of a moving target to hold. It is the sideways distance the target
+moves while the bullet is in the air. This function does no trajectory solve: you give it the
+time of flight. Wind drift is not part of the lead.
+}
+\examples{
+lead_from_tof(speed_mps = 5, angle_deg = 90, tof_s = 1.2, range_m = 500)
 }

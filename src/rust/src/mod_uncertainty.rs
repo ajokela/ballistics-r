@@ -85,12 +85,24 @@ fn robj_to_axis_value(axis: InputAxis, val: &Robj) -> Result<AxisValue> {
             if let Some(b) = val.as_bool() {
                 return Ok(AxisValue::Flag(b));
             }
+            // Read the string for THIS axis, in any case, as `solve_request_v1()` takes
+            // `drag_model = "g7"`: the wire spells drag models upper case ("G7") and twist
+            // hands lower case ("left").
             if let Some(s) = val.as_str() {
-                if let Ok(dm) = serde_json::from_value(serde_json::Value::String(s.to_string())) {
-                    return Ok(AxisValue::DragModel(dm));
-                }
-                if let Ok(td) = serde_json::from_value(serde_json::Value::String(s.to_string())) {
-                    return Ok(AxisValue::TwistDirection(td));
+                match axis {
+                    InputAxis::DragModel => {
+                        let wire = serde_json::Value::String(s.to_ascii_uppercase());
+                        if let Ok(dm) = serde_json::from_value(wire) {
+                            return Ok(AxisValue::DragModel(dm));
+                        }
+                    }
+                    InputAxis::TwistDirection => {
+                        let wire = serde_json::Value::String(s.to_ascii_lowercase());
+                        if let Ok(td) = serde_json::from_value(wire) {
+                            return Ok(AxisValue::TwistDirection(td));
+                        }
+                    }
+                    _ => {}
                 }
             }
             Err(err_msg(format!(
@@ -188,6 +200,11 @@ impl ConfidenceSeqHandle {
     pub fn update_batch(&mut self, hits: f64, trials: f64) -> Result<()> {
         let h = f64_to_u64(hits, "hits")?;
         let t = f64_to_u64(trials, "trials")?;
+        if h > t {
+            return Err(err_msg(format!(
+                "hits ({h}) cannot exceed trials ({t})"
+            )));
+        }
         self.inner.update_batch(h, t);
         Ok(())
     }
@@ -404,6 +421,11 @@ fn rust_mc_percentile(sorted_values: Doubles, p: f64) -> f64 {
 fn rust_wilson_interval(successes: f64, trials: f64, level: &str) -> Result<Vec<f64>> {
     let s = f64_to_u64(successes, "successes")?;
     let t = f64_to_u64(trials, "trials")?;
+    if s > t {
+        return Err(err_msg(format!(
+            "successes ({s}) cannot exceed trials ({t})"
+        )));
+    }
     let lvl = parse_confidence_level(level)?;
     let (lo, hi) = mc_stats::wilson_interval(s, t, lvl);
     Ok(vec![lo, hi])

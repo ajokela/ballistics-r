@@ -12,17 +12,19 @@ predict_stability_at_distance(
 )
 }
 \arguments{
-\item{initial_stability}{Muzzle Sg.}
+\item{initial_stability}{Muzzle Sg (no unit).}
 
-\item{initial_velocity_fps}{Muzzle velocity (fps).}
+\item{initial_velocity_fps}{Muzzle velocity, in feet per second.}
 
-\item{current_velocity_fps}{Velocity at range (fps).}
+\item{current_velocity_fps}{Velocity at range, in feet per second.}
 
-\item{spin_decay_factor}{Spin retention factor (\verb{0..1}).}
+\item{spin_decay_factor}{Spin retention factor (\verb{0..1}, no unit): the current spin divided by
+the muzzle spin, typically 0.95 to 0.98.}
 }
 \value{
-Predicted Sg downrange.
+Predicted Sg downrange (no unit).
 }
 \description{
-Predict gyroscopic stability downrange given velocity drop and spin retention
+Stability goes UP as the bullet slows, because the spin lasts longer than the speed:
+\code{Sg * (spin_decay_factor / (current_velocity / initial_velocity))^2}.
 }

@@ -9,11 +9,16 @@ reduce_qnh(qnh_hpa, altitude_m)
 \arguments{
 \item{qnh_hpa}{Sea-level QNH pressure in hPa (numeric vector).}
 
-\item{altitude_m}{Station altitude in meters (numeric vector).}
+\item{altitude_m}{Station altitude above mean sea level, in metres (numeric vector).}
 }
 \value{
-Numeric vector of local station pressures in hPa.
+Numeric vector of absolute station pressures in hPa. Length 1 inputs are recycled;
+any other length mismatch is an error. An \code{NA} input gives \code{NA}.
 }
 \description{
-Reduce sea-level QNH altimeter pressure to local station pressure
+Weather reports and airport (METAR) data give pressure as a QNH, the pressure "corrected to
+sea level". The engine needs the actual pressure where you stand (station pressure), which
+is lower the higher you are. This function does the conversion with the altimeter-setting
+relation on ICAO standard constants. The result for a QNH of 1013.25 hPa is the standard
+station pressure for that altitude.
 }

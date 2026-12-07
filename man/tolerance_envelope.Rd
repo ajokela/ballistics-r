@@ -4,22 +4,81 @@
 \alias{tolerance_envelope}
 \title{Compute one-variable tolerance envelopes keeping impact inside a target}
 \usage{
-tolerance_envelope(request, axes, range_m, target, domains = NULL)
+tolerance_envelope(request, axes, range_m, target, domains)
 }
 \arguments{
-\item{request}{\code{SolveRequestV1} or \code{ResolvedSolveRequestV1}.}
+\item{request}{\code{SolveRequestV1} (see \code{\link[=solve_request_v1]{solve_request_v1()}}) or \code{ResolvedSolveRequestV1}
+(see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
-\item{axes}{Character vector of \code{InputAxis} names to envelope.}
+\item{axes}{Character vector of axis names from \code{\link[=perturbation_axes]{perturbation_axes()}}. Continuous axes
+only; a categorical one is listed in \code{unavailable_axes}.}
 
-\item{range_m}{Target range (m).}
+\item{range_m}{Target range in metres (one number), inside the distance the request
+covers (up to its \code{max_range_m}).}
 
-\item{target}{\code{TargetGeometryV1} list.}
+\item{target}{Target geometry, in metres, centred on the nominal impact point (the
+current impact with every input at its value): \code{list(radius_m = ...)} for a circle or
+\code{list(width_m = ..., height_m = ...)} for a rectangle (full sideways and up-down
+extents). The nested form \code{list(circle = list(radius_m = ...))} also works. See
+\code{\link[=p_hit_bivariate]{p_hit_bivariate()}}.}
 
-\item{domains}{Optional named list mapping axis names to \code{c(lower, upper)} search bounds.}
+\item{domains}{Named list with one entry per axis in \code{axes}: \code{c(lower, upper)}, the
+range to search, in the axis's own unit (the \code{unit} column of \code{\link[=perturbation_axes]{perturbation_axes()}}).
+The axis's current value must lie strictly between the two. Required: an axis with no
+entry is an error.
+For \code{wind_speed} the lower bound may not be below 0; for \code{relative_humidity} the
+bounds must lie in 0 to 1.}
 }
 \value{
-An object of S3 class \code{"ballistics_tolerance"} (\code{ToleranceReportV1}).
+An object of S3 class \code{"ballistics_tolerance"}: a named list (the engine's
+\code{ToleranceReportV1}). Fields:
+\itemize{
+\item \code{schema_version}: 1.
+\item \code{method}: the name of the method.
+\item \code{assumptions}: plain-language caveats (character vector).
+\item \code{range_m}: the range (m).
+\item \code{unavailable_axes}: axes that could not be searched, a list (empty if none). Each has
+\code{axis}, \code{code} (such as \code{"categorical_axis"}) and \code{reason}.
+\item \code{axes}: a list with one element per searched axis, in the order requested, each with:
+\itemize{
+\item \code{axis}: the axis name.
+\item \code{nominal}: the axis's current value, in its unit.
+\item \code{nominal_inside_target}: \code{TRUE} when the current impact is inside the target. It is
+\code{FALSE} only for a target with no area; then nothing is searched.
+\item \code{near_bound}: the value, between the lower bound of the domain and \code{nominal}, at
+which the impact leaves the target; \code{NULL} if it does not leave within the domain.
+\item \code{far_bound}: the same between \code{nominal} and the upper bound of the domain.
+\item \code{near_limiting_boundary}, \code{far_limiting_boundary}: which edge of the target is
+crossed at that bound: \code{"top"}, \code{"bottom"} (up-down, bottom = the bullet lands
+lower), \code{"left"}, \code{"right"} (sideways, as the shooter sees it) or \code{"radial"} (a
+circle). \code{NULL} when there is no bound.
+\item \code{unbounded_in_domain}: \code{TRUE} when the impact stays inside the target over the
+whole domain in both directions.
+\item \code{near_has_no_effect}, \code{far_has_no_effect}: \code{TRUE} when there is no bound because
+the input has no measurable effect on the impact in that direction.
+\item \code{near_at_physical_boundary}, \code{far_at_physical_boundary}: \code{TRUE} when \code{nominal} sits
+on the axis's own physical limit (for example calm wind), so that direction was
+not searched.
+\item \code{margin_linear_m}: the smaller half-extent of the target (m): the radius for a
+circle, half the shorter side for a rectangle. The same for every axis.
+}
+}
 }
 \description{
-Compute one-variable tolerance envelopes keeping impact inside a target
+For each input you name, finds how far it can move up and down from its current value,
+with everything else held fixed, before the impact leaves the target. For example: how
+far off may the wind speed be before I miss a circle of radius 0.25 m at 500 m? The
+bounds are one input at a time: two inputs each at their limit together may miss even if
+either alone would not. They are not probabilities.
+}
+\examples{
+req <- solve_request_v1(mass_kg = 0.010886, diameter_m = 0.0078232, drag_model = "g7",
+                        ballistic_coefficient = 0.243, muzzle_velocity_mps = 807.72,
+                        max_range_m = 800, zero_distance_m = 100, sight_height_m = 0.0381,
+                        twist_rate_m_per_turn = 0.254,
+                        wind = list(speed_mps = 4, direction_from_rad = pi / 2))
+tol <- tolerance_envelope(req, "wind_speed", range_m = 500,
+                          target = list(radius_m = 0.25),
+                          domains = list(wind_speed = c(0, 15)))
+c(tol$axes[[1]]$near_bound, tol$axes[[1]]$far_bound)  # wind speed limits, m/s
 }

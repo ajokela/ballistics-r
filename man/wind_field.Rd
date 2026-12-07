@@ -13,19 +13,62 @@ wind_field(
 \arguments{
 \item{type}{One of \code{"constant"}, \code{"profile"}, \code{"log"}, \code{"ekman"}.}
 
-\item{...}{Parameters for the selected wind field:
+\item{...}{The settings for the chosen \code{type}. All are numbers, one value each, except
+\code{levels}.
 \itemize{
-\item \code{"constant"}: \code{wx}, \code{wy}, \code{wz} (m/s).
-\item \code{"profile"}: \code{levels} (\code{data.frame} with \code{altitude_m}, \code{speed_mps}, \code{direction_from_deg}).
-\item \code{"log"}: \code{reference_speed_mps}, \code{reference_height_m}, \code{roughness_m}, \code{direction_from_deg}.
-\item \code{"ekman"}: \code{geostrophic_mps}, \code{latitude_deg}, \code{eddy_viscosity_m2s}, \code{direction_from_deg}.
+\item \code{"constant"}: the same wind everywhere. \code{wx}, \code{wy}, \code{wz} are the air velocity in m/s
+along downrange, up and right (default 0 each). \code{wx} > 0 is a tailwind, \code{wy} > 0 an
+updraft, \code{wz} > 0 air moving right (a wind from the left).
+\item \code{"profile"}: a wind measured at several heights (a sounding). \code{levels} is a
+\code{data.frame} (or a list of lists) with one row per height and these columns, all
+required: \code{altitude_m} (height in metres; each must be different, any order),
+\code{speed_mps} (horizontal speed in m/s, 0 or more) and \code{direction_from_deg} (degrees,
+wind FROM). Between two levels the speed changes in a straight line and the direction
+turns the short way round; below the lowest level and above the highest the nearest
+level's wind holds.
+\item \code{"log"}: the wind rises with height in a logarithmic curve. All four are required:
+\code{reference_speed_mps} (the speed at the reference height, m/s, 0 or more),
+\code{reference_height_m} (metres, above 0), \code{roughness_m} (the ground roughness \code{z0} in
+metres, above 0 and below the reference height; 0.03 is short grass) and
+\code{direction_from_deg} (degrees, wind FROM). The speed is 0 at or below \code{roughness_m}.
+\code{y} must be the height above the ground (see \code{height_offset_m}).
+\item \code{"ekman"}: the wind turns and strengthens with height (the Ekman spiral). All four
+are required: \code{geostrophic_mps} (the steady wind high above the ground, m/s, 0 or
+more), \code{latitude_deg} (degrees, not 0 and between -90 and 90; its sign sets which way
+the wind turns), \code{eddy_viscosity_m2s} (how strongly the air mixes, m^2/s, above 0)
+and \code{direction_from_deg} (degrees, the direction the high wind blows FROM). The wind
+is 0 at the ground. \code{y} must be the height above the ground.
 }}
 
-\item{height_offset_m}{Optional vertical height offset (m) wrapped via \code{HeightOffset}.}
+\item{height_offset_m}{Optional number, in metres. The field is read at \code{y + height_offset_m}
+instead of \code{y}. Use it when your \code{y = 0} is not the datum the field's heights use. For
+example, if \code{y = 0} is the bore and the bore is 1.5 m above the ground, give \code{1.5} to
+a \code{"log"} or \code{"ekman"} field so it sees the height above the ground. It can be applied
+only once, and the value must be finite.}
 }
 \value{
-An opaque handle of class \code{"WindFieldHandle"}.
+A \code{"WindFieldHandle"}, an object you call with \code{$}. It has three methods:
+\itemize{
+\item \verb{$wind(time_s, pos)}: the wind at the position \code{pos = c(x, y, z)} in metres, as
+\code{c(x, y, z)} in m/s. \code{time_s} (seconds) is accepted but does not change the answer.
+\item \verb{$wind_at_altitudes(altitudes_m)}: the wind at each height in \code{altitudes_m} (metres)
+as a \code{data.frame} with columns \code{altitude_m} (the heights you gave), \code{wx}, \code{wy} and
+\code{wz} (the wind in m/s along downrange, up and right).
+\item \verb{$with_height_offset(offset_m)}: a new handle that reads the field \code{offset_m} metres
+higher (the same as \code{height_offset_m}). It is an error if an offset is already set.
+}
 }
 \description{
-Create a 3D \code{WindField} handle (\code{constant}, \code{profile}, \code{log}, or \code{ekman})
+A wind field gives the wind at a point in space. Use it to see how the wind changes with
+height. It is for inspection: no other function in this package takes a \code{WindFieldHandle}.
+For wind that changes with distance downrange, use \link{wind_segments} instead.
+}
+\details{
+All fields share one frame. Positions are \code{c(x, y, z)} in metres: \code{x} downrange, \code{y} up
+(the height), \code{z} to the right. Winds come back as \code{c(x, y, z)} in m/s, the velocity of
+the AIR, so a wind blowing FROM the right (direction 90) is \code{c(0, 0, -speed)}: \code{z} is
+negative when the air moves to the left. Directions are in degrees, as the wind blows
+FROM: 0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Every field
+here depends only on the height \code{y}; the time, \code{x} and \code{z} are ignored, and the vertical
+wind is 0 (except for \code{"constant"}).
 }

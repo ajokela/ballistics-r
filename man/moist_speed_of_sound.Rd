@@ -11,15 +11,18 @@ moist_speed_of_sound(
 )
 }
 \arguments{
-\item{temp_k}{Temperature in Kelvin (numeric vector).}
+\item{temp_k}{Temperature in kelvin (numeric vector). \code{288.15} is 15 degrees Celsius.}
 
-\item{pressure_pa}{Pressure in Pascals (numeric vector).}
+\item{pressure_pa}{Pressure in pascals (numeric vector). \code{101325} is 1013.25 hPa. Note the
+unit: most other functions in this package take hPa.}
 
-\item{humidity_percent}{Relative humidity percent \verb{0..100} (numeric vector).}
+\item{humidity_percent}{Relative humidity in percent, \verb{0..100} (numeric vector). A value
+outside \verb{0..100} is clamped, not refused.}
 }
 \value{
-Numeric vector of speeds of sound in m/s.
+Numeric vector of speeds of sound in m/s. The three inputs are recycled when one of
+them has length 1; any other length mismatch is an error. An \code{NA} input gives \code{NA}.
 }
 \description{
-Moist-air speed of sound (vectorized)
+Speed of sound in humid air. It rises with temperature and, slightly, with humidity.
 }

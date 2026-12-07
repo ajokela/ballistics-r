@@ -7,15 +7,19 @@
 mover_ring(target_speed_mps, time_s, downrange_m)
 }
 \arguments{
-\item{target_speed_mps}{Target speed (m/s).}
+\item{target_speed_mps}{Target speed, in metres per second.}
 
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{downrange_m}{Downrange distance (m).}
+\item{downrange_m}{Distance to the target, in metres.}
 }
 \value{
-Named list with \code{radius_m} and \code{radius_mil}.
+A named list: \code{radius_m} (the target speed times \code{time_s}, in metres) and
+\code{radius_mil} (that radius as an angle at \code{downrange_m}, in milliradians; \code{NULL} when
+\code{downrange_m} is 0).
 }
 \description{
-Compute moving-target uncertainty ring radius
+The ring is the circle a target could reach during the time of flight if it moved in any
+direction at the given speed. It shows how far off a hold can be if you do not know which way
+the target will go.
 }

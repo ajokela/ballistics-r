@@ -11,10 +11,13 @@ parse_wind_segment(spec, imperial = FALSE)
 (e.g. \code{"10:90:500"}, \code{"10:3oc:500"}, \code{"10:10h30:500:1"}). The angle is degrees or a clock
 position (\verb{3oc}, \verb{10h30}).}
 
-\item{imperial}{Logical; interpret speed/distance in imperial units (mph/yd).}
+\item{imperial}{Logical; if \code{TRUE}, SPEED is mph and UNTIL is yards, as the CLI with
+\verb{--units imperial}; otherwise m/s and metres. The angle is the direction the wind blows
+FROM (0 = headwind, 90 or \verb{3oc} = from the right), and VERTICAL is always m/s.}
 }
 \value{
-Named list with \code{speed_kmh}, \code{angle_deg}, \code{until_m}, \code{vertical_mps},
+One segment in \link{wind_segments} form: a named list with \code{speed_kmh}, \code{angle_deg},
+\code{until_m}, \code{vertical_mps},
 \code{has_explicit_vertical} (a 4th, vertical field was given) and \code{angle_was_clock} (the
 angle was written as a clock position).
 }

@@ -7,10 +7,12 @@
 as_resolved_request(x)
 }
 \arguments{
-\item{x}{A \code{ResolvedSolveRequestV1} list.}
+\item{x}{A \code{ResolvedSolveRequestV1} list: the \verb{$resolved_request} of a \code{\link[=solve_v1]{solve_v1()}} result
+has the right shape. Its fields are in SI units (metres, m/s, kg, kelvin, pascals,
+radians, relative humidity as a 0 to 1 fraction).}
 }
 \value{
-\code{x}, with class \code{"ballistics_resolved_request"} added.
+\code{x}, with class \code{"ballistics_resolved_request"} added. Nothing else changes.
 }
 \description{
 The decision-support functions (\code{\link[=perturbation_read_axis]{perturbation_read_axis()}}, \code{\link[=perturbation_with_axis]{perturbation_with_axis()}},

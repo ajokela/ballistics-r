@@ -7,17 +7,25 @@
 pdf_ladder_bc_label(drag_model, band_bcs, fallback_bc, interior_gap = FALSE)
 }
 \arguments{
-\item{drag_model}{Drag model string (e.g. \code{"G7"}).}
+\item{drag_model}{The drag model, as text such as \code{"G7"}. It is printed in lower case.}
 
-\item{band_bcs}{Numeric vector of band BC values.}
+\item{band_bcs}{Numeric vector of the BC of each band (no unit). \code{NA} values are dropped.}
 
-\item{fallback_bc}{Scalar fallback BC for interior gaps.}
+\item{fallback_bc}{The card's single BC, which flies only in a gap between bands (no
+unit). It is included in the range only if \code{interior_gap} is \code{TRUE}.}
 
-\item{interior_gap}{Logical; whether the ladder has an interior gap.}
+\item{interior_gap}{Logical. \code{TRUE} if there is a gap between bands, where the single
+BC is used. Default \code{FALSE}.}
 }
 \value{
-Formatted footer label string.
+A string: the lowest and highest BC to three decimals, then the model and
+\code{ladder} (or \code{ladder+gap} if \code{interior_gap}), for example \code{"0.420-0.450 (g1 ladder)"},
+\code{"0.400-0.450 (g1 ladder+gap)"}, or \code{"0.250 (g7 ladder)"} if both ends print the same.
+An empty string if there are no bands.
 }
 \description{
-Format footer BC label text for velocity-keyed BC ladders on printed dope cards
+When a card's rows were flown with a velocity-banded BC (a "ladder": a different BC for
+each speed band), the single \code{bc} of the card is not what the rows used. This writes the
+footer text that shows the range of the band BCs instead. Give the result as the
+\code{bc_label} of \code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}}'s \code{config}.
 }

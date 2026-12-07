@@ -7,13 +7,17 @@
 pressure_altitude(station_pressure_hpa, method = c("icao", "nws_ft"))
 }
 \arguments{
-\item{station_pressure_hpa}{Numeric vector of station pressures in hPa.}
+\item{station_pressure_hpa}{Numeric vector of absolute station pressures in hPa.}
 
-\item{method}{\code{"icao"} (layered ICAO in meters) or \code{"nws_ft"} (NWS troposphere formula in feet).}
+\item{method}{\code{"icao"} (the default; layered ICAO standard atmosphere, answer in metres) or
+\code{"nws_ft"} (the National Weather Service troposphere formula, answer in feet). The two
+agree to within rounding for ordinary pressures once the units are converted.}
 }
 \value{
-Numeric vector of pressure altitudes (m for \code{"icao"}, ft for \code{"nws_ft"}).
+Numeric vector of pressure altitudes: metres for \code{"icao"}, feet for \code{"nws_ft"}.
+An \code{NA} input gives \code{NA}.
 }
 \description{
-Pressure altitude from station pressure
+Pressure altitude is the height in the standard atmosphere that has your station pressure.
+It is the altitude an aircraft altimeter reads when set to 1013.25 hPa.
 }

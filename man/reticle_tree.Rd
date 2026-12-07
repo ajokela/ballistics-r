@@ -7,15 +7,40 @@
 reticle_tree(rows = 10, row_spacing_mil = 1, spread_step_mil = 0.5)
 }
 \arguments{
-\item{rows}{Number of elevation rows.}
+\item{rows}{Number of rows below the centre, 1 or more (default 10).}
 
-\item{row_spacing_mil}{Vertical spacing between rows (MIL).}
+\item{row_spacing_mil}{Vertical distance between rows, in mil, above 0 (default 1). Row \code{n}
+is \code{n * row_spacing_mil} mil below the centre.}
 
-\item{spread_step_mil}{Horizontal windage hash spacing (MIL).}
+\item{spread_step_mil}{Horizontal distance between windage dots in a row, in mil, above 0
+(default 0.5).}
 }
 \value{
 Named list (\code{ReticleDescription}).
 }
 \description{
-Generate a Christmas-tree holdover reticle
+A generic widening tree: a centre mark, then \code{rows} rows below it. Row \code{n} has a hash on the
+vertical line and dots at \verb{+/- k * spread_step_mil} for \code{k = 1} to \code{n}, so the tree gets
+wider with depth. The result is first focal plane.
 }
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+

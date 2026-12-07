@@ -16,26 +16,27 @@ spin_decay_rate(
 )
 }
 \arguments{
-\item{spin_rate_rad_s}{Spin rate (rad/s).}
+\item{spin_rate_rad_s}{Spin rate, in radians per second.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{air_density_kg_m3}{Air density (kg/m^3).}
+\item{air_density_kg_m3}{Air density, in kg/m^3.}
 
-\item{mass_grains}{Mass (grains).}
+\item{mass_grains}{Mass, in grains.}
 
-\item{caliber_inches}{Caliber (inches).}
+\item{caliber_inches}{Bullet diameter, in inches.}
 
-\item{length_inches}{Length (inches).}
+\item{length_inches}{Bullet length, in inches.}
 
 \item{bullet_type}{Spin-decay bullet type: \code{"match"}, \code{"hunting"}, \code{"fmj"} or \code{"cast"}.}
 
 \item{bullet_shape}{Shape for the moment of inertia: \code{"cylinder"}, \code{"ogive"} or
-\code{"boat_tail"}.}
+\code{"boat_tail"}. Any other name is an error.}
 }
 \value{
-Spin decay rate (rad/s^2).
+Spin decay rate, in rad/s^2 (negative for a positive spin).
 }
 \description{
-Spin decay angular deceleration rate (rad/s^2)
+How fast the air is slowing the spin right now. The sign is opposite to the spin, so a
+positive (right-hand) spin gives a negative rate.
 }

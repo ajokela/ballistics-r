@@ -7,11 +7,37 @@
 reticle_bdc_from_drops(drops)
 }
 \arguments{
-\item{drops}{2-column \code{data.frame}, matrix, or list of \verb{(range, drop_mil)}.}
+\item{drops}{Two columns, the first the range in metres (above 0) and the second the drop in
+mil (positive below the line of sight; it becomes \code{down_mil}). A \code{data.frame}, a numeric
+matrix with 2 columns, or a list of length-2 numeric pairs. At least one pair.}
 }
 \value{
 Named list (\code{ReticleDescription}).
 }
 \description{
-Generate a BDC reticle from \verb{(range, drop_mil)} pairs
+Builds a bullet-drop-compensator ladder from drops you have already solved: one hash on the
+vertical line per pair, labelled with its range (such as \code{"300 m"}), plus a centre mark. It
+solves nothing itself, so the ladder is only right for the load, air and zero you used. The
+result is first focal plane.
 }
+\section{Reticle description}{
+
+A reticle is a named list (\code{ReticleDescription}), and every reticle function takes and
+returns this shape.
+\itemize{
+\item \code{name}: text.
+\item \code{focal_plane}: \code{"ffp"} (first focal plane: marks subtend the same angle at any
+magnification) or \code{"sfp"} (second focal plane: marks grow and shrink with magnification).
+\item \code{reference_magnification}: the magnification at which an \code{"sfp"} reticle's marks are true.
+Used only for \code{"sfp"} (it is 1 for built-in \code{"ffp"} reticles), but it must be present when
+you build a reticle yourself. At magnification \code{m} the true size of an \code{"sfp"} mark is its
+size times \code{reference_magnification / m}.
+\item \code{marks}: list of marks (at least 1, at most 4096), each a list of \code{down_mil}, \code{right_mil},
+\code{kind} and \code{label}. Angles are in mil, from the optical centre. \code{down_mil} is positive
+BELOW the centre (negative above). \code{right_mil} is positive to the RIGHT (negative left).
+A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \code{"hash"}, \code{"post"} or
+\code{"center"}, only for drawing (default \code{"dot"}). \code{label} is optional text, such as
+\code{"300 m"}; it is absent when the mark has none.
+}
+}
+

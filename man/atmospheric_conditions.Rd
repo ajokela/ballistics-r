@@ -21,7 +21,8 @@ atmospheric_conditions(
 \item{altitude}{Station altitude (m in metric, ft in imperial).}
 }
 \value{
-Named list of atmospheric conditions.
+A named list with \code{temperature}, \code{pressure}, \code{humidity} and \code{altitude}, as given.
+The function you pass it to converts them according to its own \code{units}.
 }
 \description{
 Omitted (\code{NULL}) \code{temperature} or \code{pressure} preserves \code{StationAtmospherePresence}

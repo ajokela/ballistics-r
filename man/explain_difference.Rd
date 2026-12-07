@@ -11,11 +11,37 @@ explain_difference(request_a, request_b, ranges_m)
 
 \item{request_b}{Comparison \code{SolveRequestV1} or \code{ResolvedSolveRequestV1}.}
 
-\item{ranges_m}{Numeric vector of ranges (m).}
+\item{ranges_m}{Numeric vector of ranges in metres, inside the distance both requests
+cover.}
 }
 \value{
-Named list (\code{SolutionDiffReportV1}).
+A named list (the engine's \code{SolutionDiffReportV1}):
+\itemize{
+\item \code{schema_version}: 1.
+\item \code{method}: the name of the method.
+\item \code{assumptions}: plain-language caveats (character vector).
+\item \code{skipped_axes}: a list of the axes that could not be swapped and were left out of
+their group in both directions (empty if none). Each has \code{group}, \code{axis},
+\code{direction} (\code{"forward"} or \code{"backward"}, the two swap directions) and \code{reason}.
+Their effect goes into the interaction remainder.
+\item \code{rows}: a list with one element per range, each with \code{range_m} (m), \code{total},
+\code{contributions} and \code{interaction_remainder}.
+\itemize{
+\item \code{total}: the difference B minus A in the result at that range.
+\item \code{contributions}: a list with one element per group, each with \code{group} (one of the
+seven group names of \code{\link[=perturbation_axes]{perturbation_axes()}}) and \code{delta}: that group's share of the
+difference.
+\item \code{interaction_remainder}: what \code{total} has that the groups do not explain.
+}
+}
+
+Every \code{total}, \code{delta} and \code{interaction_remainder} is a list of four numbers, each B
+minus A (a counterfactual swap): \code{drop_m} (m; positive means B is lower), \code{windage_m}
+(m; positive means B is further right), \code{time_s} (s) and \code{velocity_mps} (m/s).
 }
 \description{
-Explain differences between two solve requests by symmetric counterfactual group swaps
+Says where the difference between two shots comes from. For each group of inputs
+(see \code{\link[=perturbation_axes]{perturbation_axes()}}) it swaps that group's values from request B into A, and from
+A into B, and averages the two changes in the result. Whatever the groups do not explain
+is reported as an interaction remainder, not shared out among them.
 }

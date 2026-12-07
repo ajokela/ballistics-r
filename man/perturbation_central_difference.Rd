@@ -9,15 +9,35 @@ perturbation_central_difference(request, axis, ranges_m, step = NULL)
 \arguments{
 \item{request}{\code{SolveRequestV1} list, or a resolved request (see \code{\link[=as_resolved_request]{as_resolved_request()}}).}
 
-\item{axis}{Continuous axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}).}
+\item{axis}{Continuous axis name (see \code{\link[=perturbation_axes]{perturbation_axes()}}; a categorical axis is an
+error).}
 
-\item{ranges_m}{Numeric vector of ranges (m).}
+\item{ranges_m}{Numeric vector of ranges in metres, inside the distance the request
+covers (up to its \code{max_range_m}).}
 
-\item{step}{Optional finite-difference step size.}
+\item{step}{Optional step size, in the axis's own unit (the \code{unit} column of
+\code{\link[=perturbation_axes]{perturbation_axes()}}). \code{NULL} (the default) lets the engine choose; the size it used
+is returned in \code{step_used}.}
 }
 \value{
-A \code{data.frame} with columns \verb{range_m, d_drop_d_x, d_windage_d_x, step_used, scheme}.
+A \code{data.frame} with one row per range and these columns:
+\itemize{
+\item \code{range_m}: the range (m).
+\item \code{d_drop_d_x}: change in \code{drop_m} (metres below the line of sight, so a positive
+number means the bullet lands lower as the input rises) per one unit of the axis. For
+\code{muzzle_velocity_mps} that is metres per (m/s); for an angle axis, metres per
+radian.
+\item \code{d_windage_d_x}: change in \code{windage_m} (metres, positive = right) per one unit of
+the axis.
+\item \code{step_used}: the step size used, in the axis's unit.
+\item \code{scheme}: \code{"central"} (one step each side), or \code{"forward_one_sided"} or
+\code{"backward_one_sided"} when one side was out of the axis's physical range (such as
+below 0 m/s of wind), so only the other side was used. A one-sided value is less
+accurate.
+}
 }
 \description{
-Compute central-difference drop and windage sensitivities along one \code{InputAxis}
+Measures how much the impact moves when one input changes by a small amount. It solves
+the shot with the input a little higher and a little lower and divides the difference
+in impact by the size of the change.
 }

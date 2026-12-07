@@ -58,24 +58,58 @@ ballistic_inputs(
 
 \item{sample_interval}{Sampling interval (m in metric, yards in imperial).}
 
-\item{...}{Any additional \code{BallisticInputs} fields (e.g., \code{enable_coriolis},
-\code{latitude}, \code{shot_azimuth}, \code{cant_angle}, \code{enable_magnus},
-\code{enable_advanced_effects}, \code{use_enhanced_spin_drift}, \code{enable_wind_shear},
-\code{wind_shear_model}, \code{enable_pitch_damping}, \code{enable_precession_nutation},
-\code{enable_aerodynamic_jump}, \code{bc_reference_standard}, \code{drops_reference},
-\code{powder_temp_curve}, \code{bc_segments}, \code{bc_segments_data}, \code{custom_drag_table},
-\code{cd_scale}, \code{custom_drag_reference}, \code{sight_offset_lateral_m},
-\code{zero_poi_vertical_m}, \code{zero_poi_horizontal_m}, \code{powder_temp},
-\code{powder_temp_sensitivity}, \code{powder_temp_curve}, etc.). A field whose name states a unit
-(\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit systems. In imperial,
-\code{powder_temp} is in °F, \code{powder_temp_sensitivity} in fps per °F and \code{powder_temp_curve}
-is (°F, fps) pairs; in metric, °C, m/s per °C and (°C, m/s).}
+\item{...}{Any other \code{BallisticInputs} field. In imperial (\code{units = "imperial"} in the
+function that uses the list), these are converted:
+\itemize{
+\item \code{muzzle_height}, \code{target_height}: heights above the ground (m, or inches in imperial).
+\code{target_height} places the target for \code{drops_reference = "target"} and does not move
+the zero.
+\item \code{altitude} (m, or feet), \code{temperature} (°C, or °F), \code{pressure} (station pressure in
+hPa, or inHg), \code{wind_speed} (m/s, or mph).
+\item \code{powder_temp} (°C, or °F), \code{powder_temp_sensitivity} (m/s per °C, or fps per °F) and
+\code{powder_temp_curve}, (temperature, velocity) pairs in those units.
+}
+
+These are the same in both unit systems:
+\itemize{
+\item \code{humidity_percent} (or \code{humidity}): relative humidity, 0 to 100.
+\item \code{wind_angle}: wind direction in radians, the direction the wind blows FROM: 0 =
+headwind, \code{pi / 2} = from the right.
+\item \code{latitude}: degrees, positive north (used by Coriolis).
+\item \code{shot_azimuth}: radians, the compass bearing of the shot (0 = north, \code{pi / 2} = east),
+used by Coriolis.
+\item \code{cant_angle}: radians, the rifle's tilt about the line of sight, positive clockwise
+as the shooter sees it (the top of the scope tips right).
+\item \code{azimuth_angle}: radians, a small horizontal aim offset, positive right.
+\item \code{ground_threshold}: metres; the solve stops when the bullet falls this far below the
+muzzle (default -100).
+\item \code{sight_offset_lateral_m}: metres, the sight's sideways offset from the bore, positive
+right.
+\item \code{zero_poi_vertical_m}, \code{zero_poi_horizontal_m}: metres, a deliberate point-of-impact
+offset at the zero distance, positive high and right.
+\item \code{drops_reference}: \code{"los"} (drop below the line of sight, the default) or \code{"target"}.
+\item Effects, each \code{TRUE}/\code{FALSE} and off by default: \code{enable_coriolis}, \code{enable_magnus},
+\code{enable_advanced_effects}, \code{use_enhanced_spin_drift}, \code{enable_wind_shear} (with
+\code{wind_shear_model}), \code{enable_pitch_damping}, \code{enable_precession_nutation},
+\code{enable_aerodynamic_jump}.
+\item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
+\code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
+\code{bc_value}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and \code{cd}; \code{cd_scale}, a
+multiplier on the drag curve; \code{custom_drag_reference}.
+}
+
+A field whose name states a unit (\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit
+systems.}
 }
 \value{
 A named list suitable for \code{\link[=solve_trajectory]{solve_trajectory()}},
 \code{\link[=calculate_zero_angle]{calculate_zero_angle()}}, \code{\link[=run_monte_carlo]{run_monte_carlo()}}, and \code{\link[=ballistics_solver]{ballistics_solver()}}.
 }
 \description{
-Creates a named list of ballistic input parameters. Any omitted fields use
-\code{ballistics-engine}'s \code{BallisticInputs::default()} values.
+Creates a named list of ballistic input parameters: the load, the rifle and, optionally,
+the air and the effects to model. Give the numbers in the unit system you pass as \code{units}
+to the function that uses the list (metric by default; see each argument). Omitted fields
+take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
+a 5 cm (2 in) sight height, a 100 m zero distance, 15 °C, 1013.25 hPa, 50 \% humidity and
+sea level, with no wind.
 }

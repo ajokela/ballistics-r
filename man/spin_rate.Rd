@@ -7,12 +7,13 @@
 spin_rate(velocity_mps, twist_rate_inches)
 }
 \arguments{
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Bullet velocity in metres per second.}
 
-\item{twist_rate_inches}{Twist rate (inches per turn).}
+\item{twist_rate_inches}{Barrel twist in inches per turn (for a 1:10 barrel, \code{10}). A twist of 0
+or less gives a spin rate of 0.}
 }
 \value{
-Named list with \code{rps} (rev/s) and \code{rad_s} (rad/s).
+A named list with \code{rps} (revolutions per second) and \code{rad_s} (radians per second).
 }
 \description{
 Compute bullet spin rate from velocity and barrel twist

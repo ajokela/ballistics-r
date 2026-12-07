@@ -10,7 +10,7 @@ looks_like_drg(text)
 \item{text}{Character scalar.}
 }
 \value{
-Logical scalar.
+Logical scalar: \code{TRUE} when the text parses as a \code{.drg} drag curve (see \code{\link[=parse_drg]{parse_drg()}}).
 }
 \description{
 Detect whether text looks like a \code{.drg} Doppler drag file

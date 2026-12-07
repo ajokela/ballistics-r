@@ -14,21 +14,146 @@ plan_corrections(
 )
 }
 \arguments{
-\item{correction}{Named list \code{list(elevation_mil = ..., windage_mil = ...)}.}
+\item{correction}{Named list \code{list(elevation_mil = , windage_mil = )}, both required. True
+angles in mil. \code{elevation_mil} is positive when the impact must move UP (the bullet landed
+low), \code{windage_mil} positive when it must move RIGHT. Not scaled by any CF.}
 
-\item{optic}{Named list matching \code{OpticProfile}.}
+\item{optic}{Named list matching \code{OpticProfile}; see "Optic profile" above.}
 
-\item{range_m}{Target range (m).}
+\item{range_m}{Target range in metres (not yards; \code{\link[=dial_plan]{dial_plan()}} takes yards), 0 or more.
+Default 500. It only sets the size of \code{residual_linear_at_range_m}.}
 
-\item{elevation_cf}{Elevation tracking CF (default \code{1.0}).}
+\item{elevation_cf}{Elevation tracking correction factor, no unit, above 0 (default 1).}
 
-\item{windage_cf}{Windage tracking CF (default \code{1.0}).}
+\item{windage_cf}{Windage tracking correction factor, no unit, above 0 (default 1).}
 
-\item{preferences}{Optional \code{Preferences} list: \code{prefer_hold} (logical) and \code{max_hold_mil}.}
+\item{preferences}{\code{NULL} (default: prefer dialing, no extra hold cap) or a named list
+\code{list(prefer_hold = , max_hold_mil = )}. \code{prefer_hold} (required if a list is given):
+\code{TRUE} to prefer holding when plans tie, \code{FALSE} to prefer dialing. \code{max_hold_mil}
+(optional): a cap on any single hold, in true mil, used together with \code{reticle_hold_bounds}
+(the tighter one wins).}
 }
 \value{
-Named list (\code{DialPlanReportV1}).
+A named list (\code{DialPlanReportV1}) with the fields under "Result fields".
 }
 \description{
-Plan dial, hold, or hybrid engagement corrections for an optic
+Takes a correction in true mil and works out three ways to deliver it with a real scope:
+\itemize{
+\item \code{dial_all}: dial the whole correction in whole clicks, hold nothing.
+\item \code{hold_all}: dial nothing, hold the whole correction in the reticle.
+\item \code{hybrid}: dial the whole clicks the turret can reach, hold the exact rest in the reticle.
+}
+}
+\details{
+The plans are returned best first: plans that fit the declared limits (\code{feasible}) come
+first, then the smaller \code{residual_linear_at_range_m}, then your \code{preferences}. Nothing is
+silently clamped: a dial that runs out of travel is cut to the travel and recorded in
+\code{limits_hit}.
+}
+\section{Tracking factors}{
+
+A tracking correction factor (CF, from \code{\link[=tall_target]{tall_target()}}) divides going from a true angle to a
+dial setting: the dial target is \code{correction / cf}, and it is rounded to whole clicks in dial
+space. The angle the dial then really delivers is \verb{clicks * click size * cf}. Holds are true
+angles and are never scaled by a CF.
+}
+
+\section{Signs}{
+
+Corrections are in CORRECTION space: positive means the point of impact must move up or
+right. Reticle space, used by \code{\link[=reticle_by_id]{reticle_by_id()}} and the reticle functions, is the opposite
+way on both axes: a mark \code{down_mil} below the centre is positive, and a mark to the right
+has positive \code{right_mil}. To make an UP correction by holding, you aim with a mark BELOW
+the centre, so it uses the optic's \code{down_mil} hold bound. A RIGHT correction uses a mark to
+the LEFT of centre, so it uses \code{left_mil}.
+}
+
+\section{Result fields}{
+
+\itemize{
+\item \code{schema_version}: 1. \code{method}: \code{"dial_space_quantization_v1"}.
+\item \code{assumptions}: character vector of the simplifications made, in plain text.
+\item \code{range_m}: the range, metres.
+\item \code{plans}: list of three plans, best first. Each is a list of:
+\itemize{
+\item \code{strategy}: \code{"dial_all"}, \code{"hold_all"} or \code{"hybrid"}.
+\item \code{feasible}: \code{TRUE} if the plan fits what the optic declares. A \code{dial_all} plan is
+infeasible when its dial target is beyond the travel, or the travel is not declared. A
+\code{hold_all} plan is infeasible when its hold is beyond the hold limit, or no limit is
+declared. A \code{hybrid} plan is infeasible only because of its hold; running out of travel
+is recorded in \code{limits_hit} but does not by itself make it infeasible.
+\item \code{residual_linear_at_range_m}: the miss left after executing the plan, in metres at
+\code{range_m}, both axes combined (small-angle approximation).
+\item \code{limits_hit}: list (empty if none) of \code{axis} (\code{"elevation"} or \code{"windage"}), \code{kind}
+(\code{"travel_exceeded"}, \code{"hold_bound_exceeded"}, \code{"no_travel_data"} or
+\code{"no_hold_bound_data"}), \code{needed_mil} (signed, before any clamp: dial mil for the travel
+kinds, true mil for the hold kinds) and \code{available_mil} (the declared limit, or \code{NULL}
+when none was declared).
+\item \code{instructions}: list of two, elevation first and windage second, each a list of:
+\itemize{
+\item \code{axis}: \code{"elevation"} or \code{"windage"}.
+\item \code{direction}: \code{"up"}, \code{"down"}, \code{"left"} or \code{"right"}: the way the dial turns for
+\code{delta_clicks}. It means nothing when \code{delta_clicks} is 0.
+\item \code{delta_clicks}: clicks to turn from the current \code{turret_state} (from zero if none);
+positive is up or right.
+\item \code{target_clicks_from_zero}: the dial setting to end at, in clicks from zero.
+\item \code{end_revolution}: \code{c(turns, clicks)} for that setting, or \code{NULL} when
+\code{clicks_per_revolution} is unknown or the setting is negative.
+\item \code{dial_mil_true}: the true mil the dial delivers (0 for \code{hold_all}).
+\item \code{hold_mil}: the true mil to hold, in correction space (0 for \code{dial_all}). A positive
+value means the point of impact still needs to move up or right.
+\item \code{residual_mil}: correction minus \code{dial_mil_true} minus \code{hold_mil}, in true mil. Exactly
+0 for \code{hybrid}.
+}
+}
+}
+}
+
+\section{Optic profile}{
+
+\code{optic} is a named list that describes a scope's turrets and reticle. Angles are in mil.
+Turret values are in DIAL space (the numbers engraved on the turret), while
+\code{reticle_hold_bounds} is in TRUE angle. A tracking CF links the two: true angle = dial
+value times CF. Unknown field names are an error.
+\itemize{
+\item \code{elevation_click}, \code{windage_click} (required): the size of one click as a string such as
+\code{"0.1mil"} or \code{"0.25moa"}; see \code{\link[=parse_click_value]{parse_click_value()}}. The size must be above 0.
+\item \code{zero_stop} (required): \code{TRUE} or \code{FALSE}, whether the elevation turret stops at zero. It
+is a note only: \code{\link[=plan_corrections]{plan_corrections()}} does not read it.
+\item \code{clicks_per_revolution} (optional): whole number of clicks, 1 or more, in one full turret
+turn. Needed to report \code{end_revolution} in a plan.
+\item \code{elevation_travel} (optional): \code{list(down_mil = , up_mil = )}. How far the turret can
+still turn below (\code{down_mil}) and above (\code{up_mil}) the current zero, in dial mil. Both are
+0 or more.
+\item \code{windage_travel} (optional): the same, where \code{down_mil} is the travel to the LEFT and
+\code{up_mil} the travel to the RIGHT of the current zero.
+\item \code{turret_state} (optional): \code{list(elevation_mil = , windage_mil = )}. Where the turret is
+set now, in dial mil from zero. Signed: positive is dialed up or right. When a travel is
+also given, the setting must lie within it.
+\item \code{reticle_hold_bounds} (optional):
+\code{list(up_mil = , down_mil = , left_mil = , right_mil = )}. How far from the reticle
+centre you can usefully hold, in true mil. Each is 0 or more. Give it from the scope's
+specification, not from the marks of a reticle drawing.
+}
+
+A missing optional field means "not known", not "unlimited": \code{\link[=plan_corrections]{plan_corrections()}} says so in
+\code{limits_hit} instead of assuming.
+}
+
+\examples{
+optic <- list(
+  elevation_click = "0.1mil", windage_click = "0.1mil", clicks_per_revolution = 100,
+  zero_stop = FALSE,
+  elevation_travel = list(down_mil = 2, up_mil = 6),
+  windage_travel = list(down_mil = 5, up_mil = 5),
+  reticle_hold_bounds = list(up_mil = 3, down_mil = 6, left_mil = 3, right_mil = 3)
+)
+# The impact must move 7.3 mil up and 0.6 mil left, at 700 m.
+plan <- plan_corrections(list(elevation_mil = 7.3, windage_mil = -0.6), optic, range_m = 700)
+plan$plans[[1]]$strategy
+plan$plans[[1]]$instructions[[1]]$delta_clicks
+plan$plans[[1]]$instructions[[1]]$hold_mil
+}
+\seealso{
+\code{\link[=dial_plan]{dial_plan()}}, \code{\link[=validate_optic]{validate_optic()}}, \code{\link[=tall_target]{tall_target()}}
 }

@@ -13,19 +13,23 @@ spin_drift(
 )
 }
 \arguments{
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{stability_sg}{Gyroscopic stability factor Sg.}
+\item{stability_sg}{Gyroscopic stability factor Sg (no unit).}
 
-\item{twist_rate_in}{Twist rate (inches/turn).}
+\item{twist_rate_in}{Twist rate, in inches per turn.}
 
-\item{is_twist_right}{Logical.}
+\item{is_twist_right}{Logical; \code{TRUE} for right-hand twist.}
 
-\item{decay_factor}{Optional spin retention factor (\verb{0..1}).}
+\item{decay_factor}{Optional extra spin retention factor (\verb{0..1}, no unit) that multiplies the
+drift. Leave it \code{NULL} for the standard model (the solver never applies one).}
 }
 \value{
-Spin drift in meters.
+Spin drift in metres, positive to the right for a right-hand twist and negative (left)
+for a left-hand twist.
 }
 \description{
-Spin drift with optional spin-decay factor (meters)
+Litz spin drift (see \code{\link[=litz_spin_drift]{litz_spin_drift()}}). \code{twist_rate_in} only has to be non-zero (a twist of 0
+or \code{stability_sg} of 0 gives 0, and so does a \code{time_s} of 0 or below); its value does not change
+the drift.
 }

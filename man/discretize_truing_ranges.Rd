@@ -7,15 +7,17 @@
 discretize_truing_ranges(start_yd, end_yd, step_yd)
 }
 \arguments{
-\item{start_yd}{Start range (yd).}
+\item{start_yd}{Start range in yards.}
 
-\item{end_yd}{End range (yd).}
+\item{end_yd}{End range in yards. Must not be smaller than \code{start_yd}.}
 
-\item{step_yd}{Step (yd).}
+\item{step_yd}{Step in yards. Must be positive.}
 }
 \value{
-Numeric vector of candidate ranges in yards.
+A numeric vector of candidate ranges in yards, from \code{start_yd} in steps of
+\code{step_yd}, never past \code{end_yd}.
 }
 \description{
-Discretize a candidate range interval (yards) for truing experiment planning
+Turns a range interval into evenly spaced candidate ranges, the first step of
+\code{\link[=plan_truing_experiment]{plan_truing_experiment()}}.
 }

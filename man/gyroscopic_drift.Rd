@@ -13,19 +13,23 @@ gyroscopic_drift(
 )
 }
 \arguments{
-\item{stability_factor}{Gyroscopic stability Sg.}
+\item{stability_factor}{Gyroscopic stability Sg (no unit).}
 
-\item{yaw_rad}{Yaw angle (rad).}
+\item{yaw_rad}{Yaw angle, in radians. Ignored.}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s. Ignored.}
 
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{is_right_twist}{Logical.}
+\item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 }
 \value{
-Gyroscopic drift in meters.
+Gyroscopic drift in metres, positive to the right for a right-hand twist and negative
+(left) for a left-hand twist.
 }
 \description{
-Pure gyroscopic spin drift component (meters)
+The gyroscopic part of spin drift. It is the Litz fit (see \code{\link[=litz_spin_drift]{litz_spin_drift()}}): the result
+depends only on \code{stability_factor}, \code{time_s} and the twist hand. \code{yaw_rad} and \code{velocity_mps}
+are accepted for compatibility and do not change the result. It is 0 when \code{stability_factor} is
+1 or below, or \code{time_s} is 0 or below.
 }

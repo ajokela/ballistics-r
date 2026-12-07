@@ -7,15 +7,28 @@
 effective_sg(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1013.25)
 }
 \arguments{
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{A named list as built by \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI units. Fields used:
+\itemize{
+\item \code{bullet_mass}: kg.
+\item \code{bullet_diameter}: m.
+\item \code{bullet_length}: m (estimated when missing or 0).
+\item \code{twist_rate}: inches per turn, the one non-SI field (its sign is ignored).
+\item \code{muzzle_velocity}: m/s.
+}
 
-\item{temp_c}{Ambient temperature (C).}
+The list is NOT unit-converted here: pass SI values even if you built it for imperial use. A
+twist rate of 0 gives Sg \code{0}.}
 
-\item{press_hpa}{Station pressure (hPa).}
+\item{temp_c}{Air temperature in degrees Celsius.}
+
+\item{press_hpa}{Absolute station pressure in hPa.}
 }
 \value{
-Effective Miller stability factor Sg.
+A single number: Miller's Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
-Compute effective gyroscopic stability factor (Sg) from \code{BallisticInputs}
+Miller stability for a bullet at the muzzle, using the engine's own correction for muzzle
+velocity and for temperature and pressure (a dry-air rule; humidity does not change it). If the
+bullet length is missing or not above 0, it is estimated from the diameter and mass. This is the
+Sg the engine feeds to Litz spin drift.
 }

@@ -13,20 +13,31 @@ convert_bc_at_velocity(
 )
 }
 \arguments{
-\item{source_bc}{Source ballistic coefficient.}
+\item{source_bc}{Source ballistic coefficient, in lb/in^2.}
 
-\item{source_model}{Source drag model.}
+\item{source_model}{Source drag model (e.g. \code{"G1"}).}
 
-\item{target_model}{Target drag model.}
+\item{target_model}{Target drag model (e.g. \code{"G7"}).}
 
-\item{velocity_fps}{Velocity in feet per second.}
+\item{velocity_fps}{Velocity, in feet per second. Always fps, whatever unit system you work in.}
 
-\item{speed_of_sound_fps}{Speed of sound in feet per second (default ICAO standard,
+\item{speed_of_sound_fps}{Speed of sound, in feet per second (default ICAO standard,
 \code{340.29 / 0.3048}, about 1116.437 fps, as the CLI's \code{bc-convert}).}
 }
 \value{
-Named list (\code{ScalarBcConversionV1}).
+A named list (\code{ScalarBcConversionV1}), the same as \code{\link[=convert_bc_at_mach]{convert_bc_at_mach()}} with one
+extra field, \code{velocity_fps} (the velocity you passed, fps). Its \code{mach} is
+\code{velocity_fps / speed_of_sound_fps}. Fields: \code{schema_version}, \code{source_drag_model},
+\code{target_drag_model}, \code{source_bc} and \code{target_bc} (lb/in^2), \code{mach}, \code{velocity_fps},
+\code{source_cd}, \code{target_cd} (no unit) and \code{conversion_ratio} (\code{target_cd / source_cd}).
 }
 \description{
-Convert a scalar BC between drag-model families at a given velocity (fps)
+Like \code{\link[=convert_bc_at_mach]{convert_bc_at_mach()}}, with the speed given as a velocity. The Mach number used is
+\code{velocity_fps / speed_of_sound_fps}.
+}
+\examples{
+# What is a G1 BC of 0.50 in G7 terms for a bullet at 2650 fps?
+r <- convert_bc_at_velocity(0.50, "G1", "G7", velocity_fps = 2650)
+r$target_bc
+r$mach
 }

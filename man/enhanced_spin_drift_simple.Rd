@@ -14,22 +14,25 @@ enhanced_spin_drift_simple(
 )
 }
 \arguments{
-\item{time_s}{Time of flight (s).}
+\item{time_s}{Time of flight, in seconds.}
 
-\item{stability}{Stability Sg.}
+\item{stability}{Gyroscopic stability Sg (no unit).}
 
-\item{velocity_mps}{Velocity (m/s).}
+\item{velocity_mps}{Velocity, in m/s.}
 
-\item{twist_rate}{Twist rate (inches/turn).}
+\item{twist_rate}{Twist rate, in inches per turn.}
 
-\item{is_twist_right}{Logical.}
+\item{is_twist_right}{Logical; \code{TRUE} for right-hand twist.}
 
 \item{caliber}{Ignored: the engine's simple model does not use the caliber. Kept for
 compatibility.}
 }
 \value{
-Spin drift in meters.
+Spin drift in metres, positive to the right for a right-hand twist, negative for left.
 }
 \description{
-Simplified enhanced spin drift (meters)
+Gives the same number as \code{\link[=gyroscopic_drift]{gyroscopic_drift()}} for the same \code{stability} and \code{time_s}: the Litz
+gyroscopic drift. \code{velocity_mps} and \code{twist_rate} do not change the result (they only drive
+intermediate steps that do not reach it), except that a \code{twist_rate} of 0 or less gives 0. The
+drift is also 0 when \code{stability} is 1 or below.
 }

@@ -7,17 +7,20 @@
 transverse_moment_of_inertia(mass_kg, caliber_m, length_m, shape = "boat_tail")
 }
 \arguments{
-\item{mass_kg}{Mass (kg).}
+\item{mass_kg}{Mass, in kilograms.}
 
-\item{caliber_m}{Caliber (m).}
+\item{caliber_m}{Bullet diameter, in metres.}
 
-\item{length_m}{Length (m).}
+\item{length_m}{Bullet length, in metres.}
 
-\item{shape}{Bullet shape string.}
+\item{shape}{Bullet shape: \code{"cylinder"}, \code{"ogive"} or \code{"boat_tail"}. Any other name is an
+error.}
 }
 \value{
-Transverse moment of inertia (kg*m^2).
+Transverse moment of inertia, in kg*m^2.
 }
 \description{
-Transverse moment of inertia Iy (kg*m^2)
+How hard the bullet is to tumble end over end. For a cylinder
+\code{Iy = mass * (3 * (caliber / 2)^2 + length^2) / 12}. An ogive is 0.85 of that and a boat tail
+is 0.80 of that.
 }

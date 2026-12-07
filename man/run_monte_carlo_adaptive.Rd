@@ -9,32 +9,88 @@ run_monte_carlo_adaptive(
   wind = NULL,
   atmosphere = NULL,
   params = list(velocity_std_dev = 3),
-  convergence = list(level = "p95", target_half_width = 0.05, min_samples = 50,
-    max_samples = 2000, batch_size = 50),
+  convergence = list(level = "p95", target_half_width = 0.02, min_samples = 1000,
+    max_samples = 1e+05, batch_size = 500),
   hit_radius_m = 0.3,
   seed = 42
 )
 }
 \arguments{
-\item{inputs}{Base \code{BallisticInputs} list (SI).}
+\item{inputs}{The base shot: a list from \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI (metres, m/s, kg,
+radians, degrees C, hPa). Set \code{muzzle_angle} yourself to aim.}
 
-\item{wind}{Optional base \code{WindConditions} list (SI).}
+\item{wind}{Optional base wind list in SI: \code{speed} (m/s), \code{direction} (radians,
+wind-FROM: 0 = headwind, pi/2 = from the right) and \code{vertical_speed} (m/s, positive =
+updraft). Give the base wind here or in \code{params}, not both.}
 
-\item{atmosphere}{Optional base \code{AtmosphericConditions} list (SI).}
+\item{atmosphere}{Optional base air list in SI: \code{temperature} (degrees C), \code{pressure}
+(station pressure, hPa), \code{humidity} (0 to 100 percent) and \code{altitude} (m).}
 
-\item{params}{\code{MonteCarloParams} list (SI).}
+\item{params}{Named list of the spreads, as for \code{\link[=run_monte_carlo]{run_monte_carlo()}} but all in SI:
+\code{velocity_std_dev} (m/s), \code{angle_std_dev} and \code{azimuth_std_dev} (radians),
+\code{bc_std_dev}, \code{wind_speed_std_dev} (m/s), \code{target_distance} (m; default where the
+undisturbed bullet lands), \code{base_wind_speed} (m/s) and \code{base_wind_direction} (radians,
+wind-FROM). A spread you leave out is 0. \code{num_simulations} is ignored.}
 
-\item{convergence}{Named list with \code{level} (\code{"p90"}/\code{"p95"}/\code{"p99"}),
-\code{target_half_width}, \code{min_samples}, \code{max_samples}, \code{batch_size}.}
+\item{convergence}{Named list that says when to stop. The defaults are the CLI's
+\code{monte-carlo --adaptive} defaults, and a field you leave out takes the same value:
+\itemize{
+\item \code{level}: confidence level, \code{"p90"}, \code{"p95"} or \code{"p99"} (\code{"p95"}).
+\item \code{target_half_width}: stop when the interval's half-width is at or below this, in
+probability units, so 0.05 means plus or minus 5 percentage points (0.02). Must be
+above 0.
+\item \code{min_samples}: never stop before this many trials (1000).
+\item \code{max_samples}: never run more than this many trials (100000). At least \code{min_samples}.
+\item \code{batch_size}: trials between checks (500). Above 0.
+}
 
-\item{hit_radius_m}{Target hit radius in meters.}
+For a quicker, rougher answer, pass e.g. \code{list(target_half_width = 0.05, min_samples = 50, batch_size = 50)}.}
 
-\item{seed}{RNG seed.}
+\item{hit_radius_m}{Radius of the circular hit zone around the point of aim at the
+target plane, in metres.}
+
+\item{seed}{Whole number to seed the random draws (default 42). The same seed gives the
+same result.}
 }
 \value{
-Named list representing \code{AdaptiveMcReportV1}.
+A named list (the engine's \code{AdaptiveMcReportV1}):
+\itemize{
+\item \code{schema_version}: 1.
+\item \code{method}: the name of the statistical method.
+\item \code{assumptions}: four plain-language caveats. For example, the interval covers
+sampling error only, not error in the model or in your inputs.
+\item \code{confidence_percent}: the confidence level as a whole number (90, 95 or 99).
+\item \code{hit_probability}: the fraction (0 to 1) of trials inside the hit zone. Trials that
+fell short of the target count as misses.
+\item \code{ci_low}, \code{ci_high}: the confidence interval for \code{hit_probability}.
+\item \code{samples}: trials counted. \code{attempts}: trials drawn, including any whose solve
+failed. \code{arrivals}: trials that reached the target plane.
+\item \code{stop_reason}: \code{"target_half_width_met"} or \code{"max_samples_reached"}.
+\item \code{hit_radius_m}: the hit-zone radius used (m).
+\item \code{target_distance_m}: the target plane distance used (m).
+\item \code{mean_impact_velocity_mps}, \code{std_impact_velocity_mps}: mean and SD of the speed at
+ground impact (m/s), over the trials that reached the target plane.
+\item \code{mean_drop_at_target_m}, \code{std_drop_at_target_m}: mean and SD (m) of the vertical
+miss at the target plane. It is the distance from where the undisturbed bullet is,
+positive = high, not a drop below the bore. The mean is near 0; the SD is the
+vertical spread.
+\item \code{mean_wind_drift_at_target_m}, \code{std_wind_drift_at_target_m}: the same for the
+sideways miss (m), positive = right. The SD is the horizontal spread.
+}
+
+The four \code{mean_}/\code{std_} miss fields cover only the \code{arrivals} trials. The SD uses an
+n - 1 divisor.
 }
 \description{
-Stops early once the anytime-valid Bernoulli confidence sequence half-width
-reaches \code{convergence$target_half_width}.
+Like \code{\link[=run_monte_carlo]{run_monte_carlo()}}, but it chooses its own number of trials. It runs in batches
+and stops once the anytime-valid confidence interval for the hit probability is narrow
+enough (its half-width reaches \code{convergence$target_half_width}) or the trial limit is
+reached. It keeps running totals, not every trial, so a long run uses little memory.
+}
+\details{
+Unlike \code{\link[=run_monte_carlo]{run_monte_carlo()}}: there is no \code{units} argument, so everything is in SI;
+\code{params$num_simulations} is ignored (the trial count comes from \code{convergence}); the wind
+direction is not spread (there is no \code{wind_direction_std_dev}); and the run is always
+seeded. The rifle is not zeroed and the launch geometry is the same as in
+\code{\link[=run_monte_carlo]{run_monte_carlo()}}, so read its details first.
 }

@@ -21,22 +21,24 @@ compute_derivatives(
 
 \item{vel}{Length-3 numeric vector \code{c(vx, vy, vz)} (m/s).}
 
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{Ballistic inputs list, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
-\item{wind_vector}{Optional length-3 wind vector (m/s).}
+\item{wind_vector}{Optional length-3 air velocity \code{c(x, y, z)} in m/s (x downrange, y up,
+z right), as \code{\link[=wind_vector]{wind_vector()}} returns it.}
 
-\item{atmosphere}{Optional atmosphere list.}
+\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}.}
 
 \item{bc_used}{Effective ballistic coefficient to apply.}
 
-\item{omega_vector}{Optional Earth rotation vector (rad/s).}
+\item{omega_vector}{Optional Earth rotation vector \code{c(x, y, z)} (rad/s).}
 
 \item{time_s}{Flight time (s).}
 
-\item{atmo_segments}{Optional downrange atmosphere segments.}
+\item{atmo_segments}{Optional air that changes with range, as in \code{\link[=fast_integrate]{fast_integrate()}}.}
 }
 \value{
-Length-6 numeric vector \code{c(vx, vy, vz, ax, ay, az)}.
+Length-6 numeric vector \code{c(vx, vy, vz, ax, ay, az)}: the velocity (m/s) and the
+acceleration (m/s^2), x downrange, y up, z right.
 }
 \description{
 Compute instantaneous 6-DOF equations-of-motion derivatives

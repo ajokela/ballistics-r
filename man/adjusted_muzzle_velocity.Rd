@@ -7,11 +7,21 @@
 adjusted_muzzle_velocity(inputs = ballistic_inputs())
 }
 \arguments{
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{A named list as built by \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI units (not unit-converted
+here). Fields used:
+\itemize{
+\item \code{muzzle_velocity}: m/s.
+\item \code{use_powder_sensitivity}: logical; must be \code{TRUE} for any adjustment (default off).
+\item \code{powder_temp_sensitivity}: velocity change per degree, in m/s per degree Celsius.
+\item \code{powder_temp}: the temperature at which \code{muzzle_velocity} was measured, degrees Celsius.
+\item \code{temperature}: the current temperature, degrees Celsius.
+}}
 }
 \value{
-Adjusted muzzle velocity (m/s).
+Adjusted muzzle velocity, in m/s.
 }
 \description{
-Powder-temperature-adjusted muzzle velocity from \code{BallisticInputs}
+Muzzle velocity corrected for how hot or cold the powder is. The result is
+\code{muzzle_velocity + powder_temp_sensitivity * (temperature - powder_temp)} when
+\code{use_powder_sensitivity} is \code{TRUE}, and the plain \code{muzzle_velocity} otherwise.
 }

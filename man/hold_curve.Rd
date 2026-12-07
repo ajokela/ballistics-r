@@ -7,18 +7,119 @@
 hold_curve(load = list(), max_range_m = 1500)
 }
 \arguments{
-\item{load}{Named list matching \code{HoldCurveLoad} (\code{velocity_mps}, \code{bc},
-\code{mass_kg}, \code{diameter_m}, \code{drag_model}, \code{sight_height_m}, \code{zero_distance_m},
-\code{temperature_c}, \code{pressure_hpa}, \code{humidity}, \code{altitude_m},
-\code{wind_speed_mps}, \code{wind_direction_deg}).}
+\item{load}{A named list for the rifle, the load and the air. Every field is optional; a
+missing one takes the default shown. The units are fixed (SI) whatever the unit system
+you use elsewhere. A misspelt or unlisted name is not an error, it is just not read.
+\itemize{
+\item \code{velocity_mps}: muzzle velocity, m/s. Default 800.
+\item \code{bc}: ballistic coefficient, for \code{drag_model}. Default 0.5.
+\item \code{drag_model}: \code{"g7"} (default here; not \code{"g1"} as in the card functions), \code{"g1"},
+\code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or \code{"ra4"}; any case.
+\item \code{mass_kg}: bullet mass, kg. Default 0.010886 (168 grains).
+\item \code{diameter_m}: bullet diameter, metres. Default 0.00782.
+\item \code{sight_height_m}: height of the sight above the bore, metres. Default 0.05 (50 mm).
+\item \code{zero_distance_m}: the zero distance, metres. Default 100.
+\item \code{temperature_c}: temperature, degrees C. \code{pressure_hpa}: station pressure (a
+barometer reading at the site), hPa. A value you give flies as given at
+\code{altitude_m}. If you omit it, the standard atmosphere at \code{altitude_m} is used (15 C
+and 1013.25 hPa at sea level).
+\item \code{humidity}: relative humidity, a percentage from 0 to 100 (not a fraction).
+Default 50.
+\item \code{altitude_m}: site altitude above sea level, metres. Default 0.
+\item \code{wind_speed_mps}: wind speed, m/s. Default 0.
+\item \code{wind_direction_deg}: where the wind blows FROM, in degrees: 0 = headwind, 90 =
+from the right, 180 = tailwind, 270 = from the left. Default 90.
+}}
 
-\item{max_range_m}{Maximum curve range in meters.}
+\item{max_range_m}{The farthest range to solve, in metres. Default 1500. The curve stops
+sooner if the bullet reaches the ground first.}
 }
 \value{
-An opaque handle of class \code{"HoldCurveHandle"}.
+A \code{"HoldCurveHandle"}, an object you call with \code{$}. A point read from it is a
+list called a hold point, with:
+\itemize{
+\item \code{range_m}: the range, metres.
+\item \code{drop_mil}: how far the bullet is below the line of sight, as an angle in mil.
+Positive means hold UP (or dial up); it is negative between the near and far zero,
+where the bullet is above the line of sight.
+\item \code{wind_mil}: the wind drift as an angle in mil. Positive means the bullet is pushed to
+the RIGHT (a wind from the left), negative to the left (a wind from the right). It
+is the drift itself, not the correction, so you aim the other way to cancel it.
+\item \code{velocity_mps}: speed, m/s. \code{energy_j}: kinetic energy, joules. \code{time_s}: time of
+flight, seconds.
+}
+
+The methods:
+\itemize{
+\item \verb{$at_range(range_m)}: the hold point at \code{range_m} metres, or \code{NULL} if the range is 0
+or less, or past \verb{$max_sampled_range_m()}.
+\item \verb{$far_zero_range_m()}: the far zero, in metres: where the bullet comes back down to
+the line of sight (a little short of \code{zero_distance_m}, for example 99.7 m for a 100 m
+zero).
+\item \verb{$reach_m()}: how far the bullet really got, in metres: \code{max_range_m} if it was
+still flying there, less if it hit the ground first.
+\item \verb{$max_sampled_range_m()}: the last sampled range, in metres. It is up to one sample
+(0.9144 m) short of \verb{$reach_m()}.
+\item \verb{$sample_ranges_m()}: the sampled ranges, in metres: 0, 0.9144, 1.8288, and so on.
+\item \verb{$range_for_angular_drop_mil(drop_mil)}: the range at which the drop equals
+\code{drop_mil} mil (for example where a reticle mark lands), searched only beyond the far
+zero. It returns a list with a \code{status}: \code{"reached"} (and \code{point}, the hold point at
+that range); \code{"inside_zero"} (and \code{far_zero_range_m}) when \code{drop_mil} is 0 or less
+or lies inside the far zero; or \code{"beyond_search"} (and \code{max_range_m} and
+\code{max_drop_mil}, the last range and its drop) when the bullet never drops that far.
+\item \verb{$adaptive_card(start_m, end_m, anchors_m, elevation_budget, windage_budget, max_rows, unit, elevation_click, windage_click, elevation_cf, windage_cf, bias_mil)}: picks the fewest range rows that let a shooter reading between them
+stay inside an error budget. Every argument is required and given in this order:
+\itemize{
+\item \code{start_m}, \code{end_m}: the first and last range, metres; above 0, in increasing order
+and not past \verb{$max_sampled_range_m()}.
+\item \code{anchors_m}: ranges that must be rows, metres, inside the start and end;
+\code{numeric(0)} for none (not \code{NULL}).
+\item \code{elevation_budget}, \code{windage_budget}: the largest error you accept from reading
+between rows, above 0, in \code{unit}.
+\item \code{max_rows}: the most rows to print, a whole number of 1 or more. The start, the
+end and the anchors are always kept, even past this.
+\item \code{unit}: \code{"mil"} or \code{"moa"} (no other units here). It is the unit of the budgets
+and of \code{drop_adj} and \code{wind_adj} in the rows.
+\item \code{elevation_click}, \code{windage_click}: the turret click size as text with its unit,
+such as \code{"0.25moa"} or \code{"0.1mil"}, or \code{NULL} for none. If you give one, it is used
+for both. With clicks, the printed values are rounded to whole clicks, but are
+still in \code{unit}, not a count of clicks.
+\item \code{elevation_cf}, \code{windage_cf}: the scope's tracking correction factors, between 0.5
+and 1.5 (use 1 if you have none): the printed value is the true angle divided by
+this.
+\item \code{bias_mil}: a correction to the zero in mil, added to the elevation (drop) before
+the division. Use 0 for none.
+}
+
+It returns a list with:
+\itemize{
+\item \code{schema_version}: 1. \code{method}: a name for how the rows were chosen. \code{assumptions}:
+five sentences about what the error bound does and does not cover.
+\item \code{rows}: one list per row, ascending by range, with \code{range} (m), \code{drop_linear} (m,
+below the line of sight is positive), \code{drop_adj} (the hold in \code{unit}, positive is
+up), \code{wind_linear} (m, positive is to the right), \code{wind_adj} (in \code{unit}; same sign
+as \code{wind_mil} above), \code{velocity} (m/s), \code{energy} (J) and \code{time} (s). \code{come_up} and
+\code{lead_adj} are always \code{NULL} and \code{wind_columns} is empty.
+\item \code{budget_met}: \code{TRUE} if the measured errors are inside both budgets.
+\item \code{rows_capped}: \code{TRUE} if \code{max_rows} stopped the search while a budget was still
+exceeded.
+\item \code{worst_elevation_error}, \code{worst_windage_error}: the largest errors found, in \code{unit}.
+\item \code{worst_error_range_m}: the range of the worst point, metres.
+\item \code{verification_grid_step_m}: the spacing, in metres, of the points checked
+(the error was measured on this grid and no claim is made between its points).
+}
+}
 }
 \description{
-Supports \verb{$at_range(range_m)}, \verb{$far_zero_range_m()}, \verb{$reach_m()},
-\verb{$max_sampled_range_m()}, \verb{$sample_ranges_m()},
-\verb{$range_for_angular_drop_mil(drop_mil)}, and \verb{$adaptive_card(...)}.
+Flies the bullet once, zeroed at \code{zero_distance_m}, and keeps the drop and the wind drift
+as ANGLES in mil (milliradians: 1 mil is 1 m at 1000 m) at every metre or so (every
+0.9144 m). You can then read the hold at any range, or ask at what range a given hold
+is needed, without flying the bullet again.
+}
+\examples{
+h <- hold_curve(list(velocity_mps = 800, bc = 0.25, drag_model = "g7",
+                     wind_speed_mps = 5, wind_direction_deg = 90), max_range_m = 1000)
+h$at_range(300)               # drop_mil is positive (hold up); wind_mil is negative (left)
+h$range_for_angular_drop_mil(5)$point$range_m   # where a 5 mil hold is needed
+h$far_zero_range_m()
 }

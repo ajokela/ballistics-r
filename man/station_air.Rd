@@ -13,19 +13,49 @@ station_air(
 )
 }
 \arguments{
-\item{altitude_m}{Station altitude in meters.}
+\item{altitude_m}{Station altitude above mean sea level, in metres (both unit systems; this
+package's atmosphere functions are metric only).}
 
-\item{temperature_c}{Ambient temperature in Celsius.}
+\item{temperature_c}{Air temperature at the station, in degrees Celsius.}
 
-\item{pressure_hpa}{Absolute station pressure in hPa (mb).}
+\item{pressure_hpa}{ABSOLUTE station pressure in hectopascals (hPa, the same as millibars).
+This is the pressure your gauge reads where you stand, not a sea-level "QNH" altimeter
+setting. Use \code{\link[=reduce_qnh]{reduce_qnh()}} to turn a QNH into station pressure first.}
 
-\item{humidity_percent}{Relative humidity percent (\verb{0..100}; sensor band \verb{-5..105}).}
+\item{humidity_percent}{Relative humidity in percent, \verb{0..100}. A sensor reading from \code{-5}
+to \code{105} is accepted and treated as \code{0} or \code{100}. Anything further out is an error.}
 
-\item{density_ratio}{Optional explicit density ratio override.}
+\item{density_ratio}{Optional. Air density divided by the standard sea-level density of
+1.225 kg/m^3 (so \code{1} is standard air). When given, it replaces the density worked out from
+the temperature, pressure and humidity. It must be above 0 and below 2.}
 }
 \value{
-An opaque handle of class \code{"StationAirHandle"}.
+A handle of class \code{"StationAirHandle"}. Call its methods with \code{$}, for example
+\verb{s <- station_air(1500, 10, 850, 40); s$density_kg_m3()}. The methods take no arguments
+unless shown:
+\itemize{
+\item \code{altitude_m()}: station altitude, m.
+\item \code{temperature_c()}: temperature, degrees Celsius.
+\item \code{pressure_hpa()}: absolute station pressure, hPa.
+\item \code{humidity_percent()}: relative humidity as flown, percent \verb{0..100} (a sensor reading
+just outside the range comes back clamped).
+\item \code{humidity_fraction()}: the same humidity as a fraction \verb{0..1}.
+\item \code{density_ratio()}: air density divided by 1.225 kg/m^3 (\code{1} is standard sea-level air).
+\item \code{density_kg_m3()}: air density, kg/m^3.
+\item \code{speed_of_sound_mps()}: speed of sound in moist air, m/s.
+\item \code{as_list()}: a named list of \code{altitude_m}, \code{temperature_c}, \code{pressure_hpa},
+\code{humidity_percent}, \code{density_ratio}, \code{density_kg_m3} and \code{speed_of_sound_mps}, in the
+units above.
+\item \code{air_at(downrange_m, altitude_m)}: the air at another altitude above sea level
+(\code{altitude_m}, m), worked out from this station. \code{downrange_m} (m) is required but a
+lone station has no downrange variation, so it does not change the answer. Returns a
+named list of \code{density_kg_m3} (kg/m^3), \code{speed_of_sound_mps} (m/s), \code{temperature_k}
+(kelvin) and \code{pressure_pa} (pascals).
+}
 }
 \description{
-Create a validated \code{StationAir} handle
+Builds a "station air" object: the air at the place you are shooting, from the weather you
+measured there. Use it to ask for the air density and speed of sound, or to check that the
+numbers describe air that can exist. Bad inputs (for example a negative pressure) raise an
+error.
 }

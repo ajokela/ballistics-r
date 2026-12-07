@@ -7,15 +7,23 @@
 parse_wind_observation(spec, units = c("imperial", "metric"))
 }
 \arguments{
-\item{spec}{Observation string \verb{RANGE:RIGHT_IN[:SIGMA]}, as the CLI's \code{true-wind --miss}:
-the range (yd in imperial, m in metric) and the miss to the RIGHT in inches (negative =
-left), in both unit systems, with an optional standard deviation in inches.}
+\item{spec}{Observation string \verb{RANGE:RIGHT_IN[:SIGMA_IN]}. \code{RANGE} is in yards when
+\code{units = "imperial"} and metres when \code{units = "metric"}. \code{RIGHT_IN} is the sideways miss
+in inches in BOTH unit systems, positive to the RIGHT of the aim point and negative to the
+left. The optional \code{SIGMA_IN} is the one-standard-deviation measurement error, also in
+inches.}
 
-\item{units}{Unit system (\code{"imperial"} or \code{"metric"}).}
+\item{units}{\code{"imperial"} (default) or \code{"metric"}. It only sets the unit of \code{RANGE}.}
 }
 \value{
-Named list (\code{WindObservation}).
+A named list in metres: \code{miss_right_m} (positive right), \code{range_m} and \code{sigma_m}
+(\code{NULL} when the string had no sigma).
 }
 \description{
-Parse a wind-truing observation string (e.g. \code{"600:-8.5"})
+Turns the text form of an observation, as the CLI's \code{true-wind --miss} takes it, into the
+list \code{\link[=true_wind]{true_wind()}} wants. Mixed units: the range is in yards or metres, the miss and sigma
+are in inches, and the result is in metres.
+}
+\seealso{
+\code{\link[=true_wind]{true_wind()}}
 }

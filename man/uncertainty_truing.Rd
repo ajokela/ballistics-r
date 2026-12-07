@@ -7,11 +7,93 @@
 uncertainty_truing(request)
 }
 \arguments{
-\item{request}{Named list matching \code{UncertaintyTruingRequestV1}.}
+\item{request}{Named list as described above.}
 }
 \value{
-Named list (\code{UncertaintyTruingReportV1}).
+A named list:
+\itemize{
+\item \code{schema_version}: 1. \code{drop_unit}: your unit, echoed.
+\item \code{map_muzzle_velocity_fps}, \code{map_ballistic_coefficient}: the fitted MV (fps) and BC.
+\item \code{iterations}, \code{converged}: the optimiser's count and whether it settled.
+\item \code{priors}: your priors, echoed.
+\item \code{observations}: list, one per observation, each with \code{range_yd}, \code{observed_drop},
+\code{sigma}, \code{predicted_drop} and \code{residual} (predicted minus observed), all in \code{drop_unit},
+and \code{standardized_residual} (residual divided by sigma, no unit).
+\item \code{baseline}: the same view before the fit, at the MV and BC you entered:
+\code{muzzle_velocity_fps}, \code{ballistic_coefficient}, \code{chi_square} and \code{observations} (same
+fields as above).
+\item \code{diagnostics}: list. \code{chi_square} is the sum of squared standardized residuals;
+\code{prior_penalty} is the priors' share and \code{penalized_chi_square} their sum (what the fit
+minimises). \code{effective_parameter_count}, \code{effective_degrees_of_freedom} and
+\code{reduced_chi_square} can be \code{NULL}. \code{bc_sensitivity_ratio} and \code{data_condition_number}
+say how separable BC and MV are. The \verb{map_*} fields (\code{map_convergence_criterion} is
+\code{"scaled_gradient"}, \code{"objective_mesh"} or \code{NULL}) record how the optimiser was verified.
+\item \code{approximation}: list with \code{status}, either \code{"available"} or \code{"unavailable"}, and
+\code{details}. If available, \code{details} holds \code{covariance} (\code{mv_variance_fps2} in fps squared,
+\code{mv_bc_covariance_fps}, \code{bc_variance}), \code{muzzle_velocity_interval_95} and
+\code{ballistic_coefficient_interval_95} (each a list of \code{estimate}, \code{standard_deviation},
+\code{lower}, \code{upper}, \code{probability} = 0.95), \code{mv_bc_correlation} (from -1 to 1) and
+\code{scaled_information_condition_number}. If unavailable, \code{details} holds \code{code}
+(\code{"optimizer_did_not_converge"}, \code{"map_at_parameter_bound"},
+\code{"rank_deficient_information"} or \code{"non_finite_information"}) and \code{message}.
+\item \code{predictive_bands}: list, one per prediction: \code{range_yd}, \code{predicted_drop} (in
+\code{drop_unit}), \code{latent_interval_95} (95 percent interval for the model's drop; same fields
+as above) and \code{future_observation_interval_95} (the wider interval for a new measured
+shot; only when you gave \code{future_observation_sigma}). Both are \code{NULL} when the
+approximation is unavailable.
+\item \code{warnings}: list of \code{list(code = , message = )}, the problems found in the fit.
+}
 }
 \description{
-Bayesian MAP uncertainty-aware joint MV/BC truing with covariance and predictive bands
+Fits muzzle velocity (MV) and ballistic coefficient (BC) together from drops that each carry
+their own measurement error, and optionally from priors (what you already believe about MV
+and BC). MAP means the most probable values given the data and the priors. It also reports
+error bars on the fitted values and on the drops predicted at other ranges. The error bars
+come from a local straight-line (Gaussian) approximation; check \code{approximation$status}.
+}
+\section{Request fields}{
+
+\code{request} is a named list. Field names are exact and an unknown name is an error. Every
+field is required, but the list inside \code{priors} and \code{predictions} may be empty.
+\itemize{
+\item \code{model}: the load and air, see "Model fields" below.
+\item \code{drop_unit}: \code{"mil"}, \code{"moa"} or \code{"in"} (inches below the line of sight), lower case. It
+is the unit of every drop and sigma below.
+\item \code{observations}: list of \code{list(range_yd = , drop = , sigma = )}: range in yards, drop in
+\code{drop_unit} (positive below the line of sight), and \code{sigma}, the one-standard-deviation
+measurement error, in \code{drop_unit}, above 0. Repeated ranges are allowed, but they do not
+by themselves separate MV from BC.
+\item \code{priors}: \code{list(muzzle_velocity_fps = , ballistic_coefficient = )}. Each is \code{NULL} or
+left out (no prior) or \code{list(mean = , sigma = )} in fps or BC units. For no priors pass
+\code{list(muzzle_velocity_fps = NULL, ballistic_coefficient = NULL)}. A plain \code{list()} is an
+error, because R sends it as an empty array.
+\item \code{predictions}: list (possibly \code{list()}) of
+\code{list(range_yd = , future_observation_sigma = )}. \code{range_yd} is a range in yards to
+predict the drop at. \code{future_observation_sigma} may be left out: it is the measurement
+sigma, in \code{drop_unit}, you would have on a future shot there.
+}
+}
+
+\section{Model fields}{
+
+The load and the air the plan is designed for. Imperial units, except where noted. All are
+required except \code{temperature_f} and \code{pressure_inhg}. Field names are exact and an unknown
+name is an error.
+\itemize{
+\item \code{muzzle_velocity_fps}: nominal muzzle velocity, fps, from 1000 to 5000.
+\item \code{ballistic_coefficient}: nominal BC, no unit, from 0.05 to 2.
+\item \code{drag_model}: \code{"g1"} or \code{"g7"}, lower case.
+\item \code{mass_gr}: bullet mass, grains. \code{diameter_in}: bullet diameter, inches.
+\item \code{zero_distance_yd}: zero distance, yards. \code{sight_height_in}: sight height over the bore,
+inches. All four must be positive.
+\item \code{temperature_f}: air temperature, degrees F. Optional: leave it out (or \code{NULL}) and the
+standard (ICAO) temperature for \code{altitude_ft} is used.
+\item \code{pressure_inhg}: station pressure, inHg. Optional in the same way.
+\item \code{humidity_pct}: relative humidity, percent from 0 to 100.
+\item \code{altitude_ft}: station altitude, feet.
+}
+}
+
+\seealso{
+\code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=plan_truing_experiment]{plan_truing_experiment()}}
 }

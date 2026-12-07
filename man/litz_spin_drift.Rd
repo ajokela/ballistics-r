@@ -12,17 +12,30 @@ litz_spin_drift(
 )
 }
 \arguments{
-\item{sg}{Numeric vector of gyroscopic stability factors (Sg).}
+\item{sg}{Numeric vector of gyroscopic stability factors (Sg, no unit). Sg above 1 means the
+bullet is gyroscopically stable; 1.5 or more is considered good.}
 
-\item{t_s}{Numeric vector of times of flight (seconds).}
+\item{t_s}{Numeric vector of times of flight, in seconds. \code{sg} and \code{t_s} are recycled when one
+has length 1; any other length mismatch is an error.}
 
-\item{is_twist_right}{Logical; \code{TRUE} for right-hand twist (only used in metric signed output).}
+\item{is_twist_right}{Logical; \code{TRUE} for right-hand twist. Only used when
+\code{units = "metric"}.}
 
-\item{units}{\code{"metric"} (signed meters) or \code{"imperial"} (unsigned inches).}
+\item{units}{\code{"metric"} (signed drift in metres) or \code{"imperial"} (unsigned drift in inches).}
 }
 \value{
-Numeric vector of spin drift displacements.
+Numeric vector of spin drift. With \code{"metric"}, metres, positive to the RIGHT of the line
+of fire for a right-hand twist and negative (to the left) for a left-hand twist. With
+\code{"imperial"}, inches, always positive (a size only; the twist direction is not applied).
 }
 \description{
-Litz spin drift approximation (vectorized)
+Spin drift is the slow sideways push a spinning bullet gets as it flies. A right-hand twist
+barrel pushes the bullet to the right, and a left-hand twist pushes it to the left. This uses
+Bryan Litz's fit, \code{drift (inches) = 1.25 * (Sg + 1.2) * t^1.83}. It is the same model the
+trajectory solver uses.
+}
+\examples{
+# Sg 2.0 bullet, 1.5 s of flight
+litz_spin_drift(2, 1.5)                     # metres, + is right
+litz_spin_drift(2, 1.5, units = "imperial") # inches
 }

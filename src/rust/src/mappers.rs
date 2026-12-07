@@ -848,23 +848,25 @@ pub fn robj_to_mc_params(robj: &Robj) -> Result<MonteCarloParams> {
 
 pub fn robj_to_mc_convergence(robj: &Robj) -> Result<McConvergence> {
     let map = robj_to_named_map(robj)?;
+    // An omitted field takes the engine's own default, the CLI's `--adaptive` defaults.
+    let d = McConvergence::default();
     let level = match get_string(&map, "level")? {
         Some(s) => parse_confidence_level(&s)?,
-        None => ConfidenceLevel::P95,
+        None => d.level,
     };
-    let target_half_width = get_f64(&map, "target_half_width")?.unwrap_or(0.02);
-    let min_samples = f64_to_u64(
-        get_f64(&map, "min_samples")?.unwrap_or(100.0),
-        "min_samples",
-    )?;
-    let max_samples = f64_to_u64(
-        get_f64(&map, "max_samples")?.unwrap_or(10_000.0),
-        "max_samples",
-    )?;
-    let batch_size = f64_to_u64(
-        get_f64(&map, "batch_size")?.unwrap_or(100.0),
-        "batch_size",
-    )?;
+    let target_half_width = get_f64(&map, "target_half_width")?.unwrap_or(d.target_half_width);
+    let min_samples = match get_f64(&map, "min_samples")? {
+        Some(v) => f64_to_u64(v, "min_samples")?,
+        None => d.min_samples,
+    };
+    let max_samples = match get_f64(&map, "max_samples")? {
+        Some(v) => f64_to_u64(v, "max_samples")?,
+        None => d.max_samples,
+    };
+    let batch_size = match get_f64(&map, "batch_size")? {
+        Some(v) => f64_to_u64(v, "batch_size")?,
+        None => d.batch_size,
+    };
     let conv = McConvergence {
         level,
         target_half_width,

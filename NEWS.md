@@ -112,6 +112,22 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
   `wind_shear_model = "custom_layers"` ("wind layers are given but the wind shear model is
   not custom_layers: ..."), at one height twice, or with a negative or non-finite height or
   speed, they are an error.
+- **changed** Wind segments with shear now get the shear. `solve_trajectory()` with
+  `wind_segments` (and `BallisticsSolver$set_wind_segments()`) dropped the shear model:
+  with `enable_wind_shear = TRUE`, `"power_law"`, `"logarithmic"` and `"ekman_spiral"` all
+  flew the segments' wind as entered, the same as `"none"`. The solver now applies the shear
+  to each segment's wind, read as the wind at 10 m, as `fast_integrate()` and
+  `integrate_trajectory()` with segments already did. The CLI refuses `--wind-segment` with
+  shear, so there is no CLI number to match. From a run of 0.51.0.1 against 0.52.0 (168 gr,
+  G1 0.475, 2700 ft/s, launched at 2 degrees, drift at 1200 yd in yards):
+  - one segment, 10 mph (16.09344 km/h) from 90 degrees for the whole flight: -4.4088 under
+    every model before; now -4.6467 under `"power_law"` and -4.6828 under `"logarithmic"`
+    (and `"ekman_spiral"`, which a shot this flat reads as `"logarithmic"`).
+  - 10 mph to 600 yd (`until_m = 548.64`), then 20 mph: -5.9526 before; now -6.3567 under
+    `"power_law"` and -6.4168 under `"logarithmic"`.
+
+  Shear off or `"none"` does not move (-4.4088 and -5.9526). Code that turned shear on
+  beside wind segments and relied on it doing nothing should turn it off.
 - **changed** `wind_shear_at_altitude()` and `wind_shear_sock_vector()` give the
   `"ekman_spiral"` profile the solvers fly. The profile took a straight line from the
   surface wind to a geostrophic wind 1.5 times as strong, turned 30 degrees, at a fixed

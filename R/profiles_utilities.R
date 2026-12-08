@@ -414,6 +414,12 @@ evaluate_power_factor <- function(weight_gr, velocity_fps) {
 #' the ones that exist. Each command's own `request` fields and units are the engine's, in
 #' SI units unless that command says otherwise; they are not converted by this package.
 #'
+#' One check is the package's own: a `card.*` request that holds a BC
+#' (`ballistic_coefficient` or `bc_segments`) but no `drag_model` is an R error, not sent.
+#' The engine's card service flies such a card as G7, so that stored cards reprint, but a BC
+#' means nothing without the drag model it was published for, so give it (`drag_model =
+#' "g7"` reprints a stored request that left it out), as in [card_request].
+#'
 #' @param request Either a named list or one JSON text string, in the envelope form:
 #'   * `api_version`: whole number, `1L`.
 #'   * `command`: text, the command name (for example `"meta.version"`).

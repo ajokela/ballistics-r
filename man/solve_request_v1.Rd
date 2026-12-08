@@ -29,10 +29,13 @@ solve_request_v1(
 
 \item{diameter_m}{Projectile diameter (m).}
 
-\item{drag_model}{Reference drag model: \code{"g1"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g7"}, \code{"g8"},
-\code{"gi"}, \code{"gs"} or \code{"ra4"} (any case).}
+\item{drag_model}{The drag model \code{ballistic_coefficient} was published for: \code{"g1"},
+\code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g7"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or \code{"ra4"} (any case). Required
+with \code{ballistic_coefficient}; the default \code{"g7"} goes only with the default BC 0.243.}
 
-\item{ballistic_coefficient}{Ballistic coefficient against \code{drag_model} (lb/in^2).}
+\item{ballistic_coefficient}{Ballistic coefficient against \code{drag_model} (lb/in^2). Give
+\code{drag_model} with it: a BC without its drag model is an error, since a BC means nothing
+without the model it was published for. Left out together with \code{drag_model}, G7 0.243.}
 
 \item{muzzle_velocity_mps}{Muzzle velocity (m/s).}
 
@@ -90,7 +93,9 @@ it to \code{\link[=solve_v1]{solve_v1()}} to reach the fields this constructor d
 \code{req$rifle$muzzle_height_m}, \code{req$rifle$sight_offset_lateral_m} (positive when the sight
 is right of the bore), \code{req$shot$zero_poi_up_m} / \code{zero_poi_right_m},
 \code{req$projectile$bc_segments} (bands of \code{velocity_min_mps}, \code{velocity_max_mps},
-\code{ballistic_coefficient}, fastest first) or \code{req$projectile$drag_table}.
+\code{ballistic_coefficient}, fastest first) or \code{req$projectile$drag_table}. Changing
+\code{req$projectile$ballistic_coefficient} keeps \code{req$projectile$drag_model}, so give the
+new BC (and any band BCs) in that model, or change both.
 
 An uphill or downhill shot (\code{req$shot$shooting_angle_rad}, positive uphill) with a zero
 distance and no \code{target_height_m} is zeroed the way the CLI zeroes it: the rifle is

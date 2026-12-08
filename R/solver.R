@@ -9,9 +9,20 @@
 #' An omitted `sight_height` is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the
 #' CLI (50 mm and 2 in). The engine's own default, 0.05 m, would be 1.9685 in.
 #'
-#' @param bc_value Ballistic coefficient (G1, G7, etc.).
-#' @param bc_type Drag model (`"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"`, `"G8"`,
-#'   `"GI"`, `"GS"`, `"RA4"`).
+#' A BC means nothing without the drag model it was published for, so a BC given without
+#' `bc_type` is an error, here and in every function that reads an inputs list: a list you
+#' build yourself that holds `bc_value`, `bc_segments` or `bc_segments_data` but no `bc_type`
+#' is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
+#' `-b` without `--drag-model` as G1.)
+#'
+#' @param bc_value Ballistic coefficient, for the drag model `bc_type`. Give `bc_type` with
+#'   it: `bc_value` without `bc_type` is an error. Left out together with `bc_type`, 0.5 (G1).
+#'   Changing `bc_value` in a list this function returned (`inp[["bc_value"]] <- 0.3`) keeps
+#'   that list's `bc_type`, so give the new BC in that model.
+#' @param bc_type The drag model `bc_value` (and `bc_segments_data`, if given) was published
+#'   for: `"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"`, `"G8"`, `"GI"`, `"GS"` or `"RA4"`, any
+#'   case. Required with `bc_value` or BC segments; the default `"G1"` goes only with the
+#'   default BC.
 #' @param bullet_mass Bullet mass (kg in metric, grains in imperial).
 #' @param muzzle_velocity Muzzle velocity (m/s in metric, fps in imperial).
 #' @param bullet_diameter Bullet diameter (m in metric, inches in imperial).
@@ -70,8 +81,8 @@
 #'     `"customlayers"`.
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
-#'     `bc_value`; `custom_drag_table`, a `data.frame` of `mach` and `cd`; `cd_scale`, a
-#'     multiplier on the drag curve; `custom_drag_reference`.
+#'     `bc_value`, which needs `bc_type`; `custom_drag_table`, a `data.frame` of `mach` and
+#'     `cd`; `cd_scale`, a multiplier on the drag curve; `custom_drag_reference`.
 #'
 #'   A field whose name states a unit (`*_m`, `*_c`, `*_mps`) is in that unit in both unit
 #'   systems.
@@ -95,6 +106,15 @@ ballistic_inputs <- function(bc_value = 0.5,
                              enable_trajectory_sampling = NULL,
                              sample_interval = NULL,
                              ...) {
+  extra <- list(...)
+  if (missing(bc_type) || is.null(bc_type)) {
+    if (!missing(bc_value) && !is.null(bc_value)) {
+      .bc_without_model("bc_value", bc_value, "bc_type")
+    }
+    for (k in c("bc_segments_data", "bc_segments")) {
+      if (!is.null(extra[[k]])) .bc_without_model(k, extra[[k]], "bc_type")
+    }
+  }
   args <- list(
     bc_value = bc_value,
     bc_type = bc_type,
@@ -113,7 +133,6 @@ ballistic_inputs <- function(bc_value = 0.5,
     enable_trajectory_sampling = enable_trajectory_sampling,
     sample_interval = sample_interval
   )
-  extra <- list(...)
   out <- c(args, extra)
   out[!vapply(out, is.null, logical(1))]
 }
@@ -318,9 +337,12 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'
 #' @param mass_kg Projectile mass (kg).
 #' @param diameter_m Projectile diameter (m).
-#' @param drag_model Reference drag model: `"g1"`, `"g2"`, `"g5"`, `"g6"`, `"g7"`, `"g8"`,
-#'   `"gi"`, `"gs"` or `"ra4"` (any case).
-#' @param ballistic_coefficient Ballistic coefficient against `drag_model` (lb/in^2).
+#' @param drag_model The drag model `ballistic_coefficient` was published for: `"g1"`,
+#'   `"g2"`, `"g5"`, `"g6"`, `"g7"`, `"g8"`, `"gi"`, `"gs"` or `"ra4"` (any case). Required
+#'   with `ballistic_coefficient`; the default `"g7"` goes only with the default BC 0.243.
+#' @param ballistic_coefficient Ballistic coefficient against `drag_model` (lb/in^2). Give
+#'   `drag_model` with it: a BC without its drag model is an error, since a BC means nothing
+#'   without the model it was published for. Left out together with `drag_model`, G7 0.243.
 #' @param muzzle_velocity_mps Muzzle velocity (m/s).
 #' @param max_range_m Where the solve stops (m).
 #' @param zero_distance_m Zero range (m). The solve finds the bore angle that crosses the line
@@ -362,7 +384,9 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'   `req$rifle$muzzle_height_m`, `req$rifle$sight_offset_lateral_m` (positive when the sight
 #'   is right of the bore), `req$shot$zero_poi_up_m` / `zero_poi_right_m`,
 #'   `req$projectile$bc_segments` (bands of `velocity_min_mps`, `velocity_max_mps`,
-#'   `ballistic_coefficient`, fastest first) or `req$projectile$drag_table`.
+#'   `ballistic_coefficient`, fastest first) or `req$projectile$drag_table`. Changing
+#'   `req$projectile$ballistic_coefficient` keeps `req$projectile$drag_model`, so give the
+#'   new BC (and any band BCs) in that model, or change both.
 #'
 #'   An uphill or downhill shot (`req$shot$shooting_angle_rad`, positive uphill) with a zero
 #'   distance and no `target_height_m` is zeroed the way the CLI zeroes it: the rifle is
@@ -394,6 +418,9 @@ solve_request_v1 <- function(mass_kg = 0.010886,
                              solver = as_json_object(),
                              effects = as_json_object(),
                              sampling = list(interval_m = 100.0)) {
+  if ((missing(drag_model) || is.null(drag_model)) && !missing(ballistic_coefficient)) {
+    .bc_without_model("ballistic_coefficient", ballistic_coefficient, "drag_model")
+  }
   proj <- list(
     mass_kg = mass_kg,
     diameter_m = diameter_m,
@@ -738,11 +765,14 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #' @param t_span Length-2 numeric vector `c(t_start, t_end)` (s).
 #' @param params Named list of the projectile and the effects, all metric; every field is
 #'   optional:
-#'   * `mass_kg` (default 0.01), `bc` (default 0.5), `drag_model` (`"G1"` default, `"G7"`, ...),
-#'     `bullet_diameter` (m, default 0.00782), `bullet_length` (m), `twist_rate` (inches per
-#'     turn, default 10), `is_twist_right` (default `TRUE`), `cd_scale` (default 1).
+#'   * `mass_kg` (default 0.01), `bc` and `drag_model`, the BC and the drag model it was
+#'     published for (`"G1"`, `"G7"`, ...), `bullet_diameter` (m, default 0.00782),
+#'     `bullet_length` (m), `twist_rate` (inches per turn, default 10), `is_twist_right`
+#'     (default `TRUE`), `cd_scale` (default 1). A `bc` without `drag_model` is an error; left
+#'     out together they are 0.5 and `"G1"`.
 #'   * `custom_drag_table` (`data.frame` of `mach`, `cd`); `bc_segments` (pairs of `mach`,
-#'     `bc`); `bc_segments_data` (`velocity_min`, `velocity_max` in fps, `bc_value`).
+#'     `bc`); `bc_segments_data` (`velocity_min`, `velocity_max` in fps, `bc_value`). BC
+#'     segments without `drag_model` are an error too.
 #'   * `atmosphere` (as in [fast_integrate()]), `atmo_segments`, `wind_segments` (see
 #'     [wind_segments]), `shooter_altitude_m`, `shooting_angle` (rad), `omega_vector`
 #'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
@@ -763,6 +793,7 @@ integrate_trajectory <- function(initial_state,
                                  tolerance = 1e-6,
                                  max_step = 0.01) {
   method <- match.arg(method)
+  .require_list_model(params, c("bc", "bc_segments", "bc_segments_data"), "drag_model")
   rust_integrate_trajectory(
     as.double(initial_state), t_span[1], t_span[2], params, method, tolerance, max_step
   )
@@ -776,7 +807,9 @@ integrate_trajectory <- function(initial_state,
 #' @param wind_vector Optional length-3 air velocity `c(x, y, z)` in m/s (x downrange, y up,
 #'   z right), as [wind_vector()] returns it.
 #' @param atmosphere Optional air, as in [fast_integrate()].
-#' @param bc_used Effective ballistic coefficient to apply.
+#' @param bc_used Effective ballistic coefficient to apply, in the drag model
+#'   `inputs[["bc_type"]]`. Left out, the BC of `inputs` (0.5 if it has none). Given, it
+#'   needs an `inputs` that names its `bc_type`, or it is an error.
 #' @param omega_vector Optional Earth rotation vector `c(x, y, z)` (rad/s).
 #' @param time_s Flight time (s).
 #' @param atmo_segments Optional air that changes with range, as in [fast_integrate()].
@@ -792,6 +825,9 @@ compute_derivatives <- function(pos,
                                 omega_vector = NULL,
                                 time_s = 0,
                                 atmo_segments = NULL) {
+  if (!missing(bc_used) && (!is.list(inputs) || is.null(inputs[["bc_type"]]))) {
+    .bc_without_model("bc_used", bc_used, "bc_type")
+  }
   rust_compute_derivatives(
     as.double(pos), as.double(vel), inputs, wind_vector, atmosphere,
     bc_used, omega_vector, time_s, atmo_segments

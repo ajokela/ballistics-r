@@ -52,8 +52,8 @@ test_that("every text target reads a circle by its diameter and refuses a bare n
   expect_identical(parse_target_size("rect:18x30", "imperial"),
                    parse_target_size("18x30", "imperial"))
   wez <- function(t) {
-    compute_wez(velocity = 807.72, angle = 0.05, bc = 0.243, mass = 0.010886,
-                diameter = 0.0078232, num_sims = 200, target_size = t,
+    compute_wez(velocity = 807.72, angle = 0.05, bc = 0.243, drag_model = "G7",
+                mass = 0.010886, diameter = 0.0078232, num_sims = 200, target_size = t,
                 wez_start = 100, wez_end = 300, wez_step = 100)
   }
   expect_identical(wez("circle:20")$rows, wez(list(radius_m = 0.10))$rows)

@@ -818,11 +818,23 @@ adjusted_muzzle_velocity <- function(inputs = ballistic_inputs()) {
 #' @param muzzle_velocity_fps Muzzle velocity, in feet per second. At 0 or below the drop is 0.
 #' @param distance_yards Range, in yards. At 0 or below the drop is 0.
 #' @param bullet_mass_grains Bullet mass, in grains. Not used; kept for compatibility.
-#' @param bc Ballistic coefficient (G1, in lb/in^2).
+#' @param bc Ballistic coefficient, lb/in^2, a G1 BC.
+#' @param drag_model The drag model `bc` was published for. Required, and it must be `"G1"`
+#'   (any case), the only model this approximation knows: a BC without its drag model is an
+#'   error, and so is a BC in another model. Convert one with [convert_bc_at_velocity()].
 #' @return Estimated drop below the bore line, in INCHES (the engine gives metres and this
 #'   function converts).
 #' @export
-quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc) {
+quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc,
+                                drag_model) {
+  if (missing(drag_model) || is.null(drag_model)) .bc_without_model("bc", bc, "drag_model")
+  if (!(is.character(drag_model) && length(drag_model) == 1L &&
+        identical(toupper(drag_model), "G1"))) {
+    stop(sprintf(paste0(
+      "quick_drop_estimate() reads a G1 BC only, and drag_model is %s; convert the BC ",
+      "to G1 with convert_bc_at_velocity() first."
+    ), paste(deparse(drag_model), collapse = " ")), call. = FALSE)
+  }
   # The engine returns meters.
   rust_quick_drop_estimate(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc) / 0.0254
 }

@@ -38,11 +38,11 @@ model: \code{g1}, \code{g2}, \code{g5}, \code{g6}, \code{g7}, \code{g8}, \code{g
 coefficient for \code{DRAG}, no unit), \code{MASS}, \code{VELOCITY} and \code{DIAMETER} in the units of
 the table above. All numbers must be above 0. The diameter is 0.308 in (7.82 mm)
 if left out.
-\item A list has the fields \code{bc}, \code{mass}, \code{velocity} and \code{diameter} (all required, in the
-units above), \code{name} (default \code{"Load"}) and \code{drag_model} (default \code{"G7"}; the
-default differs from the specs, which must name one). It may also hold
-\code{bc_segments_data} (a velocity-banded BC) and \code{custom_drag_table} (a \code{data.frame}
-of \code{mach} and \code{cd}).
+\item A list has the fields \code{bc}, \code{drag_model} (the drag model \code{bc} was published for),
+\code{mass}, \code{velocity} and \code{diameter} (all required, in the units above) and \code{name}
+(default \code{"Load"}). A \code{bc} without \code{drag_model} is an error, as a spec without
+\code{DRAG} is. It may also hold \code{bc_segments_data} (a velocity-banded BC, in
+\code{drag_model}) and \code{custom_drag_table} (a \code{data.frame} of \code{mach} and \code{cd}).
 }}
 
 \item{zero_distance}{Zero distance for every load. Default 100.}

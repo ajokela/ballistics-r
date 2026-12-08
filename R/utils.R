@@ -148,6 +148,46 @@ cli_commands <- function() {
 # Null-coalescing operator for R 4.2+ compatibility
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+# A BC means nothing without the drag model it was published for, so a BC given without its
+# model is refused rather than read as some default model. `bc_key` and `model_key` are the
+# names the caller used; `bc` is the value (a number, or BC segments, whose BCs are shown).
+# The Rust side raises the same message for an inputs list (`bc_value` without `bc_type`).
+.bc_without_model <- function(bc_key, bc, model_key) {
+  stop(sprintf(paste0(
+    "%s %s was given without %s; a BC means nothing without the drag model it was ",
+    "published for, so pass %s (g1, g2, g5, g6, g7, g8, gi, gs or ra4)."
+  ), bc_key, .bc_text(bc), model_key, model_key), call. = FALSE)
+}
+
+# Refuse a list (a load, a request, a config) that holds a BC under one of `bc_keys` but no
+# drag model under any of `model_keys`. Keys are matched exactly.
+.require_list_model <- function(x, bc_keys, model_keys) {
+  if (!is.list(x)) return(invisible(x))
+  for (k in model_keys) if (!is.null(x[[k]])) return(invisible(x))
+  for (k in bc_keys) if (!is.null(x[[k]])) .bc_without_model(k, x[[k]], model_keys[[1]])
+  invisible(x)
+}
+
+# The BCs in a number, or in BC segments (a data.frame or list of rows with `bc_value` or
+# `bc`, or (mach, bc) pairs), as text: one BC as itself, several as `c(...)`.
+.bc_text <- function(bc) {
+  one <- function(row) {
+    if (is.list(row)) row[["bc_value"]] %||% row[["bc"]] %||% row[[length(row)]] else row
+  }
+  v <- if (is.data.frame(bc)) {
+    bc[["bc_value"]] %||% bc[["bc"]] %||% bc[[ncol(bc)]]
+  } else if (is.matrix(bc)) {
+    bc[, ncol(bc)]
+  } else if (is.list(bc)) {
+    unlist(lapply(bc, function(row) if (is.list(row)) one(row) else row[length(row)]))
+  } else {
+    bc
+  }
+  v <- suppressWarnings(as.double(unlist(v)))
+  txt <- vapply(v, function(x) format(x, digits = 15), character(1))
+  if (length(txt) == 1L) txt else paste0("c(", paste(txt, collapse = ", "), ")")
+}
+
 # The CLI's sight height for an inputs list that leaves it out: 2 in exactly in imperial (the
 # CLI's `trajectory`, `zero` and `lead`), where the engine's own 0.05 m is 1.9685 in. Metric
 # keeps 0.05 m, which is the CLI's 50 mm. (`run_monte_carlo()` takes it too; its results do

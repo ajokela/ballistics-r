@@ -475,9 +475,12 @@ parse_target_spec <- function(spec, units = c("metric", "imperial")) {
 #'   one takes the default shown. The units are fixed (SI) whatever `units` is. Use exactly
 #'   these names: a misspelt or unlisted name is not an error, it is just not read.
 #'   * `muzzle_velocity_mps`: muzzle velocity, m/s. Default 800.
-#'   * `bc`: ballistic coefficient, for `drag_model`. Default 0.5.
-#'   * `drag_model`: `"g1"` (default), `"g2"`, `"g5"`, `"g6"`, `"g7"`, `"g8"`, `"gi"`, `"gs"`
-#'     or `"ra4"`; any case.
+#'   * `bc`: ballistic coefficient, for `drag_model`, which must be given with it: a BC
+#'     without its drag model is an error. Left out together with `drag_model`, 0.5 (G1).
+#'   * `drag_model`: the drag model `bc` was published for: `"g1"`, `"g2"`, `"g5"`, `"g6"`,
+#'     `"g7"`, `"g8"`, `"gi"`, `"gs"` or `"ra4"`; any case. Required with `bc`; the default
+#'     `"g1"` goes only with the default BC. (The CLI's `hold-corridor` reads `-b` without
+#'     `--drag-model` as G1.)
 #'   * `mass_kg`: bullet mass, kg. Default 0.010886 (168 grains).
 #'   * `diameter_m`: bullet diameter, metres. Default 0.00782.
 #'   * `bullet_length_m`: bullet length, metres. Default: estimated from the mass and
@@ -549,5 +552,6 @@ solve_robust_hold <- function(scenarios,
                               format = NULL,
                               units = c("metric", "imperial")) {
   units <- match.arg(units)
+  .require_list_model(load, c("bc", "bc_value"), c("drag_model", "bc_type"))
   rust_solve_robust_hold(scenarios, as.double(ranges_m), target, load, format, units)
 }

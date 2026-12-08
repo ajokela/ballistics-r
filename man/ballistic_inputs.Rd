@@ -25,10 +25,15 @@ ballistic_inputs(
 )
 }
 \arguments{
-\item{bc_value}{Ballistic coefficient (G1, G7, etc.).}
+\item{bc_value}{Ballistic coefficient, for the drag model \code{bc_type}. Give \code{bc_type} with
+it: \code{bc_value} without \code{bc_type} is an error. Left out together with \code{bc_type}, 0.5 (G1).
+Changing \code{bc_value} in a list this function returned (\code{inp[["bc_value"]] <- 0.3}) keeps
+that list's \code{bc_type}, so give the new BC in that model.}
 
-\item{bc_type}{Drag model (\code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"},
-\code{"GI"}, \code{"GS"}, \code{"RA4"}).}
+\item{bc_type}{The drag model \code{bc_value} (and \code{bc_segments_data}, if given) was published
+for: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"}, \code{"G8"}, \code{"GI"}, \code{"GS"} or \code{"RA4"}, any
+case. Required with \code{bc_value} or BC segments; the default \code{"G1"} goes only with the
+default BC.}
 
 \item{bullet_mass}{Bullet mass (kg in metric, grains in imperial).}
 
@@ -105,8 +110,8 @@ CLI's \code{--enable-wind-shear}), \code{"logarithmic"}, \code{"ekman_spiral"}, 
 \code{"customlayers"}.
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
-\code{bc_value}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and \code{cd}; \code{cd_scale}, a
-multiplier on the drag curve; \code{custom_drag_reference}.
+\code{bc_value}, which needs \code{bc_type}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and
+\code{cd}; \code{cd_scale}, a multiplier on the drag curve; \code{custom_drag_reference}.
 }
 
 A field whose name states a unit (\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit
@@ -126,4 +131,10 @@ a 100 m zero distance, 15 °C, 1013.25 hPa, 50 \% humidity and sea level, with n
 \details{
 An omitted \code{sight_height} is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the
 CLI (50 mm and 2 in). The engine's own default, 0.05 m, would be 1.9685 in.
+
+A BC means nothing without the drag model it was published for, so a BC given without
+\code{bc_type} is an error, here and in every function that reads an inputs list: a list you
+build yourself that holds \code{bc_value}, \code{bc_segments} or \code{bc_segments_data} but no \code{bc_type}
+is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
+\code{-b} without \code{--drag-model} as G1.)
 }

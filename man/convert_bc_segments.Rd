@@ -6,7 +6,7 @@
 \usage{
 convert_bc_segments(
   segments,
-  source_model = "G1",
+  source_model,
   target_model = "G7",
   speed_of_sound_fps = 340.29/0.3048
 )
@@ -24,9 +24,10 @@ alias.)
 Velocities are ALWAYS fps, with no unit-system option. Bands must not overlap and may be
 given in any order. The bands must lie inside both drag tables' Mach range.}
 
-\item{source_model}{Source drag model.}
+\item{source_model}{The drag model the \code{bc_value}s were published for. Required: BC
+segments without their drag model are an error.}
 
-\item{target_model}{Target drag model.}
+\item{target_model}{Target drag model. Default \code{"G7"}.}
 
 \item{speed_of_sound_fps}{Speed of sound, in feet per second, used to turn velocity into Mach
 (default about 1116.437 fps).}

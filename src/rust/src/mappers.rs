@@ -18,6 +18,25 @@ use ballistics_engine::{BCSegmentData, DragModel};
 use extendr_api::prelude::*;
 use extendr_api::Result;
 
+/// The refusal of a BC given without the drag model it was published for. A BC means nothing
+/// without its model, so the binding never reads one as some default model. `bc_key` and
+/// `model_key` are the names the caller uses; `bcs` the BC, or the BCs of a velocity ladder.
+/// The R side's `.bc_without_model()` raises the same text.
+pub fn bc_without_model(bc_key: &str, bcs: &[f64], model_key: &str) -> Error {
+    let text = match bcs {
+        [one] => format!("{one}"),
+        many => format!(
+            "c({})",
+            many.iter().map(|b| format!("{b}")).collect::<Vec<_>>().join(", ")
+        ),
+    };
+    err_msg(format!(
+        "{bc_key} {text} was given without {model_key}; a BC means nothing without the drag \
+         model it was published for, so pass {model_key} \
+         (g1, g2, g5, g6, g7, g8, gi, gs or ra4)."
+    ))
+}
+
 pub fn parse_drag_model(s: &str) -> Result<DragModel> {
     match s.trim().to_ascii_lowercase().as_str() {
         "g1" => Ok(DragModel::G1),
@@ -265,8 +284,10 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     }
     let map = robj_to_named_map(robj)?;
 
-    if let Some(v) = get_f64(&map, "bc_value")? { inp.bc_value = v; }
-    if let Some(v) = get_string(&map, "bc_type")? { inp.bc_type = parse_drag_model(&v)?; }
+    let bc_value = get_f64(&map, "bc_value")?;
+    let bc_type = get_string(&map, "bc_type")?;
+    if let Some(v) = bc_value { inp.bc_value = v; }
+    if let Some(v) = &bc_type { inp.bc_type = parse_drag_model(v)?; }
     if let Some(v) = get_string(&map, "bc_reference_standard")? {
         inp.bc_reference_standard = parse_bc_reference_standard(&v)?;
     }
@@ -355,6 +376,22 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     }
     if let Some(v) = map.get("bc_segments_data") {
         inp.bc_segments_data = Some(parse_bc_segments_data(v)?);
+    }
+    // A BC (or a BC ladder) without `bc_type` is refused, not flown as the struct's G1: a BC
+    // means nothing without the drag model it was published for. Given neither, the list
+    // flies the default pair, 0.5 G1.
+    if bc_type.is_none() {
+        if let Some(v) = bc_value {
+            return Err(bc_without_model("bc_value", &[v], "bc_type"));
+        }
+        if let Some(segs) = &inp.bc_segments_data {
+            let bcs: Vec<f64> = segs.iter().map(|s| s.bc_value).collect();
+            return Err(bc_without_model("bc_segments_data", &bcs, "bc_type"));
+        }
+        if let Some(pairs) = &inp.bc_segments {
+            let bcs: Vec<f64> = pairs.iter().map(|p| p.1).collect();
+            return Err(bc_without_model("bc_segments", &bcs, "bc_type"));
+        }
     }
     if let Some(v) = get_bool(&map, "use_enhanced_spin_drift")? { inp.use_enhanced_spin_drift = v; }
     if let Some(v) = get_bool(&map, "use_form_factor")? { inp.use_form_factor = v; }

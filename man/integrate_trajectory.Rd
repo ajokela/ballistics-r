@@ -22,11 +22,14 @@ velocity (m/s); x is downrange, y up, z right.}
 \item{params}{Named list of the projectile and the effects, all metric; every field is
 optional:
 \itemize{
-\item \code{mass_kg} (default 0.01), \code{bc} (default 0.5), \code{drag_model} (\code{"G1"} default, \code{"G7"}, ...),
-\code{bullet_diameter} (m, default 0.00782), \code{bullet_length} (m), \code{twist_rate} (inches per
-turn, default 10), \code{is_twist_right} (default \code{TRUE}), \code{cd_scale} (default 1).
+\item \code{mass_kg} (default 0.01), \code{bc} and \code{drag_model}, the BC and the drag model it was
+published for (\code{"G1"}, \code{"G7"}, ...), \code{bullet_diameter} (m, default 0.00782),
+\code{bullet_length} (m), \code{twist_rate} (inches per turn, default 10), \code{is_twist_right}
+(default \code{TRUE}), \code{cd_scale} (default 1). A \code{bc} without \code{drag_model} is an error; left
+out together they are 0.5 and \code{"G1"}.
 \item \code{custom_drag_table} (\code{data.frame} of \code{mach}, \code{cd}); \code{bc_segments} (pairs of \code{mach},
-\code{bc}); \code{bc_segments_data} (\code{velocity_min}, \code{velocity_max} in fps, \code{bc_value}).
+\code{bc}); \code{bc_segments_data} (\code{velocity_min}, \code{velocity_max} in fps, \code{bc_value}). BC
+segments without \code{drag_model} are an error too.
 \item \code{atmosphere} (as in \code{\link[=fast_integrate]{fast_integrate()}}), \code{atmo_segments}, \code{wind_segments} (see
 \link{wind_segments}), \code{shooter_altitude_m}, \code{shooting_angle} (rad), \code{omega_vector}
 (Earth's rotation, rad/s), \code{target_distance_m} (default 1000).

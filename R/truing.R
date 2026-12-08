@@ -53,8 +53,13 @@ dsf_table <- function(points = NULL) {
 #' @param measured_velocity Speed read at the screen: m/s (metric) or fps (imperial).
 #' @param screen_distance_m Distance from the muzzle to the screen, in metres in both unit
 #'   systems (default 3).
-#' @param bc Ballistic coefficient (no unit) for `drag_model`.
-#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
+#' @param bc Ballistic coefficient (no unit) for `drag_model`. Give `drag_model` with it: a
+#'   BC without its drag model is an error, since a BC means nothing without the model it was
+#'   published for. Left out together with `drag_model`, 0.5 (G1).
+#' @param drag_model The drag model `bc` (and `bc_segments`) was published for: `"G1"` or
+#'   `"G7"`, in any letter case. Required with `bc` or `bc_segments`; the default `"G1"` goes
+#'   only with the default BC. (The CLI's `true-velocity` reads `--bc` without
+#'   `--drag-model` as G1.)
 #' @param mass Bullet mass: kg (metric, default 0.010886, which is 168 grains) or grains
 #'   (imperial, default 168).
 #' @param diameter Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
@@ -68,8 +73,8 @@ dsf_table <- function(points = NULL) {
 #' @param altitude Station altitude: metres (metric) or feet (imperial). Default 0.
 #' @param bc_segments `NULL` (default, one BC for all speeds) or a `data.frame` (or list of
 #'   rows) of velocity bands, each with all three of: `velocity_min` and `velocity_max` (bullet
-#'   speed band, fps in BOTH unit systems) and `bc_value` (BC for that band; `bc` is accepted
-#'   as a synonym).
+#'   speed band, fps in BOTH unit systems) and `bc_value` (BC for that band, in `drag_model`;
+#'   `bc` is accepted as a synonym). Needs `drag_model`.
 #' @param units `"metric"` (default) or `"imperial"`: the unit system of the arguments above.
 #' @return A named list:
 #' * `muzzle_velocity_fps`: the back-solved muzzle velocity, fps.
@@ -90,6 +95,10 @@ correct_chrono_velocity <- function(measured_velocity,
                                     bc_segments = NULL,
                                     units = c("metric", "imperial")) {
   units <- match.arg(units)
+  if (missing(drag_model)) {
+    if (!missing(bc)) .bc_without_model("bc", bc, "drag_model")
+    if (!is.null(bc_segments)) .bc_without_model("bc_segments", bc_segments, "drag_model")
+  }
   v_fps <- if (units == "metric") measured_velocity / 0.3048 else measured_velocity
   m_gr <- if (units == "metric") mass / 0.00006479891 else mass
   d_in <- if (units == "metric") diameter / 0.0254 else diameter
@@ -126,7 +135,10 @@ correct_chrono_velocity <- function(measured_velocity,
 #'   yards). Positive means the bullet struck below the line of sight.
 #' @param range Target range: metres (metric) or yards (imperial).
 #' @param bc Ballistic coefficient (no unit) for `drag_model`.
-#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
+#' @param drag_model The drag model `bc` (and `bc_segments`) was published for: `"G1"` or
+#'   `"G7"`, in any letter case. Required: a BC without its drag model is an error, since a
+#'   BC means nothing without the model it was published for. (The CLI's `true-velocity`
+#'   reads `--bc` without `--drag-model` as G1.)
 #' @param mass Bullet mass: kg (metric, default 0.010886 = 168 grains) or grains (imperial,
 #'   default 168).
 #' @param diameter Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
@@ -143,7 +155,8 @@ correct_chrono_velocity <- function(measured_velocity,
 #' @param altitude Station altitude: metres or feet. Default 0.
 #' @param bc_segments `NULL` (default) or a `data.frame` (or list of rows) of velocity bands,
 #'   each with `velocity_min` and `velocity_max` (fps in BOTH unit systems) and `bc_value`
-#'   (BC for that band; `bc` is accepted as a synonym). All three are required.
+#'   (BC for that band, in `drag_model`; `bc` is accepted as a synonym). All three are
+#'   required.
 #' @param units `"metric"` (default) or `"imperial"`: the unit system of the arguments above.
 #' @return A named list:
 #' * `effective_velocity_fps`: the fitted muzzle velocity, fps.
@@ -158,13 +171,14 @@ correct_chrono_velocity <- function(measured_velocity,
 #'   `units = "metric"`.
 #' @examples
 #' # A 168 grain .308 (G1 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
-#' true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, units = "imperial")
+#' true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, drag_model = "G1",
+#'               units = "imperial")
 #' @seealso [multi_observation_truing()], [correct_chrono_velocity()]
 #' @export
 true_velocity <- function(measured_drop_mil,
                           range,
                           bc,
-                          drag_model = "G1",
+                          drag_model,
                           mass = if (match.arg(units) == "imperial") 168 else 0.010886,
                           diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
                           zero_distance = 100,
@@ -176,6 +190,7 @@ true_velocity <- function(measured_drop_mil,
                           bc_segments = NULL,
                           units = c("metric", "imperial")) {
   units <- match.arg(units)
+  if (missing(drag_model) && !missing(bc)) .bc_without_model("bc", bc, "drag_model")
   r_yd <- if (units == "metric") range / 0.9144 else range
   z_yd <- if (units == "metric") zero_distance / 0.9144 else zero_distance
   m_gr <- if (units == "metric") mass / 0.00006479891 else mass
@@ -225,8 +240,13 @@ true_velocity <- function(measured_drop_mil,
 #'   yards), `"moa"` (true minutes of angle) or `"in"` (inches of drop below the line of
 #'   sight, a linear tape measurement rather than an angle).
 #' @param bc_input Your nominal ballistic coefficient (no unit), the starting point of the fit
-#'   and the value kept if BC cannot be fitted. Default 0.25.
-#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
+#'   and the value kept if BC cannot be fitted. Give `drag_model` with it: a BC without its
+#'   drag model is an error, since a BC means nothing without the model it was published
+#'   for. Left out together with `drag_model`, 0.25 (G1).
+#' @param drag_model The drag model `bc_input` (and `bc_segments`) was published for: `"G1"`
+#'   or `"G7"`, in any letter case. Required with `bc_input` or `bc_segments`; the default
+#'   `"G1"` goes only with the default BC. (The CLI's `true-velocity` reads `--bc` without
+#'   `--drag-model` as G1.)
 #' @param mass_gr Bullet mass in grains (default 168).
 #' @param diameter_in Bullet diameter in inches (default 0.308).
 #' @param zero_yd Zero distance in yards (default 100).
@@ -238,8 +258,9 @@ true_velocity <- function(measured_drop_mil,
 #' @param humidity_pct Relative humidity in percent, 0 to 100 (default 50).
 #' @param altitude_ft Station altitude in feet (default 0).
 #' @param bc_segments `NULL` (default) or a `data.frame` (or list of rows) of velocity bands,
-#'   each with `velocity_min` and `velocity_max` (fps) and `bc_value` (BC for that band; `bc`
-#'   is accepted as a synonym). All three are required.
+#'   each with `velocity_min` and `velocity_max` (fps) and `bc_value` (BC for that band, in
+#'   `drag_model`; `bc` is accepted as a synonym). All three are required. Needs
+#'   `drag_model`.
 #' @param dial_cf Scope elevation tracking correction factor, no unit, strictly between 0.5 and
 #'   1.5 (default 1, meaning no correction). See the section above. Ignored when
 #'   `drop_unit = "in"`.
@@ -270,7 +291,7 @@ true_velocity <- function(measured_drop_mil,
 #' @examples
 #' # Drops in mil from a 168 gr .308, G1 BC 0.475, that really leaves at 2680 fps
 #' obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.25, 4.45, 9.05))
-#' fit <- multi_observation_truing(obs, bc_input = 0.475)
+#' fit <- multi_observation_truing(obs, bc_input = 0.475, drag_model = "G1")
 #' fit$fitted_mv_fps
 #' fit$observations
 #' @seealso [true_velocity()], [plan_truing_experiment()] to choose the ranges,
@@ -293,6 +314,10 @@ multi_observation_truing <- function(observations,
                                      units = c("imperial", "metric")) {
   drop_unit <- match.arg(drop_unit)
   units <- match.arg(units)
+  if (missing(drag_model)) {
+    if (!missing(bc_input)) .bc_without_model("bc_input", bc_input, "drag_model")
+    if (!is.null(bc_segments)) .bc_without_model("bc_segments", bc_segments, "drag_model")
+  }
   rust_run_multi_observation_truing(
     observations, drop_unit, bc_input, drag_model, mass_gr, diameter_in,
     zero_yd, sight_in, temperature_f, pressure_inhg, humidity_pct, altitude_ft,

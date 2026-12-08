@@ -279,9 +279,43 @@ fn rust_power_factor_evaluate(weight_gr: f64, velocity_fps: f64) -> Result<Robj>
 
 // --- Unified JSON Command Bridge ---
 
+/// Refuse a `card.*` bridge request whose card holds a BC (`ballistic_coefficient` or
+/// `bc_segments`) but no `drag_model`. The engine's card service flies such a card as G7, on
+/// purpose, so stored card requests reprint; the binding refuses it before the call, as the
+/// card functions do, because a BC means nothing without the drag model it was published
+/// for. Anything that does not parse is left for the bridge to answer.
+fn refuse_card_bc_without_model(req_str: &str) -> Result<()> {
+    let Ok(envelope) = serde_json::from_str::<serde_json::Value>(req_str) else {
+        return Ok(());
+    };
+    let is_card = envelope
+        .get("command")
+        .and_then(|c| c.as_str())
+        .is_some_and(|c| c.starts_with("card."));
+    let Some(card) = envelope.get("request").and_then(|r| r.as_object()) else {
+        return Ok(());
+    };
+    let given = |key: &str| card.get(key).is_some_and(|v| !v.is_null());
+    if !is_card || given("drag_model") {
+        return Ok(());
+    }
+    if let Some(bc) = card.get("ballistic_coefficient").and_then(|v| v.as_f64()) {
+        return Err(bc_without_model("ballistic_coefficient", &[bc], "drag_model"));
+    }
+    if let Some(bands) = card.get("bc_segments").and_then(|v| v.as_array()) {
+        let bcs: Vec<f64> = bands
+            .iter()
+            .filter_map(|b| b.get("bc").and_then(|v| v.as_f64()))
+            .collect();
+        return Err(bc_without_model("bc_segments", &bcs, "drag_model"));
+    }
+    Ok(())
+}
+
 #[extendr]
-fn rust_bridge_call_json(request_json: &str) -> String {
-    bridge::bridge_call(request_json)
+fn rust_bridge_call_json(request_json: &str) -> Result<String> {
+    refuse_card_bc_without_model(request_json)?;
+    Ok(bridge::bridge_call(request_json))
 }
 
 #[extendr]
@@ -292,6 +326,7 @@ fn rust_bridge_call(request: Robj) -> Result<Robj> {
         let v = robj_to_json(&request)?;
         serde_json::to_string(&v).map_err(|e| err_msg(e.to_string()))?
     };
+    refuse_card_bc_without_model(&req_str)?;
     let resp_str = bridge::bridge_call(&req_str);
     let val: serde_json::Value =
         serde_json::from_str(&resp_str).map_err(|e| err_msg(format!("Bridge JSON decode: {e}")))?;

@@ -449,8 +449,9 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'   positive), held for every range. `NULL` (the default) zeroes the rifle the way the
 #'   WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
 #'   1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.
-#' @param bc Ballistic coefficient (no unit), for the drag model in `drag_model`. Not used
-#'   when `custom_drag_table` is given.
+#' @param bc Ballistic coefficient (no unit), for the drag model in `drag_model`, which must
+#'   be given with it: a BC without its drag model is an error. Not used when
+#'   `custom_drag_table` is given.
 #' @param mass Bullet mass (kg in metric, grains in imperial).
 #' @param diameter Bullet diameter (m in metric, inches in imperial).
 #' @param num_sims Monte Carlo trials per range (default 200).
@@ -480,8 +481,9 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param wez_end End range, included (m metric, yd imperial). Default 1000. At least
 #'   `wez_start`.
 #' @param wez_step Range step (m metric, yd imperial). Must be above 0. Default 100.
-#' @param drag_model Drag model for `bc`: `"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"` (default),
-#'   `"G8"`, `"GI"`, `"GS"` or `"RA4"`.
+#' @param drag_model The drag model `bc` was published for: `"G1"`, `"G2"`, `"G5"`, `"G6"`,
+#'   `"G7"`, `"G8"`, `"GI"`, `"GS"` or `"RA4"`. Required, unless `custom_drag_table` is
+#'   given.
 #' @param custom_drag_table Optional drag table that replaces `drag_model` and `bc`: a
 #'   `data.frame` (or list) with `mach` (rising, at least 2 rows, 0 or more) and `cd` (the
 #'   drag coefficient, above 0). With it, the error-source columns are unavailable
@@ -521,9 +523,9 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'       are not meaningful. This is so when the bullet does not reach that range, or a
 #'       custom drag table is used. `p_hit` is still valid.
 #' @examples
-#' wez <- compute_wez(velocity = 807.72, bc = 0.243, mass = 0.010886, diameter = 0.0078232,
-#'                    num_sims = 100, velocity_std = 3, wind_speed = 4, wind_std = 1,
-#'                    wind_call_error = 1, target_size = "60x60",
+#' wez <- compute_wez(velocity = 807.72, bc = 0.243, drag_model = "G7", mass = 0.010886,
+#'                    diameter = 0.0078232, num_sims = 100, velocity_std = 3,
+#'                    wind_speed = 4, wind_std = 1, wind_call_error = 1, target_size = "60x60",
 #'                    wez_start = 100, wez_end = 300, wez_step = 100)
 #' t(sapply(wez$rows, function(r) c(range_m = r$range_m, p_hit = r$p_hit)))
 #' @export
@@ -546,7 +548,7 @@ compute_wez <- function(velocity,
                         wez_start = 100,
                         wez_end = 1000,
                         wez_step = 100,
-                        drag_model = "G7",
+                        drag_model,
                         custom_drag_table = NULL,
                         cd_scale = 1.0,
                         cant = 0,
@@ -554,6 +556,14 @@ compute_wez <- function(velocity,
                         humidity_percent = 50,
                         units = c("metric", "imperial")) {
   units <- match.arg(units)
+  if (missing(drag_model)) {
+    if (is.null(custom_drag_table)) {
+      if (!missing(bc)) .bc_without_model("bc", bc, "drag_model")
+    } else {
+      # The custom table replaces the drag model and the BC, so neither is read.
+      drag_model <- "G7"
+    }
+  }
   v_si <- if (units == "imperial") velocity * 0.3048 else velocity
   m_si <- if (units == "imperial") mass * 0.00006479891 else mass
   d_si <- if (units == "imperial") diameter * 0.0254 else diameter
@@ -719,6 +729,8 @@ perturbation_read_axis <- function(request, axis) {
 #'   `pressure`, a 0 to 1 fraction for `relative_humidity`, radians for angles). For a
 #'   categorical axis: `TRUE`/`FALSE` for a switch, a drag model name such as `"G1"` for
 #'   `drag_model`, or `"right"` / `"left"` for `twist_direction` (either in any case).
+#'   Setting `ballistic_coefficient` keeps the request's `drag_model`, so give the new BC in
+#'   that model; setting `drag_model` keeps the BC.
 #' @return Modified `SolveRequestV1` list, rebuilt from the resolved request by the engine's
 #'   reverse conversion (pressure stated as absolute, wind as shooter-relative), so it can be
 #'   solved or passed to any decision-support function as an ordinary request.

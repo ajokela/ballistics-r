@@ -31,8 +31,9 @@ speed the Lead column assumed, mph. Default 0. They are printed, not used.
 \item \code{powder}, \code{bullet}: text for the footer. Default empty.
 \item \code{weight_gr}: bullet weight, grains. Default 168. \code{velocity_fps}: muzzle velocity,
 feet per second. Default 2650.
-\item \code{bc}: ballistic coefficient. Default 0.5. \code{drag_model}: its drag model, as text such
-as \code{"G7"}. Default \code{"G7"}. They print as \code{BC:0.262 (g7)}.
+\item \code{bc}: ballistic coefficient. \code{drag_model}: the drag model it was published for, as
+text such as \code{"G7"}. They print as \code{BC:0.262 (g7)}. A \code{bc} without \code{drag_model} is an
+error; left out together, they are 0.5 and \code{"G7"}.
 \item \code{bc_label}: text that replaces that BC group in the footer, for rows flown with a
 velocity-banded BC; see \code{\link[=pdf_ladder_bc_label]{pdf_ladder_bc_label()}}. Default empty (print \code{bc}).
 \item \code{elevation_unit_label}, \code{windage_unit_label}: the unit printed under Drop, and under

@@ -24,7 +24,7 @@ compute_wez(
   wez_start = 100,
   wez_end = 1000,
   wez_step = 100,
-  drag_model = "G7",
+  drag_model,
   custom_drag_table = NULL,
   cd_scale = 1,
   cant = 0,
@@ -41,8 +41,9 @@ positive), held for every range. \code{NULL} (the default) zeroes the rifle the 
 WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
 1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.}
 
-\item{bc}{Ballistic coefficient (no unit), for the drag model in \code{drag_model}. Not used
-when \code{custom_drag_table} is given.}
+\item{bc}{Ballistic coefficient (no unit), for the drag model in \code{drag_model}, which must
+be given with it: a BC without its drag model is an error. Not used when
+\code{custom_drag_table} is given.}
 
 \item{mass}{Bullet mass (kg in metric, grains in imperial).}
 
@@ -91,8 +92,9 @@ The defaults are \code{"18x30"} (imperial) and \code{"30x50"} (metric).
 
 \item{wez_step}{Range step (m metric, yd imperial). Must be above 0. Default 100.}
 
-\item{drag_model}{Drag model for \code{bc}: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"}, \code{"G7"} (default),
-\code{"G8"}, \code{"GI"}, \code{"GS"} or \code{"RA4"}.}
+\item{drag_model}{The drag model \code{bc} was published for: \code{"G1"}, \code{"G2"}, \code{"G5"}, \code{"G6"},
+\code{"G7"}, \code{"G8"}, \code{"GI"}, \code{"GS"} or \code{"RA4"}. Required, unless \code{custom_drag_table} is
+given.}
 
 \item{custom_drag_table}{Optional drag table that replaces \code{drag_model} and \code{bc}: a
 \code{data.frame} (or list) with \code{mach} (rising, at least 2 rows, 0 or more) and \code{cd} (the
@@ -163,9 +165,9 @@ spread is half of \code{angle_std}.
 The rows also say which kind of error matters most at each range.
 }
 \examples{
-wez <- compute_wez(velocity = 807.72, bc = 0.243, mass = 0.010886, diameter = 0.0078232,
-                   num_sims = 100, velocity_std = 3, wind_speed = 4, wind_std = 1,
-                   wind_call_error = 1, target_size = "60x60",
+wez <- compute_wez(velocity = 807.72, bc = 0.243, drag_model = "G7", mass = 0.010886,
+                   diameter = 0.0078232, num_sims = 100, velocity_std = 3,
+                   wind_speed = 4, wind_std = 1, wind_call_error = 1, target_size = "60x60",
                    wez_start = 100, wez_end = 300, wez_step = 100)
 t(sapply(wez$rows, function(r) c(range_m = r$range_m, p_hit = r$p_hit)))
 }

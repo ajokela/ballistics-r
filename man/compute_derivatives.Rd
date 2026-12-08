@@ -28,7 +28,9 @@ z right), as \code{\link[=wind_vector]{wind_vector()}} returns it.}
 
 \item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}.}
 
-\item{bc_used}{Effective ballistic coefficient to apply.}
+\item{bc_used}{Effective ballistic coefficient to apply, in the drag model
+\code{inputs[["bc_type"]]}. Left out, the BC of \code{inputs} (0.5 if it has none). Given, it
+needs an \code{inputs} that names its \code{bc_type}, or it is an error.}
 
 \item{omega_vector}{Optional Earth rotation vector \code{c(x, y, z)} (rad/s).}
 

@@ -6,7 +6,7 @@
 \usage{
 convert_bc_at_velocity(
   source_bc,
-  source_model = "G1",
+  source_model,
   target_model = "G7",
   velocity_fps = 2650,
   speed_of_sound_fps = 340.29/0.3048
@@ -15,9 +15,10 @@ convert_bc_at_velocity(
 \arguments{
 \item{source_bc}{Source ballistic coefficient, in lb/in^2.}
 
-\item{source_model}{Source drag model (e.g. \code{"G1"}).}
+\item{source_model}{The drag model \code{source_bc} was published for (e.g. \code{"G1"}). Required:
+a BC without its drag model is an error.}
 
-\item{target_model}{Target drag model (e.g. \code{"G7"}).}
+\item{target_model}{Target drag model (e.g. \code{"G7"}). Default \code{"G7"}.}
 
 \item{velocity_fps}{Velocity, in feet per second. Always fps, whatever unit system you work in.}
 

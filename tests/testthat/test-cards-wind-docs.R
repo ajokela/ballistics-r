@@ -30,19 +30,21 @@ test_that("printing a card shows its table, not just a row count", {
   expect_true(any(grepl("11.432", out, fixed = TRUE)))
 })
 
-test_that("a card request without a drag model flies G1, as the CLI and ?card_request say", {
+test_that("a card request without a drag model is refused, as ?card_request says", {
   req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, mass = 168,
               diameter = 0.308, zero_distance = 100, start = 600, end = 600, step = 100)
-  plain <- as.data.frame(range_table(req))
+  refusal <- "ballistic_coefficient 0.475 was given without drag_model"
+  expect_error(range_table(req), refusal, fixed = TRUE)
+  expect_error(come_ups(req), refusal, fixed = TRUE)
   g1 <- as.data.frame(range_table(c(req, list(drag_model = "G1"))))
   g7 <- as.data.frame(range_table(c(req, list(drag_model = "g7"))))
-  expect_identical(plain, g1)
   # The CLI's `range-table -v 2700 -b 0.475 -m 168 -d 0.308 --zero-distance 100
-  # --wind-speed 0` prints 4.349 MIL at 1679 fps at 600 yd; G7 would be 3.490 at 2151.
-  expect_equal(plain$drop_adj, 4.349, tolerance = 0.0005 / 4.349)
-  expect_equal(round(plain$velocity), 1679)
-  expect_gt(plain$drop_adj - g7$drop_adj, 0.8)
-  expect_identical(as.data.frame(come_ups(req)),
+  # --wind-speed 0`, whose -b without --drag-model is G1, prints 4.349 MIL at 1679 fps at
+  # 600 yd; G7 is 3.490 at 2151.
+  expect_equal(g1$drop_adj, 4.349, tolerance = 0.0005 / 4.349)
+  expect_equal(round(g1$velocity), 1679)
+  expect_gt(g1$drop_adj - g7$drop_adj, 0.8)
+  expect_identical(as.data.frame(come_ups(c(req, list(drag_model = "G1")))),
                    as.data.frame(come_ups(c(req, list(drag_model = "g1")))))
 })
 

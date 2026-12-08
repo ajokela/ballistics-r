@@ -39,6 +39,11 @@ enter feet. Angles (\code{wind_direction_deg}, \code{wind_angles_deg}) are alway
 \itemize{
 \item \code{muzzle_velocity}: muzzle velocity.
 \item \code{ballistic_coefficient}: the BC for \code{drag_model}.
+\item \code{drag_model}: the drag model \code{ballistic_coefficient} (and any \code{bc_segments}) was
+published for: \code{"g1"}, \code{"g7"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or
+\code{"ra4"}. A request without it is an error: a BC means nothing without its model. (The
+CLI's card commands read \code{-b} without \code{--drag-model} as G1, and the engine's card
+service, as the bridge and stored cards reach it, reads it as G7.)
 \item \code{mass}, \code{diameter}: bullet weight and diameter.
 \item \code{zero_distance}: the distance the rifle is zeroed at.
 \item \code{start}, \code{end}, \code{step}: the card's first row, last row and row spacing.
@@ -48,10 +53,6 @@ enter feet. Angles (\code{wind_direction_deg}, \code{wind_angles_deg}) are alway
 \section{Optional fields}{
 
 \itemize{
-\item \code{drag_model}: \code{"g1"} (default, as the CLI), \code{"g7"}, \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"},
-\code{"gi"}, \code{"gs"} or \code{"ra4"}. Give it whenever your BC is not a G1 BC: a G7 BC flown as G1
-drops far more. (The engine's card service on its own, as Python and Ruby call it, flies
-G7 when the model is left out; these functions send G1, as the CLI does.)
 \item \code{sight_height}: height of the sight's center above the bore's center. Default 2 in
 (50 mm in metric), as the CLI.
 \item \code{zero_poi_vertical}, \code{zero_poi_horizontal}: a deliberate point-of-impact offset at the
@@ -85,7 +86,7 @@ zero you are using, in mil: positive means dial UP (elevation) or RIGHT (windage
 than the card otherwise says. A rifle that hits 0.1 mil high and right at its zero takes
 -0.1 on both. Default 0.
 \item \code{bc_segments}: a velocity-banded BC, as the CLI's \code{--bc-segment}: a list of bands, each
-a list with \code{velocity_min}, \code{velocity_max} (velocity unit) and \code{bc}.
+a list with \code{velocity_min}, \code{velocity_max} (velocity unit) and \code{bc}, in \code{drag_model}.
 \item \code{bc5d_table_path}: path to a BC5D correction table file; ignored when \code{bc_segments}
 is given.
 \item \code{pdf}: \code{\link[=pdf_card]{pdf_card()}} only; a list with any of \code{title}, \code{location}, \code{powder}, \code{bullet}

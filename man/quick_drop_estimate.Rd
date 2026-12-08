@@ -8,7 +8,8 @@ quick_drop_estimate(
   muzzle_velocity_fps,
   distance_yards,
   bullet_mass_grains,
-  bc
+  bc,
+  drag_model
 )
 }
 \arguments{
@@ -18,7 +19,11 @@ quick_drop_estimate(
 
 \item{bullet_mass_grains}{Bullet mass, in grains. Not used; kept for compatibility.}
 
-\item{bc}{Ballistic coefficient (G1, in lb/in^2).}
+\item{bc}{Ballistic coefficient, lb/in^2, a G1 BC.}
+
+\item{drag_model}{The drag model \code{bc} was published for. Required, and it must be \code{"G1"}
+(any case), the only model this approximation knows: a BC without its drag model is an
+error, and so is a BC in another model. Convert one with \code{\link[=convert_bc_at_velocity]{convert_bc_at_velocity()}}.}
 }
 \value{
 Estimated drop below the bore line, in INCHES (the engine gives metres and this

@@ -8,7 +8,7 @@ true_velocity(
   measured_drop_mil,
   range,
   bc,
-  drag_model = "G1",
+  drag_model,
   mass = if (match.arg(units) == "imperial") 168 else 0.010886,
   diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
   zero_distance = 100,
@@ -29,7 +29,10 @@ yards). Positive means the bullet struck below the line of sight.}
 
 \item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
 
-\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
+\item{drag_model}{The drag model \code{bc} (and \code{bc_segments}) was published for: \code{"G1"} or
+\code{"G7"}, in any letter case. Required: a BC without its drag model is an error, since a
+BC means nothing without the model it was published for. (The CLI's \code{true-velocity}
+reads \code{--bc} without \code{--drag-model} as G1.)}
 
 \item{mass}{Bullet mass: kg (metric, default 0.010886 = 168 grains) or grains (imperial,
 default 168).}
@@ -55,7 +58,8 @@ the standard (ICAO) temperature for \code{altitude} is used.}
 
 \item{bc_segments}{\code{NULL} (default) or a \code{data.frame} (or list of rows) of velocity bands,
 each with \code{velocity_min} and \code{velocity_max} (fps in BOTH unit systems) and \code{bc_value}
-(BC for that band; \code{bc} is accepted as a synonym). All three are required.}
+(BC for that band, in \code{drag_model}; \code{bc} is accepted as a synonym). All three are
+required.}
 
 \item{units}{\code{"metric"} (default) or \code{"imperial"}: the unit system of the arguments above.}
 }
@@ -95,7 +99,8 @@ mil.
 
 \examples{
 # A 168 grain .308 (G1 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
-true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, units = "imperial")
+true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, drag_model = "G1",
+              units = "imperial")
 }
 \seealso{
 \code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=correct_chrono_velocity]{correct_chrono_velocity()}}

@@ -28,13 +28,14 @@ test_that("no package function reads a field with `$`, which matches a name by i
 })
 
 test_that("a card request with a sight-height unit but no sight height gets the CLI's height", {
-  req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, mass = 168,
-              diameter = 0.308, zero_distance = 100, start = 600, end = 600, step = 100)
+  req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, drag_model = "g1",
+              mass = 168, diameter = 0.308, zero_distance = 100, start = 600, end = 600,
+              step = 100)
   expect_identical(as.data.frame(range_table(c(req, list(sight_height_unit = "inches")))),
                    as.data.frame(range_table(c(req, list(sight_height = 2)))))
   metric <- list(units = "metric", muzzle_velocity = 822.96, ballistic_coefficient = 0.475,
-                 mass = 10.886, diameter = 7.8232, zero_distance = 100, start = 600, end = 600,
-                 step = 100)
+                 drag_model = "g1", mass = 10.886, diameter = 7.8232, zero_distance = 100,
+                 start = 600, end = 600, step = 100)
   expect_identical(as.data.frame(range_table(c(metric, list(sight_height_unit = "mm")))),
                    as.data.frame(range_table(c(metric, list(sight_height = 50)))))
 })
@@ -43,11 +44,11 @@ test_that("an imperial powder sensitivity without a reference temperature reads 
   mv <- function(inputs, atmosphere, units) {
     solve_trajectory(inputs, atmosphere = atmosphere, units = units)$points$velocity_magnitude[1]
   }
-  imperial <- mv(ballistic_inputs(muzzle_velocity = 2700, bc_value = 0.475, bullet_mass = 168,
-                                  bullet_diameter = 0.308, use_powder_sensitivity = TRUE,
-                                  powder_temp_sensitivity = 1),
+  imperial <- mv(ballistic_inputs(muzzle_velocity = 2700, bc_value = 0.475, bc_type = "G1",
+                                  bullet_mass = 168, bullet_diameter = 0.308,
+                                  use_powder_sensitivity = TRUE, powder_temp_sensitivity = 1),
                  atmospheric_conditions(temperature = 95), "imperial")
-  metric <- mv(ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475,
+  metric <- mv(ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475, bc_type = "G1",
                                 bullet_mass = 0.010886, bullet_diameter = 0.0078232,
                                 use_powder_sensitivity = TRUE, powder_temp_sensitivity = 0.54864),
                atmospheric_conditions(temperature = 35), "metric")

@@ -43,9 +43,12 @@ one takes the default shown. The units are fixed (SI) whatever \code{units} is. 
 these names: a misspelt or unlisted name is not an error, it is just not read.
 \itemize{
 \item \code{muzzle_velocity_mps}: muzzle velocity, m/s. Default 800.
-\item \code{bc}: ballistic coefficient, for \code{drag_model}. Default 0.5.
-\item \code{drag_model}: \code{"g1"} (default), \code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g7"}, \code{"g8"}, \code{"gi"}, \code{"gs"}
-or \code{"ra4"}; any case.
+\item \code{bc}: ballistic coefficient, for \code{drag_model}, which must be given with it: a BC
+without its drag model is an error. Left out together with \code{drag_model}, 0.5 (G1).
+\item \code{drag_model}: the drag model \code{bc} was published for: \code{"g1"}, \code{"g2"}, \code{"g5"}, \code{"g6"},
+\code{"g7"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or \code{"ra4"}; any case. Required with \code{bc}; the default
+\code{"g1"} goes only with the default BC. (The CLI's \code{hold-corridor} reads \code{-b} without
+\code{--drag-model} as G1.)
 \item \code{mass_kg}: bullet mass, kg. Default 0.010886 (168 grains).
 \item \code{diameter_m}: bullet diameter, metres. Default 0.00782.
 \item \code{bullet_length_m}: bullet length, metres. Default: estimated from the mass and

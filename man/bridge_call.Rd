@@ -40,6 +40,12 @@ program involved. Ask for \code{list(api_version = 1L, command = "meta.capabilit
 the ones that exist. Each command's own \code{request} fields and units are the engine's, in
 SI units unless that command says otherwise; they are not converted by this package.
 }
+\details{
+One check is the package's own: a \verb{card.*} request that holds a BC
+(\code{ballistic_coefficient} or \code{bc_segments}) but no \code{drag_model} is an R error, not sent.
+The engine's card service flies such a card as G7, so that stored cards reprint, but a BC
+means nothing without the drag model it was published for, so give it (\code{drag_model = "g7"} reprints a stored request that left it out), as in \link{card_request}.
+}
 \examples{
 req <- list(api_version = 1L, command = "meta.version", request = setNames(list(), character(0)))
 bridge_call(req)$result

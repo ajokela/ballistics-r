@@ -12,9 +12,11 @@ missing one takes the default shown. The units are fixed (SI) whatever the unit 
 you use elsewhere. A misspelt or unlisted name is not an error, it is just not read.
 \itemize{
 \item \code{velocity_mps}: muzzle velocity, m/s. Default 800.
-\item \code{bc}: ballistic coefficient, for \code{drag_model}. Default 0.5.
-\item \code{drag_model}: \code{"g7"} (default here; not \code{"g1"} as in the card functions), \code{"g1"},
-\code{"g2"}, \code{"g5"}, \code{"g6"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or \code{"ra4"}; any case.
+\item \code{bc}: ballistic coefficient, for \code{drag_model}, which must be given with it: a BC
+without its drag model is an error. Left out together with \code{drag_model}, 0.5 (G7).
+\item \code{drag_model}: the drag model \code{bc} was published for: \code{"g1"}, \code{"g2"}, \code{"g5"}, \code{"g6"},
+\code{"g7"}, \code{"g8"}, \code{"gi"}, \code{"gs"} or \code{"ra4"}; any case. Required with \code{bc}; the default
+\code{"g7"} goes only with the default BC.
 \item \code{mass_kg}: bullet mass, kg. Default 0.010886 (168 grains).
 \item \code{diameter_m}: bullet diameter, metres. Default 0.00782.
 \item \code{sight_height_m}: height of the sight above the bore, metres. Default 0.05 (50 mm).

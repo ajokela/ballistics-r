@@ -1,8 +1,10 @@
 # A default left out flies the CLI's value wherever leaving it out of the CLI gives another
-# answer for the same load. The pinned numbers come from the 0.51.0 CLI, run as noted.
+# answer for the same load. The pinned numbers come from the 0.51.0 CLI, run as noted. The
+# CLI reads `-b` without `--drag-model` as G1; R refuses a BC without its model, so the R
+# calls name G1.
 
 load_308 <- function(...) {
-  ballistic_inputs(muzzle_velocity = 2700, bc_value = 0.475, bullet_mass = 168,
+  ballistic_inputs(muzzle_velocity = 2700, bc_value = 0.475, bc_type = "G1", bullet_mass = 168,
                    bullet_diameter = 0.308, ...)
 }
 
@@ -14,31 +16,36 @@ rd_text <- function(topic) {
   gsub("\\s+", " ", paste(out, collapse = " "))
 }
 
-test_that("the truing functions fly G1 when the drag model is left out, as the CLI", {
+test_that("the truing functions, given a G1 BC, give the CLI's numbers", {
   # ballistics true-velocity --offline --measured-drop 3.65 --range 600 --bc 0.475 -m 168
-  # -d 0.308: effective_velocity 2906.25 (G7 gave 2651.37).
-  tv <- true_velocity(3.65, 600, 0.475, units = "imperial")
+  # -d 0.308: effective_velocity 2906.25.
+  tv <- true_velocity(3.65, 600, 0.475, drag_model = "G1", units = "imperial")
   expect_equal(tv[["effective_velocity_fps"]], 2906.25, tolerance = 1e-6)
-  expect_identical(tv, true_velocity(3.65, 600, 0.475, drag_model = "G1", units = "imperial"))
 
   # ... --chrono-velocity 2650 --chrono-distance 10: effective_velocity 2906.25 and
   # velocity_adjustment 249.8556671503402, so the screen reading back-solves to 2656.394.
-  cc <- correct_chrono_velocity(2650, screen_distance_m = 3.048, bc = 0.475,
+  cc <- correct_chrono_velocity(2650, screen_distance_m = 3.048, bc = 0.475, drag_model = "G1",
                                 units = "imperial")
   expect_equal(cc[["muzzle_velocity_fps"]], 2906.25 - 249.8556671503402, tolerance = 1e-6)
 
   # ... --measured-drop 1.15 --range 300 --observed 600:3.65 --observed 900:6.7:
   # fitted_muzzle_velocity 2654.9599019458606, fitted_bc 0.917421147071092.
   obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.15, 3.65, 6.7))
-  fit <- multi_observation_truing(obs, bc_input = 0.475)
+  fit <- multi_observation_truing(obs, bc_input = 0.475, drag_model = "G1")
   expect_equal(fit[["fitted_mv_fps"]], 2654.9599019458606, tolerance = 1e-6)
   expect_equal(fit[["fitted_bc"]], 0.917421147071092, tolerance = 1e-6)
   expect_true(fit[["bc_fitted"]])
+
+  # The default BCs go with G1, the CLI's model.
+  expect_identical(correct_chrono_velocity(2650),
+                   correct_chrono_velocity(2650, bc = 0.5, drag_model = "G1"))
+  expect_identical(multi_observation_truing(obs),
+                   multi_observation_truing(obs, bc_input = 0.25, drag_model = "G1"))
 })
 
-test_that("estimate_bc_segments takes the CLI's model and drag model", {
+test_that("estimate_bc_segments takes the CLI's model", {
   # ballistics generate-bc-segments -b 0.475 -m 168 -d 0.308 -o json: four bands.
-  seg <- estimate_bc_segments(0.475)
+  seg <- estimate_bc_segments(0.475, drag_model = "G1")
   expect_equal(seg[["velocity_min"]], c(2800, 2200, 1600, 0))
   expect_equal(seg[["velocity_max"]], c(5000, 2800, 2200, 1600))
   expect_equal(seg[["bc_value"]],
@@ -63,8 +70,9 @@ test_that("the powder model switched on alone flies the CLI's 1 fps/F from 70 F"
   expect_equal(v0(load_308(use_powder_sensitivity = TRUE, powder_temp = 59), hot_f,
                   "imperial"), 2736, tolerance = 1e-9)
   # -u metric trajectory -v 822.96 ... --use-powder-sensitivity --temperature 35: 830.58.
-  metric <- ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475, bullet_mass = 0.010886,
-                             bullet_diameter = 0.0078232, use_powder_sensitivity = TRUE)
+  metric <- ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475, bc_type = "G1",
+                             bullet_mass = 0.010886, bullet_diameter = 0.0078232,
+                             use_powder_sensitivity = TRUE)
   expect_equal(v0(metric, atmospheric_conditions(temperature = 35), "metric"), 830.58,
                tolerance = 1e-9)
   # Switched off, nothing changes.
@@ -145,16 +153,16 @@ test_that("an imperial sight height left out is the CLI's 2 in", {
                    solve_trajectory(load_308(sight_height = 2), units = "imperial",
                                     auto_zero = TRUE))
   # Metric keeps 0.05 m, the CLI's 50 mm.
-  m <- ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475, bullet_mass = 0.010886,
-                        bullet_diameter = 0.0078232)
+  m <- ballistic_inputs(muzzle_velocity = 822.96, bc_value = 0.475, bc_type = "G1",
+                        bullet_mass = 0.010886, bullet_diameter = 0.0078232)
   expect_identical(calculate_zero_angle(m, 100),
                    calculate_zero_angle(c(m, list(sight_height = 0.05)), 100))
 })
 
 test_that("range_table blows a wind speed without a direction from 90, come_ups from 0", {
-  req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, mass = 168,
-              diameter = 0.308, zero_distance = 100, start = 600, end = 600, step = 100,
-              wind_speed = 10)
+  req <- list(muzzle_velocity = 2700, ballistic_coefficient = 0.475, drag_model = "g1",
+              mass = 168, diameter = 0.308, zero_distance = 100, start = 600, end = 600,
+              step = 100, wind_speed = 10)
   # ballistics range-table -v 2700 -b 0.475 -m 168 -d 0.308 --zero-distance 100 --start 600
   # --end 600 --step 100 --wind-speed 10: wind_adj -1.469724450725938 (R gave 0).
   rt <- as.data.frame(range_table(req))

@@ -6,7 +6,7 @@
 \usage{
 analyze_bc_segments(
   segments,
-  source_model = "G1",
+  source_model,
   target_model = "G7",
   candidates = c("G1", "G7", "G8"),
   speed_of_sound_fps = 340.29/0.3048,
@@ -17,9 +17,10 @@ analyze_bc_segments(
 \item{segments}{Velocity-banded BC segments: a \code{data.frame} or list with \code{velocity_min} and
 \code{velocity_max} (both fps, always) and \code{bc_value} (lb/in^2). See \code{\link[=convert_bc_segments]{convert_bc_segments()}}.}
 
-\item{source_model}{Source drag model.}
+\item{source_model}{The drag model the \code{bc_value}s were published for. Required: BC
+segments without their drag model are an error.}
 
-\item{target_model}{Target drag model for the conversion.}
+\item{target_model}{Target drag model for the conversion. Default \code{"G7"}.}
 
 \item{candidates}{Character vector of candidate drag models for the recommendation.}
 

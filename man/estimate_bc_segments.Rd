@@ -9,7 +9,7 @@ estimate_bc_segments(
   caliber_in = 0.308,
   weight_grains = 168,
   model = "",
-  drag_model = "G1"
+  drag_model
 )
 }
 \arguments{
@@ -23,8 +23,9 @@ estimate_bc_segments(
 Default \code{""}, no model name, as the CLI: the type is then guessed from the weight,
 caliber and BC alone.}
 
-\item{drag_model}{The drag model \code{base_bc} is in: \code{"G1"} (default, as the CLI) or another
-model such as \code{"G7"}.}
+\item{drag_model}{The drag model \code{base_bc} was published for, such as \code{"G1"} or \code{"G7"}.
+Required: a BC without its drag model is an error. (The CLI's \code{generate-bc-segments}
+reads \code{-b} without \code{--drag-model} as G1.)}
 }
 \value{
 A \code{data.frame} with one row per band, the fastest first, and columns \code{velocity_min}

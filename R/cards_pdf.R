@@ -9,9 +9,11 @@
 #'   missing one takes the default shown. The units are fixed (SI) whatever the unit system
 #'   you use elsewhere. A misspelt or unlisted name is not an error, it is just not read.
 #'   * `velocity_mps`: muzzle velocity, m/s. Default 800.
-#'   * `bc`: ballistic coefficient, for `drag_model`. Default 0.5.
-#'   * `drag_model`: `"g7"` (default here; not `"g1"` as in the card functions), `"g1"`,
-#'     `"g2"`, `"g5"`, `"g6"`, `"g8"`, `"gi"`, `"gs"` or `"ra4"`; any case.
+#'   * `bc`: ballistic coefficient, for `drag_model`, which must be given with it: a BC
+#'     without its drag model is an error. Left out together with `drag_model`, 0.5 (G7).
+#'   * `drag_model`: the drag model `bc` was published for: `"g1"`, `"g2"`, `"g5"`, `"g6"`,
+#'     `"g7"`, `"g8"`, `"gi"`, `"gs"` or `"ra4"`; any case. Required with `bc`; the default
+#'     `"g7"` goes only with the default BC.
 #'   * `mass_kg`: bullet mass, kg. Default 0.010886 (168 grains).
 #'   * `diameter_m`: bullet diameter, metres. Default 0.00782.
 #'   * `sight_height_m`: height of the sight above the bore, metres. Default 0.05 (50 mm).
@@ -104,6 +106,7 @@
 #' h$far_zero_range_m()
 #' @export
 hold_curve <- function(load = list(), max_range_m = 1500) {
+  .require_list_model(load, c("bc", "bc_value"), c("drag_model", "bc_type"))
   HoldCurveHandle$solve(load, max_range_m)
 }
 
@@ -168,8 +171,9 @@ render_terminal_chart <- function(series,
 
 # A card request as the CLI's card commands fly it, filling in the places where the engine's
 # card service differs from the CLI:
-# * an omitted `drag_model` is the CLI's G1, not the card service's G7, which the engine
-#   keeps so stored card requests reprint unchanged;
+# * a BC without its `drag_model` is refused. The card service flies it as G7, which the
+#   engine keeps so stored card requests reprint unchanged, and the CLI as G1; a BC means
+#   nothing without the model it was published for, so neither guess is made here;
 # * an omitted `sight_height` is the CLI's 2 in / 50 mm (5 cm), in the request's
 #   `sight_height_unit` (inches for imperial, mm for metric), not the card service's
 #   1.5 in, which the engine keeps so stored card requests reprint unchanged;
@@ -191,7 +195,10 @@ render_terminal_chart <- function(series,
   wind_unit <- tolower(request[["windage_unit"]] %||% elev_unit)
   if (!identical(elev_unit, "clicks")) request[["elevation_click_value"]] <- NULL
   if (!identical(wind_unit, "clicks")) request[["windage_click_value"]] <- NULL
-  request[["drag_model"]] <- tolower(request[["drag_model"]] %||% "g1")
+  .require_list_model(request, c("ballistic_coefficient", "bc_segments"), "drag_model")
+  if (!is.null(request[["drag_model"]])) {
+    request[["drag_model"]] <- tolower(request[["drag_model"]])
+  }
   request
 }
 
@@ -228,15 +235,16 @@ render_terminal_chart <- function(series,
 #' @section Required fields:
 #' * `muzzle_velocity`: muzzle velocity.
 #' * `ballistic_coefficient`: the BC for `drag_model`.
+#' * `drag_model`: the drag model `ballistic_coefficient` (and any `bc_segments`) was
+#'   published for: `"g1"`, `"g7"`, `"g2"`, `"g5"`, `"g6"`, `"g8"`, `"gi"`, `"gs"` or
+#'   `"ra4"`. A request without it is an error: a BC means nothing without its model. (The
+#'   CLI's card commands read `-b` without `--drag-model` as G1, and the engine's card
+#'   service, as the bridge and stored cards reach it, reads it as G7.)
 #' * `mass`, `diameter`: bullet weight and diameter.
 #' * `zero_distance`: the distance the rifle is zeroed at.
 #' * `start`, `end`, `step`: the card's first row, last row and row spacing.
 #'
 #' @section Optional fields:
-#' * `drag_model`: `"g1"` (default, as the CLI), `"g7"`, `"g2"`, `"g5"`, `"g6"`, `"g8"`,
-#'   `"gi"`, `"gs"` or `"ra4"`. Give it whenever your BC is not a G1 BC: a G7 BC flown as G1
-#'   drops far more. (The engine's card service on its own, as Python and Ruby call it, flies
-#'   G7 when the model is left out; these functions send G1, as the CLI does.)
 #' * `sight_height`: height of the sight's center above the bore's center. Default 2 in
 #'   (50 mm in metric), as the CLI.
 #' * `zero_poi_vertical`, `zero_poi_horizontal`: a deliberate point-of-impact offset at the
@@ -270,7 +278,7 @@ render_terminal_chart <- function(series,
 #'   than the card otherwise says. A rifle that hits 0.1 mil high and right at its zero takes
 #'   -0.1 on both. Default 0.
 #' * `bc_segments`: a velocity-banded BC, as the CLI's `--bc-segment`: a list of bands, each
-#'   a list with `velocity_min`, `velocity_max` (velocity unit) and `bc`.
+#'   a list with `velocity_min`, `velocity_max` (velocity unit) and `bc`, in `drag_model`.
 #' * `bc5d_table_path`: path to a BC5D correction table file; ignored when `bc_segments`
 #'   is given.
 #' * `pdf`: [pdf_card()] only; a list with any of `title`, `location`, `powder`, `bullet`
@@ -321,8 +329,8 @@ NULL
 #' The CLI's `ballistics come-ups`.
 #'
 #' @param request Named list of card settings. See [card_request] for every field and its
-#'   unit; the required ones are `muzzle_velocity`, `ballistic_coefficient`, `mass`,
-#'   `diameter`, `zero_distance`, `start`, `end` and `step`.
+#'   unit; the required ones are `muzzle_velocity`, `ballistic_coefficient`, `drag_model`,
+#'   `mass`, `diameter`, `zero_distance`, `start`, `end` and `step`.
 #' @return A `"ballistics_card"` list (described under [card_request]) whose rows hold
 #'   `range`, `drop_adj`, `come_up`, `velocity`, `energy` and `time`. Print it to see the
 #'   table, or use `as.data.frame()`.
@@ -393,7 +401,9 @@ wind_card <- function(request) {
 #' Printable PDF dope card
 #'
 #' @param request Named list of card settings, as for [come_ups()], plus optional `pdf`
-#'   label and font options. See [card_request].
+#'   label and font options. See [card_request]. It needs `drag_model`, also with
+#'   `stored_card`: a stored request that left it out flew G7, so give `drag_model = "g7"`
+#'   to reprint it.
 #' @param stored_card Optional `StoredCardV1` list to render pre-computed rows directly.
 #' @param file Optional file path to write the generated PDF bytes to disk.
 #' @return Named list with `pdf_bytes` (R `raw`), `page_count`, `row_count`,
@@ -438,8 +448,9 @@ pdf_card <- function(request, stored_card = NULL, file = NULL) {
 #'   * `powder`, `bullet`: text for the footer. Default empty.
 #'   * `weight_gr`: bullet weight, grains. Default 168. `velocity_fps`: muzzle velocity,
 #'     feet per second. Default 2650.
-#'   * `bc`: ballistic coefficient. Default 0.5. `drag_model`: its drag model, as text such
-#'     as `"G7"`. Default `"G7"`. They print as `BC:0.262 (g7)`.
+#'   * `bc`: ballistic coefficient. `drag_model`: the drag model it was published for, as
+#'     text such as `"G7"`. They print as `BC:0.262 (g7)`. A `bc` without `drag_model` is an
+#'     error; left out together, they are 0.5 and `"G7"`.
 #'   * `bc_label`: text that replaces that BC group in the footer, for rows flown with a
 #'     velocity-banded BC; see [pdf_ladder_bc_label()]. Default empty (print `bc`).
 #'   * `elevation_unit_label`, `windage_unit_label`: the unit printed under Drop, and under
@@ -480,6 +491,7 @@ generate_dope_card_pdf <- function(config,
                                    range_unit = c("yards", "meters"),
                                    file = NULL) {
   range_unit <- match.arg(range_unit)
+  .require_list_model(config, "bc", "drag_model")
   bytes <- rust_generate_dope_card_pdf(config, rows, range_unit)
   if (!is.null(file)) {
     writeBin(bytes, file)
@@ -555,11 +567,11 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'     coefficient for `DRAG`, no unit), `MASS`, `VELOCITY` and `DIAMETER` in the units of
 #'     the table above. All numbers must be above 0. The diameter is 0.308 in (7.82 mm)
 #'     if left out.
-#'   * A list has the fields `bc`, `mass`, `velocity` and `diameter` (all required, in the
-#'     units above), `name` (default `"Load"`) and `drag_model` (default `"G7"`; the
-#'     default differs from the specs, which must name one). It may also hold
-#'     `bc_segments_data` (a velocity-banded BC) and `custom_drag_table` (a `data.frame`
-#'     of `mach` and `cd`).
+#'   * A list has the fields `bc`, `drag_model` (the drag model `bc` was published for),
+#'     `mass`, `velocity` and `diameter` (all required, in the units above) and `name`
+#'     (default `"Load"`). A `bc` without `drag_model` is an error, as a spec without
+#'     `DRAG` is. It may also hold `bc_segments_data` (a velocity-banded BC, in
+#'     `drag_model`) and `custom_drag_table` (a `data.frame` of `mach` and `cd`).
 #' @param zero_distance Zero distance for every load. Default 100.
 #' @param start First range of the table. Default 100.
 #' @param end Last range of the table. Default 1000.
@@ -636,6 +648,11 @@ compare_loads <- function(loads,
                           format = c("table", "json", "csv")) {
   units <- match.arg(units)
   format <- match.arg(format)
+  if (is.list(loads)) {
+    for (load in loads) {
+      .require_list_model(load, c("bc", "bc_segments_data"), "drag_model")
+    }
+  }
   rust_terminal_compare(
     loads, zero_distance, start, end, step, wind_speed, wind_direction,
     adjustment_unit, windage_unit, elevation_click, windage_click,

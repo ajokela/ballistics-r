@@ -8,7 +8,7 @@ cluster_bc_predict(
   caliber_in,
   weight_grains,
   bc,
-  drag_model = "G1",
+  drag_model,
   velocity_fps = NULL
 )
 }
@@ -19,7 +19,8 @@ cluster_bc_predict(
 
 \item{bc}{Nominal ballistic coefficient, lb/in^2.}
 
-\item{drag_model}{Drag model string (any case) that \code{bc} is in.}
+\item{drag_model}{The drag model \code{bc} was published for (any case). Required: a BC without
+its drag model is an error.}
 
 \item{velocity_fps}{Optional velocity, in feet per second, to compute the multiplier and
 corrected BC. With \code{NULL}, \code{multiplier} and \code{corrected_bc} are \code{NULL}.}

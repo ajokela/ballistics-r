@@ -4,19 +4,15 @@
 \alias{convert_bc_at_mach}
 \title{Convert a scalar BC between drag-model families at a given Mach number}
 \usage{
-convert_bc_at_mach(
-  source_bc,
-  source_model = "G1",
-  target_model = "G7",
-  mach = 2
-)
+convert_bc_at_mach(source_bc, source_model, target_model = "G7", mach = 2)
 }
 \arguments{
 \item{source_bc}{Source ballistic coefficient, in lb/in^2 (the usual small-arms unit).}
 
-\item{source_model}{Source drag model (e.g. \code{"G1"}).}
+\item{source_model}{The drag model \code{source_bc} was published for (e.g. \code{"G1"}). Required:
+a BC without its drag model is an error.}
 
-\item{target_model}{Target drag model (e.g. \code{"G7"}).}
+\item{target_model}{Target drag model (e.g. \code{"G7"}). Default \code{"G7"}.}
 
 \item{mach}{Mach number (speed divided by the speed of sound) where the two match.}
 }

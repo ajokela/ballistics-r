@@ -34,7 +34,8 @@ test_that("a tolerance envelope prints each input's bounds", {
 })
 
 test_that("a WEZ prints each range's hit probability and the shares behind it", {
-  w <- compute_wez(velocity = 800, bc = 0.25, mass = 0.0113, diameter = 0.00782, num_sims = 20,
+  w <- compute_wez(velocity = 800, bc = 0.25, drag_model = "G7", mass = 0.0113,
+                   diameter = 0.00782, num_sims = 20,
                    velocity_std = 3, wez_start = 100, wez_end = 200, wez_step = 100,
                    target_size = list(radius_m = 0.15))
   txt <- paste(capture.output(print(w)), collapse = "\n")

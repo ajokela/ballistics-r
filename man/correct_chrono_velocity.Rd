@@ -25,9 +25,14 @@ correct_chrono_velocity(
 \item{screen_distance_m}{Distance from the muzzle to the screen, in metres in both unit
 systems (default 3).}
 
-\item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
+\item{bc}{Ballistic coefficient (no unit) for \code{drag_model}. Give \code{drag_model} with it: a
+BC without its drag model is an error, since a BC means nothing without the model it was
+published for. Left out together with \code{drag_model}, 0.5 (G1).}
 
-\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
+\item{drag_model}{The drag model \code{bc} (and \code{bc_segments}) was published for: \code{"G1"} or
+\code{"G7"}, in any letter case. Required with \code{bc} or \code{bc_segments}; the default \code{"G1"} goes
+only with the default BC. (The CLI's \code{true-velocity} reads \code{--bc} without
+\code{--drag-model} as G1.)}
 
 \item{mass}{Bullet mass: kg (metric, default 0.010886, which is 168 grains) or grains
 (imperial, default 168).}
@@ -48,8 +53,8 @@ sea level): hPa (metric) or inHg (imperial). \code{NULL} (default) means standar
 
 \item{bc_segments}{\code{NULL} (default, one BC for all speeds) or a \code{data.frame} (or list of
 rows) of velocity bands, each with all three of: \code{velocity_min} and \code{velocity_max} (bullet
-speed band, fps in BOTH unit systems) and \code{bc_value} (BC for that band; \code{bc} is accepted
-as a synonym).}
+speed band, fps in BOTH unit systems) and \code{bc_value} (BC for that band, in \code{drag_model};
+\code{bc} is accepted as a synonym). Needs \code{drag_model}.}
 
 \item{units}{\code{"metric"} (default) or \code{"imperial"}: the unit system of the arguments above.}
 }

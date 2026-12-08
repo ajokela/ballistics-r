@@ -1,5 +1,66 @@
 # ballistics (development version)
 
+## Newly erroring calls
+
+A ballistic coefficient means nothing without the drag model it was published for, so every
+function that takes a BC now refuses one given without its drag model instead of reading it
+as some default model. Each call below ran in 0.51.0.1, which read the BC as the model in
+brackets, and now stops with this error, naming the argument or field you gave and the one
+to add:
+
+```
+bc 0.475 was given without drag_model; a BC means nothing without the drag model it was published for, so pass drag_model (g1, g2, g5, g6, g7, g8, gi, gs or ra4).
+```
+
+- `ballistic_inputs()` with `bc_value`, or with `bc_segments_data` or `bc_segments`, but no
+  `bc_type` (G1). Likewise an inputs list you build yourself that holds `bc_value`,
+  `bc_segments` or `bc_segments_data` but no `bc_type`, in every function that reads one:
+  `solve_trajectory()`, `ballistics_solver()`, `calculate_zero_angle()`,
+  `calculate_zero_range()`, `run_monte_carlo()`, `run_monte_carlo_adaptive()`,
+  `solve_trajectory_mc()`, `fast_integrate()`, `compute_derivatives()`, `calculate_lead()`,
+  `apply_dsf_trajectory()` and the rest (G1).
+- `compute_derivatives()` with `bc_used` and an `inputs` without `bc_type` (G1).
+- `solve_request_v1()` with `ballistic_coefficient` but no `drag_model` (G7).
+- `integrate_trajectory()` whose `params` hold `bc`, `bc_segments` or `bc_segments_data` but
+  no `drag_model` (G1).
+- `true_velocity()` without `drag_model`; `correct_chrono_velocity()` with `bc` or
+  `bc_segments` but no `drag_model`; `multi_observation_truing()` with `bc_input` or
+  `bc_segments` but no `drag_model` (all G7).
+- `estimate_bc_segments()` without `drag_model` (G7).
+- `convert_bc_at_mach()`, `convert_bc_at_velocity()`, `convert_bc_segments()`,
+  `recommend_bc_family()` and `analyze_bc_segments()` without `source_model` (G1).
+- `identify_bullet_type()` with `bc_value` but no `drag_model` (G7), and
+  `cluster_bc_predict()` without `drag_model` (G1).
+- `compute_wez()` without `drag_model`, unless it has a `custom_drag_table`, which replaces
+  both (G7).
+- `quick_drop_estimate()` without its new `drag_model` argument (G1). Its formula knows only
+  G1, so `drag_model` must be `"G1"`; another model is an error that points to
+  `convert_bc_at_velocity()`.
+- `hold_curve()` whose `load` holds `bc` (or `bc_value`) but no `drag_model` (or `bc_type`)
+  (G7), and `solve_robust_hold()` likewise (G1).
+- `come_ups()`, `range_table()`, `wind_card()` and `pdf_card()` with a request that has no
+  `drag_model`, which the engine's card service flew as G7. A stored card's request that
+  left the model out flew G7, so reprint it with `pdf_card()` and `drag_model = "g7"`.
+- `bridge_call()` with a `card.*` command whose request holds `ballistic_coefficient` or
+  `bc_segments` but no `drag_model` (G7).
+- `compare_loads()` with a load list that has `bc` but no `drag_model` (G7).
+- `generate_dope_card_pdf()` with `config$bc` but no `config$drag_model`, which printed the BC
+  as a G7 BC.
+
+A call that gives neither a BC nor a model still runs, on the documented default pair: BC 0.5
+G1 in `ballistic_inputs()`, an inputs list, `integrate_trajectory()` and `solve_robust_hold()`;
+0.243 G7 in `solve_request_v1()`; 0.5 G7 in `hold_curve()` and `generate_dope_card_pdf()`;
+0.5 G1 in `correct_chrono_velocity()` and 0.25 G1 in `multi_observation_truing()` (both G7 in
+0.51.0.1; see "Defaults as the CLI"). Changing the BC of a list you already have
+(`inp[["bc_value"]] <- 0.3`, `req$projectile$ballistic_coefficient`, or
+`perturbation_with_axis(req, "ballistic_coefficient", 0.3)`) keeps that list's drag model.
+`solve_v1()`, the truing requests and the profile functions already required `drag_model` and
+do not change. The CLI does not change either: there, `-b` without `--drag-model` is still G1.
+
+Also newly erroring, described in their own sections: a bare number as a target (`"5"`), more
+hits than trials in `wilson_interval()`, and a shortened shear model name in
+`boundary_layer_speed_ratio()` (`"e"`, `"lo"`).
+
 ## Engine 0.52.0
 
 The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
@@ -56,14 +117,13 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
 
 - **fixed** A field left out of a list you pass could be answered by another field whose name
   starts with it, because R's `$` matches a name by its prefix. Two cases moved results: a
-  card request with `sight_height_unit` but no `sight_height` flew the engine's 1.5 in
-  (38 mm) instead of the 2 in (50 mm) the help promises (600 yd: 4.4629 MIL, now 4.3487, the
-  CLI's); and in imperial, `powder_temp_sensitivity` without `powder_temp` was read as the
-  reference temperature too (2700 fps, 1 fps/F, at 95 F: 2794.000 fps; now 2725.000, from the
-  CLI's 70 F reference, under "Defaults as the CLI" below), while a `powder_temp_curve`
-  without `powder_temp` was refused. The
-  package now reads every field by its exact name, and a test fails if it ever reads one with
-  `$` again.
+  card request with `sight_height_unit` but no `sight_height` flew the engine's 1.5 in (38 mm)
+  instead of the 2 in (50 mm) the help promises (for a G1 BC of 0.475 at 2700 fps, 600 yd:
+  4.4629 MIL, now 4.3487, the CLI's); and in imperial, `powder_temp_sensitivity` without
+  `powder_temp` was read as the reference temperature too (2700 fps, 1 fps/F, at 95 F:
+  2794.000 fps; now 2725.000, from the CLI's 70 F reference, under "Defaults as the CLI"
+  below), while a `powder_temp_curve` without `powder_temp` was refused. The package now reads
+  every field by its exact name, and a test fails if it ever reads one with `$` again.
 
 ## Defaults as the CLI
 
@@ -71,16 +131,21 @@ A value you leave out now gives the CLI's answer for the same load wherever the 
 The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
 
 - **changed** `true_velocity()`, `correct_chrono_velocity()` and `multi_observation_truing()`
-  default `drag_model` to `"G1"`, as the CLI's `true-velocity`; it was `"G7"`. A 3.65 mil
-  drop at 600 yd trues to 2906.25 fps (was 2651.37); a 2650 fps chronograph reading 10 ft
-  out corrects to 2656.394 fps (was 2653.212); and drops of 1.15, 3.65 and 6.7 mil at 300,
-  600 and 900 yd fit 2654.96 fps with a fitted BC of 0.9174 (was 2645.46 fps, BC not
-  fitted). Calls that pass `drag_model` do not change.
-- **changed** `estimate_bc_segments()` defaults `model` to `""` and `drag_model` to `"G1"`, as
-  the CLI's `generate-bc-segments`; they were `"Match"` and `"G7"`. For BC 0.475 it now
-  gives the CLI's four bands, 0.4750 above 2800 fps, 0.4703 down to 2200, 0.4609 down to
-  1600 and 0.4515 below; it gave five, 0.4750, 0.4694, 0.4619, 0.4543 and 0.4468, split at
-  2800, 2400, 2000 and 1600 fps.
+  no longer read a BC without its drag model: `bc` or `bc_input` without `drag_model` is an
+  error (see "Newly erroring calls"), where 0.51.0.1 read it as G7. `true_velocity()`, whose
+  `bc` has no default, always needs `drag_model`. The model defaults to `"G1"`, as the CLI's
+  `true-velocity`, only with the default BC, where it was `"G7"`: `correct_chrono_velocity()`
+  without `bc` flies 0.5 G1, so a 2650 fps chronograph reading 10 ft out corrects to
+  2656.074 fps (0.5 G7 gives 2653.052), and `multi_observation_truing()` without `bc_input`
+  starts from 0.25 G1, so drops of 1.15, 3.65 and 6.7 mil at 300, 600 and 900 yd fit
+  2654.965 fps (from 0.25 G7, 2655.156). Calls that pass `drag_model` do not change.
+- **changed** `estimate_bc_segments()` defaults `model` to `""`, no model name, as the CLI's
+  `generate-bc-segments`; it was `"Match"`. Its `drag_model` has no default any more: it
+  must come with `base_bc` (see "Newly erroring calls"; 0.51.0.1 read the BC as G7). For a
+  G1 BC of 0.475 (`drag_model = "G1"`) it now gives the CLI's four bands, 0.4750 above 2800
+  fps, 0.4703 down to 2200, 0.4609 down to 1600 and 0.4515 below; `model = "Match"`, the
+  old default, gives five, 0.4750, 0.4680, 0.4586, 0.4492 and 0.4398, split at 2800, 2400,
+  2000 and 1600 fps.
 - **changed** With `use_powder_sensitivity = TRUE`, a `powder_temp_sensitivity` left out is
   1 fps per °F (0.54864 m/s per °C) and a `powder_temp` left out is 70 °F (21.1111 °C), in
   both unit systems, as the CLI's `--use-powder-sensitivity`. They were the engine's 0 and
@@ -133,12 +198,12 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
 
 ## Cards
 
-- **changed** `come_ups()`, `range_table()`, `wind_card()` and `pdf_card()` fly the G1 drag
-  model when the request leaves out `drag_model`, as the CLI's card commands do and as
-  `?card_request` says. They flew the engine card service's G7, so a G1 BC sent without its
-  model was read as a G7 BC. For 2700 fps, BC 0.475, 168 gr, 0.308 in and a 100 yd zero, with
-  no `drag_model`: at 600 yd the drop was 3.490 MIL at 2151 fps and is now 4.349 MIL at 1679
-  fps, the CLI's `range-table` numbers. A request that names its model is unchanged.
+- **changed** `come_ups()`, `range_table()`, `wind_card()` and `pdf_card()` refuse a request
+  without `drag_model` (see "Newly erroring calls"). They sent it on to the engine's card
+  service, which flies it as G7 so that stored card requests reprint, while `?card_request`
+  said G1, the CLI's card commands' default: a G1 BC sent without its model was read as a G7
+  BC. `?card_request` now lists `drag_model` among the required fields. A request that names
+  its model is unchanged.
 - Printing a card from `come_ups()`, `range_table()` or `wind_card()` shows its table, zero
   and units; it printed only the number of rows. `as.data.frame()` returns the rows as a data
   frame, with one `wind_<speed>` column per wind speed on a wind card.
@@ -147,6 +212,17 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
 
 ## Wind
 
+- **fixed** Every wind-shear model name the CLI's `--wind-shear-model` takes is accepted:
+  `"exponential"` and `"power-law"` (the power law), `"ekman-spiral"` and `"custom-layers"`
+  were refused with "Unknown wind shear model" as the `wind_shear_model` of an inputs list
+  (in `solve_trajectory()` and every function that reads one), of `integrate_trajectory()`
+  and of `wind_at_position()`, and as the `model` of a `wind_shear_at_altitude()` profile.
+  The names R already took (`"log"`, `"power"`, `"powerlaw"`, `"ekman"`, `"ekmanspiral"`,
+  `"custom"`, `"customlayers"`, any case) still work, and the error lists every name.
+  `boundary_layer_speed_ratio()` now reads the same names in any case; it took only the
+  five model names, in lower case, and their abbreviations (`"lo"`, `"e"`), which are
+  refused now. `solve_request_v1()`'s `effects$wind_shear_model` is the request's own field
+  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`.
 - New help page `?wind_segments` defines the segment fields, their units, the wind-from
   direction convention, which segment applies at which range, and the wind vector
   convention. `?wind_sock` documents the handle's methods.
@@ -212,17 +288,6 @@ marked **changed**.
   CLI does. They used to zero on the bore line (`target_height = 0`), one sight height low, so
   with a 1.5 in sight height a 100 yd zero shot 1.5 in low at 100 yd, 7.5 in low at 500 yd and
   15 in low at 1000 yd. `target_height` now defaults to `NULL` (the line of sight); `0` still
-- **fixed** Every wind-shear model name the CLI's `--wind-shear-model` takes is accepted:
-  `"exponential"` and `"power-law"` (the power law), `"ekman-spiral"` and `"custom-layers"`
-  were refused with "Unknown wind shear model" as the `wind_shear_model` of an inputs list
-  (in `solve_trajectory()` and every function that reads one), of `integrate_trajectory()`
-  and of `wind_at_position()`, and as the `model` of a `wind_shear_at_altitude()` profile.
-  The names R already took (`"log"`, `"power"`, `"powerlaw"`, `"ekman"`, `"ekmanspiral"`,
-  `"custom"`, `"customlayers"`, any case) still work, and the error lists every name.
-  `boundary_layer_speed_ratio()` now reads the same names in any case; it took only the
-  five model names, in lower case, and their abbreviations (`"lo"`, `"e"`), which are
-  refused now. `solve_request_v1()`'s `effects$wind_shear_model` is the request's own field
-  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`.
   means the bore line.
 - `auto_zero` also steers the launch by `zero_poi_horizontal_m` and `sight_offset_lateral_m`,
   as the CLI's zero does.

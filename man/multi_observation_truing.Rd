@@ -41,9 +41,14 @@ yards), \code{"moa"} (true minutes of angle) or \code{"in"} (inches of drop belo
 sight, a linear tape measurement rather than an angle).}
 
 \item{bc_input}{Your nominal ballistic coefficient (no unit), the starting point of the fit
-and the value kept if BC cannot be fitted. Default 0.25.}
+and the value kept if BC cannot be fitted. Give \code{drag_model} with it: a BC without its
+drag model is an error, since a BC means nothing without the model it was published
+for. Left out together with \code{drag_model}, 0.25 (G1).}
 
-\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
+\item{drag_model}{The drag model \code{bc_input} (and \code{bc_segments}) was published for: \code{"G1"}
+or \code{"G7"}, in any letter case. Required with \code{bc_input} or \code{bc_segments}; the default
+\code{"G1"} goes only with the default BC. (The CLI's \code{true-velocity} reads \code{--bc} without
+\code{--drag-model} as G1.)}
 
 \item{mass_gr}{Bullet mass in grains (default 168).}
 
@@ -64,8 +69,9 @@ the standard (ICAO) temperature for \code{altitude_ft} is used.}
 \item{altitude_ft}{Station altitude in feet (default 0).}
 
 \item{bc_segments}{\code{NULL} (default) or a \code{data.frame} (or list of rows) of velocity bands,
-each with \code{velocity_min} and \code{velocity_max} (fps) and \code{bc_value} (BC for that band; \code{bc}
-is accepted as a synonym). All three are required.}
+each with \code{velocity_min} and \code{velocity_max} (fps) and \code{bc_value} (BC for that band, in
+\code{drag_model}; \code{bc} is accepted as a synonym). All three are required. Needs
+\code{drag_model}.}
 
 \item{dial_cf}{Scope elevation tracking correction factor, no unit, strictly between 0.5 and
 1.5 (default 1, meaning no correction). See the section above. Ignored when
@@ -121,7 +127,7 @@ measurement and is never scaled.
 \examples{
 # Drops in mil from a 168 gr .308, G1 BC 0.475, that really leaves at 2680 fps
 obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.25, 4.45, 9.05))
-fit <- multi_observation_truing(obs, bc_input = 0.475)
+fit <- multi_observation_truing(obs, bc_input = 0.475, drag_model = "G1")
 fit$fitted_mv_fps
 fit$observations
 }

@@ -8,7 +8,9 @@ pdf_card(request, stored_card = NULL, file = NULL)
 }
 \arguments{
 \item{request}{Named list of card settings, as for \code{\link[=come_ups]{come_ups()}}, plus optional \code{pdf}
-label and font options. See \link{card_request}.}
+label and font options. See \link{card_request}. It needs \code{drag_model}, also with
+\code{stored_card}: a stored request that left it out flew G7, so give \code{drag_model = "g7"}
+to reprint it.}
 
 \item{stored_card}{Optional \code{StoredCardV1} list to render pre-computed rows directly.}
 

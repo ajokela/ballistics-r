@@ -19,9 +19,11 @@ identify_bullet_type(
 
 \item{caliber_in}{Bullet diameter, in inches.}
 
-\item{bc_value}{Optional BC value, lb/in^2, in the \code{drag_model}.}
+\item{bc_value}{Optional BC value, lb/in^2, in the \code{drag_model}. Give \code{drag_model} with
+it: a BC without its drag model is an error.}
 
-\item{drag_model}{Drag model string that \code{bc_value} is in.}
+\item{drag_model}{The drag model \code{bc_value} was published for. Required with \code{bc_value};
+the default \code{"G7"} applies only when no BC is given.}
 }
 \value{
 A named list with:

@@ -259,8 +259,9 @@ apply_form_factor <- function(cd_base, bullet_name = NULL, drag_model = "G1", us
 #' schedule use [convert_bc_segments()]).
 #'
 #' @param source_bc Source ballistic coefficient, in lb/in^2 (the usual small-arms unit).
-#' @param source_model Source drag model (e.g. `"G1"`).
-#' @param target_model Target drag model (e.g. `"G7"`).
+#' @param source_model The drag model `source_bc` was published for (e.g. `"G1"`). Required:
+#'   a BC without its drag model is an error.
+#' @param target_model Target drag model (e.g. `"G7"`). Default `"G7"`.
 #' @param mach Mach number (speed divided by the speed of sound) where the two match.
 #' @return A named list (`ScalarBcConversionV1`) of:
 #'   * `schema_version`: integer, currently `1`.
@@ -271,7 +272,10 @@ apply_form_factor <- function(cd_base, bullet_name = NULL, drag_model = "G1", us
 #'   * `conversion_ratio`: `target_cd / source_cd`. The BCs scale by the same ratio:
 #'     `target_bc = source_bc * conversion_ratio` (a G1 BC of 0.5 is about 0.25 in G7 at Mach 2).
 #' @export
-convert_bc_at_mach <- function(source_bc, source_model = "G1", target_model = "G7", mach = 2.0) {
+convert_bc_at_mach <- function(source_bc, source_model, target_model = "G7", mach = 2.0) {
+  if (missing(source_model) && !missing(source_bc)) {
+    .bc_without_model("source_bc", source_bc, "source_model")
+  }
   rust_convert_bc_at_mach(source_bc, source_model, target_model, mach)
 }
 
@@ -281,8 +285,9 @@ convert_bc_at_mach <- function(source_bc, source_model = "G1", target_model = "G
 #' `velocity_fps / speed_of_sound_fps`.
 #'
 #' @param source_bc Source ballistic coefficient, in lb/in^2.
-#' @param source_model Source drag model (e.g. `"G1"`).
-#' @param target_model Target drag model (e.g. `"G7"`).
+#' @param source_model The drag model `source_bc` was published for (e.g. `"G1"`). Required:
+#'   a BC without its drag model is an error.
+#' @param target_model Target drag model (e.g. `"G7"`). Default `"G7"`.
 #' @param velocity_fps Velocity, in feet per second. Always fps, whatever unit system you work in.
 #' @param speed_of_sound_fps Speed of sound, in feet per second (default ICAO standard,
 #'   `340.29 / 0.3048`, about 1116.437 fps, as the CLI's `bc-convert`).
@@ -298,10 +303,13 @@ convert_bc_at_mach <- function(source_bc, source_model = "G1", target_model = "G
 #' r$mach
 #' @export
 convert_bc_at_velocity <- function(source_bc,
-                                   source_model = "G1",
+                                   source_model,
                                    target_model = "G7",
                                    velocity_fps = 2650,
                                    speed_of_sound_fps = 340.29 / 0.3048) {
+  if (missing(source_model) && !missing(source_bc)) {
+    .bc_without_model("source_bc", source_bc, "source_model")
+  }
   rust_convert_bc_at_velocity(source_bc, source_model, target_model, velocity_fps, speed_of_sound_fps)
 }
 
@@ -320,8 +328,9 @@ convert_bc_at_velocity <- function(source_bc,
 #'
 #'   Velocities are ALWAYS fps, with no unit-system option. Bands must not overlap and may be
 #'   given in any order. The bands must lie inside both drag tables' Mach range.
-#' @param source_model Source drag model.
-#' @param target_model Target drag model.
+#' @param source_model The drag model the `bc_value`s were published for. Required: BC
+#'   segments without their drag model are an error.
+#' @param target_model Target drag model. Default `"G7"`.
 #' @param speed_of_sound_fps Speed of sound, in feet per second, used to turn velocity into Mach
 #'   (default about 1116.437 fps).
 #' @return A named list (`BandedBcConversionV1`) of:
@@ -337,9 +346,12 @@ convert_bc_at_velocity <- function(source_bc,
 #'   * `integration_evaluations`: integer count of the model evaluations used.
 #' @export
 convert_bc_segments <- function(segments,
-                                source_model = "G1",
+                                source_model,
                                 target_model = "G7",
                                 speed_of_sound_fps = 340.29 / 0.3048) {
+  if (missing(source_model) && !missing(segments)) {
+    .bc_without_model("segments", segments, "source_model")
+  }
   rust_convert_bc_segments(segments, source_model, target_model, speed_of_sound_fps)
 }
 
@@ -351,7 +363,8 @@ convert_bc_segments <- function(segments,
 #'
 #' @param segments Velocity-banded BC segments: a `data.frame` or list with `velocity_min` and
 #'   `velocity_max` (both fps, always) and `bc_value` (lb/in^2). See [convert_bc_segments()].
-#' @param source_model Source drag model the `bc_value`s are in.
+#' @param source_model The drag model the `bc_value`s were published for. Required: BC
+#'   segments without their drag model are an error.
 #' @param candidates Character vector of candidate drag models to try.
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @return A named list (`BcFamilyRecommendationV1`) of:
@@ -364,9 +377,12 @@ convert_bc_segments <- function(segments,
 #'   * `recommended`: the first entry of `fits`, the best candidate.
 #' @export
 recommend_bc_family <- function(segments,
-                                source_model = "G1",
+                                source_model,
                                 candidates = c("G1", "G7", "G8"),
                                 speed_of_sound_fps = 340.29 / 0.3048) {
+  if (missing(source_model) && !missing(segments)) {
+    .bc_without_model("segments", segments, "source_model")
+  }
   rust_recommend_bc_family(segments, source_model, as.character(candidates), speed_of_sound_fps)
 }
 
@@ -376,8 +392,9 @@ recommend_bc_family <- function(segments,
 #'
 #' @param segments Velocity-banded BC segments: a `data.frame` or list with `velocity_min` and
 #'   `velocity_max` (both fps, always) and `bc_value` (lb/in^2). See [convert_bc_segments()].
-#' @param source_model Source drag model.
-#' @param target_model Target drag model for the conversion.
+#' @param source_model The drag model the `bc_value`s were published for. Required: BC
+#'   segments without their drag model are an error.
+#' @param target_model Target drag model for the conversion. Default `"G7"`.
 #' @param candidates Character vector of candidate drag models for the recommendation.
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @param format Optional output format. `NULL` returns a list; `"table"`, `"csv"` or `"json"`
@@ -387,11 +404,14 @@ recommend_bc_family <- function(segments,
 #'   [recommend_bc_family()]). Otherwise a character string.
 #' @export
 analyze_bc_segments <- function(segments,
-                                source_model = "G1",
+                                source_model,
                                 target_model = "G7",
                                 candidates = c("G1", "G7", "G8"),
                                 speed_of_sound_fps = 340.29 / 0.3048,
                                 format = NULL) {
+  if (missing(source_model) && !missing(segments)) {
+    .bc_without_model("segments", segments, "source_model")
+  }
   rust_analyze_bc_segments(
     segments, source_model, target_model, as.character(candidates), speed_of_sound_fps, format
   )
@@ -409,8 +429,9 @@ analyze_bc_segments <- function(segments,
 #' @param model Bullet model string (e.g. `"ELD-M"`, `"SMK"`), which the type guess reads.
 #'   Default `""`, no model name, as the CLI: the type is then guessed from the weight,
 #'   caliber and BC alone.
-#' @param drag_model The drag model `base_bc` is in: `"G1"` (default, as the CLI) or another
-#'   model such as `"G7"`.
+#' @param drag_model The drag model `base_bc` was published for, such as `"G1"` or `"G7"`.
+#'   Required: a BC without its drag model is an error. (The CLI's `generate-bc-segments`
+#'   reads `-b` without `--drag-model` as G1.)
 #' @return A `data.frame` with one row per band, the fastest first, and columns `velocity_min`
 #'   and `velocity_max` (feet per second, always) and `bc_value` (lb/in^2). It can be passed as
 #'   `bc_segments_data` in [ballistic_inputs()].
@@ -419,7 +440,10 @@ estimate_bc_segments <- function(base_bc,
                                  caliber_in = 0.308,
                                  weight_grains = 168,
                                  model = "",
-                                 drag_model = "G1") {
+                                 drag_model) {
+  if (missing(drag_model) && !missing(base_bc)) {
+    .bc_without_model("base_bc", base_bc, "drag_model")
+  }
   rust_estimate_bc_segments(base_bc, caliber_in, weight_grains, model, drag_model)
 }
 
@@ -428,8 +452,10 @@ estimate_bc_segments <- function(base_bc,
 #' @param model Bullet model string.
 #' @param weight_grains Bullet weight, in grains.
 #' @param caliber_in Bullet diameter, in inches.
-#' @param bc_value Optional BC value, lb/in^2, in the `drag_model`.
-#' @param drag_model Drag model string that `bc_value` is in.
+#' @param bc_value Optional BC value, lb/in^2, in the `drag_model`. Give `drag_model` with
+#'   it: a BC without its drag model is an error.
+#' @param drag_model The drag model `bc_value` was published for. Required with `bc_value`;
+#'   the default `"G7"` applies only when no BC is given.
 #' @return A named list with:
 #'   * `bullet_type`: a class name such as `"MatchBoatTail"`, `"MatchFlatBase"`,
 #'     `"HuntingBoatTail"`, `"HuntingFlatBase"`, `"VldHighBc"`, `"Hybrid"`, `"FMJ"`,
@@ -444,6 +470,9 @@ identify_bullet_type <- function(model = "Match",
                                  caliber_in = 0.308,
                                  bc_value = NULL,
                                  drag_model = "G7") {
+  if (missing(drag_model) && !is.null(bc_value)) {
+    .bc_without_model("bc_value", bc_value, "drag_model")
+  }
   rust_identify_bullet_type(model, weight_grains, caliber_in, bc_value, drag_model)
 }
 
@@ -455,7 +484,8 @@ identify_bullet_type <- function(model = "Match",
 #' @param caliber_in Bullet diameter, in inches.
 #' @param weight_grains Bullet mass, in grains.
 #' @param bc Nominal ballistic coefficient, lb/in^2.
-#' @param drag_model Drag model string (any case) that `bc` is in.
+#' @param drag_model The drag model `bc` was published for (any case). Required: a BC without
+#'   its drag model is an error.
 #' @param velocity_fps Optional velocity, in feet per second, to compute the multiplier and
 #'   corrected BC. With `NULL`, `multiplier` and `corrected_bc` are `NULL`.
 #' @return A named list with `cluster_id` (integer 0 to 3), `cluster_name` (`"Standard
@@ -467,8 +497,9 @@ identify_bullet_type <- function(model = "Match",
 cluster_bc_predict <- function(caliber_in,
                                weight_grains,
                                bc,
-                               drag_model = "G1",
+                               drag_model,
                                velocity_fps = NULL) {
+  if (missing(drag_model) && !missing(bc)) .bc_without_model("bc", bc, "drag_model")
   rust_cluster_bc_predict(caliber_in, weight_grains, bc, drag_model, velocity_fps)
 }
 

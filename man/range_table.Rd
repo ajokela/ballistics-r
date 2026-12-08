@@ -8,8 +8,8 @@ range_table(request)
 }
 \arguments{
 \item{request}{Named list of card settings. See \link{card_request} for every field and its
-unit; the required ones are \code{muzzle_velocity}, \code{ballistic_coefficient}, \code{mass},
-\code{diameter}, \code{zero_distance}, \code{start}, \code{end} and \code{step}.}
+unit; the required ones are \code{muzzle_velocity}, \code{ballistic_coefficient}, \code{drag_model},
+\code{mass}, \code{diameter}, \code{zero_distance}, \code{start}, \code{end} and \code{step}.}
 }
 \value{
 A \code{"ballistics_card"} list (described under \link{card_request}) whose rows hold

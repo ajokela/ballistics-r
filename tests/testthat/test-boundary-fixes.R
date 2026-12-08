@@ -11,7 +11,7 @@ hold_row <- function(load, ...) {
 hold_base <- list(muzzle_velocity_mps = 800, bc = 0.25, drag_model = "G7", mass_kg = 0.011,
                   diameter_m = 0.00782, zero_distance_m = 100, sight_height_m = 0.0381,
                   humidity_pct = 50)
-hold_min <- list(muzzle_velocity_mps = 800, bc = 0.25, mass_kg = 0.011,
+hold_min <- list(muzzle_velocity_mps = 800, bc = 0.25, drag_model = "G1", mass_kg = 0.011,
                  diameter_m = 0.00782, zero_distance_m = 100)
 
 si_inputs <- function() {
@@ -41,15 +41,15 @@ test_that("solve_robust_hold flies temperature_c / pressure_hpa as typed", {
   expect_equal(p[["wind"]], -3.1594667963040552, tolerance = 1e-9)
 })
 
-test_that("solve_robust_hold defaults are G1 and a 50 mm sight (2 in imperial)", {
+test_that("solve_robust_hold defaults to a 50 mm sight (2 in imperial)", {
   a <- hold_row(hold_min)
-  b <- hold_row(modifyList(hold_min, list(sight_height_m = 0.05, drag_model = "G1")))
+  b <- hold_row(modifyList(hold_min, list(sight_height_m = 0.05)))
   expect_equal(unname(a), unname(b), tolerance = 1e-12)
   expect_equal(a[["elev"]], 16.437678318627952, tolerance = 1e-9)
   expect_equal(a[["wind"]], -7.414229442985591, tolerance = 1e-9)
   # imperial default is 2 in = 0.0508 m
   ai <- hold_row(hold_min, units = "imperial")
-  bi <- hold_row(modifyList(hold_min, list(sight_height_m = 0.0508, drag_model = "G1")), units = "imperial")
+  bi <- hold_row(modifyList(hold_min, list(sight_height_m = 0.0508)), units = "imperial")
   expect_equal(unname(ai), unname(bi), tolerance = 1e-12)
 })
 
@@ -76,7 +76,7 @@ test_that("resolve_projectile_shape is case-insensitive and rejects unknown mode
 })
 
 test_that("cluster_bc_predict with G1 and a velocity leaves the BC unchanged", {
-  r <- cluster_bc_predict(0.308, 168, 0.475, velocity_fps = 1800)
+  r <- cluster_bc_predict(0.308, 168, 0.475, "G1", velocity_fps = 1800)
   expect_equal(r$multiplier, 1)
   expect_equal(r$corrected_bc, 0.475, tolerance = 1e-12)
 })
@@ -137,7 +137,7 @@ test_that("aerodynamic jump helpers use consistent units", {
                          twist_rate_calibers = 10 / 0.308)
   expect_equal(s, abs(j1$vertical_jump_moa), tolerance = 1e-5)
 
-  expect_equal(quick_drop_estimate(2700, 300, 168, 0.475), 25.0, tolerance = 1e-3)
+  expect_equal(quick_drop_estimate(2700, 300, 168, 0.475, "G1"), 25.0, tolerance = 1e-3)
 })
 
 test_that("pitch damping / moment of inertia type aliases and validation", {
@@ -159,7 +159,8 @@ test_that("imperial powder temperature and sensitivity are converted", {
   expect_equal(r$impact_velocity, 2510.22, tolerance = 1e-4)
 
   # uncertainty path: powder_temp == temperature is a no-op; a hot powder temp is not
-  base <- ballistic_inputs(bc_value = 0.475, bullet_mass = 168, muzzle_velocity = 2700,
+  base <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", bullet_mass = 168,
+                           muzzle_velocity = 2700,
                            bullet_diameter = 0.308, target_distance = 300, temperature = 59,
                            muzzle_height = 59.055, ground_threshold = 0)
   p <- list(num_simulations = 10, velocity_std_dev = 0, target_distance = 300)
@@ -183,8 +184,8 @@ test_that("errors raised inside R callbacks propagate", {
 })
 
 test_that("print(compute_wez) lists P(hit) per range", {
-  w <- compute_wez(velocity = 807.72, angle = 0.05, bc = 0.243, mass = 0.010886,
-                   diameter = 0.0078232, num_sims = 10, target_size = "30x50",
+  w <- compute_wez(velocity = 807.72, angle = 0.05, bc = 0.243, drag_model = "G7",
+                   mass = 0.010886, diameter = 0.0078232, num_sims = 10, target_size = "30x50",
                    wez_start = 100, wez_end = 300, wez_step = 100)
   out <- capture.output(print(w))
   expect_true(any(grepl("p_hit", out, fixed = TRUE)))

@@ -36,7 +36,8 @@ value at that altitude; or uniform air, a list of \code{density_kg_m3} and
 \code{speed_of_sound_mps}. \code{NULL} is sea-level standard air (15 °C, 1013.25 hPa, 50 \%).}
 
 \item{wind_segments}{Optional wind segments (\code{speed_kmh}, \code{angle_deg}, \code{until_m}, optional
-\code{vertical_mps}); see \link{wind_segments}.}
+\code{vertical_mps}); see \link{wind_segments}. A segment with a speed beside \code{inputs}'
+\code{wind_layers} is an error: the layers are the wind.}
 
 \item{atmo_segments}{Optional air that changes with range: a \code{data.frame} of
 \code{temperature_c}, \code{pressure_hpa}, \code{humidity_percent} and \code{until_m}.}
@@ -57,4 +58,11 @@ and \code{ground}; each is empty when the event did not happen.
 \description{
 Exposes \verb{ballistics_engine::fast_trajectory::fast_integrate} and
 \code{fast_integrate_with_segments}.
+}
+\details{
+\code{inputs}' wind shear is flown as in \code{\link[=ballistic_inputs]{ballistic_inputs()}}. Shear that cannot be
+flown (\code{"ekman_spiral"} without a latitude at least 5 degrees from the equator,
+\code{"custom_layers"} without valid \code{wind_layers}, layers with another model or beside a wind
+speed) is an error, in the engine's words: the engine's fast integrator itself would
+return only the launch point.
 }

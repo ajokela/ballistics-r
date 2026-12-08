@@ -74,12 +74,28 @@
 #'     `enable_wind_shear`, `enable_pitch_damping`, `enable_precession_nutation`,
 #'     `enable_aerodynamic_jump`.
 #'   * `wind_shear_model`, read when `enable_wind_shear = TRUE`: `"power_law"` (default, as the
-#'     CLI's `--enable-wind-shear`), `"logarithmic"` or `"none"`, any case. Every alias the CLI's
-#'     `--wind-shear-model` takes is read too: `"power-law"`, `"powerlaw"` and `"exponential"`;
-#'     `"ekman-spiral"` and `"ekman"`; `"custom-layers"` and `"custom"`; and also `"log"`,
-#'     `"power"`, `"ekmanspiral"` and `"customlayers"`. `"ekman_spiral"` and `"custom_layers"`
-#'     are read but no solver applies them, so flying either with `enable_wind_shear = TRUE` is
-#'     an error, as on the CLI (through 0.51.0.1 they flew with no shear at all).
+#'     CLI's `--enable-wind-shear`), `"logarithmic"`, `"ekman_spiral"`, `"custom_layers"` or
+#'     `"none"`, any case. Every alias the CLI's `--wind-shear-model` takes is read too:
+#'     `"power-law"`, `"powerlaw"` and `"exponential"`; `"ekman-spiral"` and `"ekman"`;
+#'     `"custom-layers"` and `"custom"`; and also `"log"`, `"power"`, `"ekmanspiral"` and
+#'     `"customlayers"`. Any other name is an error.
+#'     - `"ekman_spiral"` is the atmospheric boundary layer the CLI flies: the `"logarithmic"`
+#'       profile, exactly, up to the top of the surface layer (104.5 m above the ground for a
+#'       10 mph wind at 45 degrees), and above it an Ekman spiral that turns the wind with
+#'       height, veering (turning clockwise) north of the equator and backing south of it, and
+#'       strengthens it to the geostrophic wind. It reads `latitude`, which must be given and at
+#'       least 5 degrees from the equator, or the call is an error; `enable_coriolis` need not
+#'       be on.
+#'     - `"custom_layers"` flies `wind_layers` and needs them.
+#'   * `wind_layers`: the winds by height that `"custom_layers"` flies, as the CLI's
+#'     `--wind-layer SPEED:ANGLE:HEIGHT`. A `data.frame` with one row per layer and the columns
+#'     `height` (above the ground: m, or feet in imperial), `speed` (m/s, or mph in imperial)
+#'     and `direction` (radians in both unit systems, the direction the wind blows FROM, as
+#'     `wind_angle`). The wind is interpolated linearly, component by component, between the
+#'     layers' heights and held beyond them. The layers are the wind, so give them with
+#'     `enable_wind_shear = TRUE` and `wind_shear_model = "custom_layers"` and without a wind
+#'     speed or wind segments; anything else is an error, and so are two layers at one height
+#'     and a negative or non-finite height or speed.
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
 #'     `bc_value`, which needs `bc_type`; `custom_drag_table`, a `data.frame` of `mach` and
@@ -301,12 +317,14 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
     # ground, not a zero offset, so it does not move the zero (zero_poi_vertical_m does).
     # The zero is the rifle's, solved on a level range without the shot's Coriolis, as the
     # CLI's `trajectory --auto-zero` and the browser terminal solve it: the shot's slope, cant,
-    # latitude and bearing belong to the shot, not to the day the rifle was zeroed.
+    # latitude and bearing belong to the shot, not to the day the rifle was zeroed. The latitude
+    # stays when the "ekman_spiral" shear reads it (the engine's `clear_shot_coriolis()`): it is
+    # the wind's, not only the Coriolis effect's.
     zero_si <- inp_si
     zero_si[["shooting_angle"]] <- 0
     zero_si[["cant_angle"]] <- 0
     zero_si[["enable_coriolis"]] <- FALSE
-    zero_si[["latitude"]] <- NULL
+    if (!.ekman_reads_latitude(zero_si)) zero_si[["latitude"]] <- NULL
     zero_si[["shot_azimuth"]] <- 0
     inp_si[["muzzle_angle"]] <- rust_calculate_zero_angle(zero_si, zd, NULL, w_si, a_si, FALSE)
     # The engine's `windage_zero_bias_rad`: a zero copied onto separate flight inputs must
@@ -360,22 +378,28 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'     sea-level-corrected altimeter setting, reduced to the station using `altitude_m`).
 #'   * `relative_humidity`: a FRACTION from 0 to 1 (0.5 = 50 %).
 #'   * `altitude_m`: the station altitude (m).
-#'   * `latitude_rad`: radians, positive north; required by `effects$coriolis`.
+#'   * `latitude_rad`: radians, positive north; required by `effects$coriolis` and by
+#'     `effects$wind_shear_model = "ekman_spiral"` (at least 5 degrees from the equator).
 #' @param wind Named list. An empty list ([as_json_object()], the default) is still air. A
 #'   constant wind gives `speed_mps` and `direction_from_rad` (radians, the direction the wind
 #'   blows FROM: 0 = headwind, `pi / 2` = from the right), and optionally
 #'   `vertical_speed_mps` (positive up). Wind that changes with range gives instead
 #'   `segments`, a list of segments each with `until_distance_m` (where it ends),
 #'   `speed_mps`, `direction_from_rad` and optional `vertical_speed_mps`. Note these names
-#'   differ from [wind_segments] (km/h and degrees). `wind_reference = "compass"` reads every
+#'   differ from [wind_segments] (km/h and degrees). Winds by height, for
+#'   `effects$wind_shear_model = "custom_layers"`, give instead `layers`, a list of layers each
+#'   with `height_m` (above the ground), `speed_mps` and `direction_from_rad`; they are the
+#'   wind, so not with a speed or segments. `wind_reference = "compass"` reads every
 #'   direction as a compass bearing, which then needs `shot.shot_azimuth_rad`.
 #' @param solver Named list: `method` (`"rk45"`, the default, `"rk4"` or `"euler"`) and
 #'   `time_step_s` (the fixed step for RK4 and Euler, s).
 #' @param effects Named list of `TRUE`/`FALSE` switches, all off by default: `coriolis`
 #'   (needs `atmosphere$latitude_rad`), `magnus`, `enhanced_spin_drift` (not with `magnus`),
 #'   `aerodynamic_jump`; and `wind_shear_model`: `"none"` (default), `"logarithmic"`,
-#'   `"power_law"` or `"ekman_spiral"`, spelled exactly so (the request's own names; the
-#'   aliases [ballistic_inputs()] reads, such as `"power-law"`, are refused here).
+#'   `"power_law"`, `"ekman_spiral"` (needs `atmosphere$latitude_rad`) or `"custom_layers"`
+#'   (needs `wind$layers`), spelled exactly so (the request's own names; the aliases
+#'   [ballistic_inputs()] reads, such as `"power-law"`, are refused here). Each is flown as
+#'   [ballistic_inputs()] describes it.
 #' @param sampling Named list: `interval_m`, the spacing of the output rows (m).
 #' @return A named list of the request blocks `schema_version`, `projectile`, `rifle`,
 #'   `shot`, `atmosphere`, `wind`, `solver`, `effects` and `sampling`. Edit it before passing
@@ -720,10 +744,16 @@ resolve_powder_velocity <- function(base_velocity_mps,
 #'   value at that altitude; or uniform air, a list of `density_kg_m3` and
 #'   `speed_of_sound_mps`. `NULL` is sea-level standard air (15 °C, 1013.25 hPa, 50 %).
 #' @param wind_segments Optional wind segments (`speed_kmh`, `angle_deg`, `until_m`, optional
-#'   `vertical_mps`); see [wind_segments].
+#'   `vertical_mps`); see [wind_segments]. A segment with a speed beside `inputs`'
+#'   `wind_layers` is an error: the layers are the wind.
 #' @param atmo_segments Optional air that changes with range: a `data.frame` of
 #'   `temperature_c`, `pressure_hpa`, `humidity_percent` and `until_m`.
 #' @param query_times Optional numeric vector of times (s) at which to interpolate the state.
+#' @details `inputs`' wind shear is flown as in [ballistic_inputs()]. Shear that cannot be
+#'   flown (`"ekman_spiral"` without a latitude at least 5 degrees from the equator,
+#'   `"custom_layers"` without valid `wind_layers`, layers with another model or beside a wind
+#'   speed) is an error, in the engine's words: the engine's fast integrator itself would
+#'   return only the launch point.
 #' @return A list:
 #'   * `success`: `TRUE` when the integration finished.
 #'   * `trajectory`: a `data.frame` of `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s),
@@ -779,10 +809,18 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
 #'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
 #'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
-#'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"` or
-#'     `"none"`, or any alias [ballistic_inputs()] lists for `wind_shear_model`;
-#'     `"ekman_spiral"` and `"custom_layers"` are an error with `enable_wind_shear = TRUE`, as
-#'     there.
+#'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
+#'     `"ekman_spiral"`, `"custom_layers"` or `"none"`, or any alias [ballistic_inputs()] lists
+#'     for `wind_shear_model`, flown as there.
+#'   * `latitude_deg`: degrees, positive north. `"ekman_spiral"` needs it, at least 5 degrees
+#'     from the equator.
+#'   * `wind_layers`: the layers `"custom_layers"` flies, a `data.frame` with the columns
+#'     `altitude_m` (above the ground), `speed_mps` and `direction_deg` (the direction the wind
+#'     blows FROM: 0 = headwind, 90 = from the right). They are the wind: a wind segment with
+#'     a speed beside them is an error, as are layers without that model.
+#'
+#'   Shear that cannot be flown (an unknown model, `"ekman_spiral"` without a usable latitude,
+#'   `"custom_layers"` without valid layers) is an error, never flown as another model.
 #' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).

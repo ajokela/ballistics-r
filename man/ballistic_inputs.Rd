@@ -103,12 +103,30 @@ offset at the zero distance, positive high and right.
 \code{enable_wind_shear}, \code{enable_pitch_damping}, \code{enable_precession_nutation},
 \code{enable_aerodynamic_jump}.
 \item \code{wind_shear_model}, read when \code{enable_wind_shear = TRUE}: \code{"power_law"} (default, as the
-CLI's \code{--enable-wind-shear}), \code{"logarithmic"} or \code{"none"}, any case. Every alias the CLI's
-\code{--wind-shear-model} takes is read too: \code{"power-law"}, \code{"powerlaw"} and \code{"exponential"};
-\code{"ekman-spiral"} and \code{"ekman"}; \code{"custom-layers"} and \code{"custom"}; and also \code{"log"},
-\code{"power"}, \code{"ekmanspiral"} and \code{"customlayers"}. \code{"ekman_spiral"} and \code{"custom_layers"}
-are read but no solver applies them, so flying either with \code{enable_wind_shear = TRUE} is
-an error, as on the CLI (through 0.51.0.1 they flew with no shear at all).
+CLI's \code{--enable-wind-shear}), \code{"logarithmic"}, \code{"ekman_spiral"}, \code{"custom_layers"} or
+\code{"none"}, any case. Every alias the CLI's \code{--wind-shear-model} takes is read too:
+\code{"power-law"}, \code{"powerlaw"} and \code{"exponential"}; \code{"ekman-spiral"} and \code{"ekman"};
+\code{"custom-layers"} and \code{"custom"}; and also \code{"log"}, \code{"power"}, \code{"ekmanspiral"} and
+\code{"customlayers"}. Any other name is an error.
+\itemize{
+\item \code{"ekman_spiral"} is the atmospheric boundary layer the CLI flies: the \code{"logarithmic"}
+profile, exactly, up to the top of the surface layer (104.5 m above the ground for a
+10 mph wind at 45 degrees), and above it an Ekman spiral that turns the wind with
+height, veering (turning clockwise) north of the equator and backing south of it, and
+strengthens it to the geostrophic wind. It reads \code{latitude}, which must be given and at
+least 5 degrees from the equator, or the call is an error; \code{enable_coriolis} need not
+be on.
+\item \code{"custom_layers"} flies \code{wind_layers} and needs them.
+}
+\item \code{wind_layers}: the winds by height that \code{"custom_layers"} flies, as the CLI's
+\verb{--wind-layer SPEED:ANGLE:HEIGHT}. A \code{data.frame} with one row per layer and the columns
+\code{height} (above the ground: m, or feet in imperial), \code{speed} (m/s, or mph in imperial)
+and \code{direction} (radians in both unit systems, the direction the wind blows FROM, as
+\code{wind_angle}). The wind is interpolated linearly, component by component, between the
+layers' heights and held beyond them. The layers are the wind, so give them with
+\code{enable_wind_shear = TRUE} and \code{wind_shear_model = "custom_layers"} and without a wind
+speed or wind segments; anything else is an error, and so are two layers at one height
+and a negative or non-finite height or speed.
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
 \code{bc_value}, which needs \code{bc_type}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and

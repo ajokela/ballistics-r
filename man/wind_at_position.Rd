@@ -30,8 +30,14 @@ the ground; never less than 1). The vertical wind is not scaled. Default \code{F
 \code{"ekman-spiral"}, \code{"ekmanspiral"}, \code{"ekman"}), \code{"custom_layers"} (or \code{"custom-layers"},
 \code{"customlayers"}, \code{"custom"}) or \code{"none"}, any case: every name the CLI's
 \code{--wind-shear-model} takes, and a few more. Any other name is an error (the engine
-itself would fly it as no shear). Only \code{"logarithmic"} and \code{"power_law"} change the
-wind here; the other names leave it as the segment gives it.
+itself would fly it as no shear). \code{"logarithmic"} and \code{"power_law"} scale the wind.
+This function takes no latitude and no layers, so \code{"ekman_spiral"} gives the Ekman
+model's surface layer, the \code{"logarithmic"} wind, at every height: that is the model's
+wind up to the top of its surface layer (104.5 m above the ground for a 10 mph wind at
+45 degrees), but above it the model turns and strengthens the wind, which this function
+does not; \code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}} or \code{\link[=wind_shear_sock_vector]{wind_shear_sock_vector()}} with a profile's
+\code{latitude_deg} gives it, as the solvers fly it. \code{"custom_layers"} and \code{"none"} leave the
+wind as the segment gives it (\code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}} gives a layered wind).
 Used only when \code{enable_wind_shear} is \code{TRUE}, but the name is checked either way.}
 
 \item{shooter_altitude_m}{Site altitude above sea level, in metres. It is accepted but

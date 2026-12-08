@@ -64,6 +64,9 @@ fn parse_wind_shear_profile(robj: &Robj) -> Result<WindShearProfile> {
             prof.geostrophic_wind = Some(parse_wind_layer(gw)?);
         }
     }
+    if let Some(v) = get_f64(&m, "latitude_deg")? {
+        prof.latitude_deg = Some(v);
+    }
     if let Some(cl) = m.get("custom_layers") {
         if !cl.is_null() {
             if cl.inherits("data.frame") && cl.is_list() {
@@ -91,6 +94,22 @@ fn parse_wind_shear_profile(robj: &Robj) -> Result<WindShearProfile> {
                 prof.custom_layers = layers;
             }
         }
+    }
+    Ok(prof)
+}
+
+/// A profile that can give its wind, or the engine's reason it cannot: an `ekman_spiral`
+/// profile without a latitude at least 5 degrees from the equator (or a geostrophic wind), or a
+/// `custom_layers` profile without valid layers. The engine's unchecked profile would carry the
+/// logarithmic surface layer to every height, or the surface wind, instead.
+fn checked_wind_shear_profile(robj: &Robj) -> Result<WindShearProfile> {
+    let prof = parse_wind_shear_profile(robj)?;
+    if matches!(
+        prof.model,
+        WindShearModel::EkmanSpiral | WindShearModel::CustomLayers
+    ) {
+        prof.try_wind_at_altitude(prof.reference_height)
+            .map_err(|e| err_msg(e.to_string()))?;
     }
     Ok(prof)
 }
@@ -365,7 +384,7 @@ fn rust_boundary_layer_speed_ratio(height_rel_launch_m: Doubles, model: &str) ->
 
 #[extendr]
 fn rust_wind_shear_at_altitude(profile: Robj, altitudes_m: Doubles) -> Result<Robj> {
-    let prof = parse_wind_shear_profile(&profile)?;
+    let prof = checked_wind_shear_profile(&profile)?;
     let n = altitudes_m.len();
     let mut wx = Vec::with_capacity(n);
     let mut wy = Vec::with_capacity(n);
@@ -376,7 +395,9 @@ fn rust_wind_shear_at_altitude(profile: Robj, altitudes_m: Doubles) -> Result<Ro
             wy.push(Rfloat::na());
             wz.push(Rfloat::na());
         } else {
-            let v = prof.get_wind_at_altitude(a.0);
+            let v = prof
+                .try_wind_at_altitude(a.0)
+                .map_err(|e| err_msg(e.to_string()))?;
             wx.push(Rfloat::from(v.x));
             wy.push(Rfloat::from(v.y));
             wz.push(Rfloat::from(v.z));
@@ -439,7 +460,7 @@ fn rust_wind_shear_sock_vector(
     let prof = if shear_profile.is_null() {
         None
     } else {
-        Some(parse_wind_shear_profile(&shear_profile)?)
+        Some(checked_wind_shear_profile(&shear_profile)?)
     };
     let sock = WindShearWindSock::with_shooter_altitude(segs, prof, shooter_altitude_m);
     let v = sock.vector_for_position(p);

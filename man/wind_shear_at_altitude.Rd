@@ -26,16 +26,29 @@ Default 10. Used by \code{"logarithmic"} and \code{"power_law"}.
 grass). Used by \code{"logarithmic"}: the wind is 0 at or below this height.
 \item \code{power_exponent}: the exponent for \code{"power_law"}, no unit. Default 1/7 (about
 0.143). The wind is 0 at or below 0 m.
-\item \code{geostrophic_wind}: for \code{"ekman_spiral"}, the wind from 1000 m up, a list like
-\code{surface_wind}. Default: 1.5 times the surface speed, from a direction 30 degrees
-larger than the surface direction. Below 1000 m the speed and direction change in a
-straight line from the surface wind to it.
+\item \code{latitude_deg}: for \code{"ekman_spiral"}, the latitude in degrees, positive north. It
+sets the Ekman layer's depth, its geostrophic wind and which way it turns. Required
+(unless \code{geostrophic_wind} is given), at least 5 degrees from the equator.
+\item \code{"ekman_spiral"} is the engine's (and the CLI's) boundary layer: \code{surface_wind} is the
+wind at \code{reference_height}; up to the top of the surface layer (a tenth of the layer's
+depth: 104.5 m for a 10 mph wind at 45 degrees) the wind is the \code{"logarithmic"}
+profile, and above it an Ekman spiral turns and strengthens it to the geostrophic wind at
+the top of the layer (1045 m), veering (clockwise) north of the equator and backing
+south of it, and holds it above.
+\item \code{geostrophic_wind}: for \code{"ekman_spiral"}, the top of the boundary layer given instead
+of the latitude, a list like \code{surface_wind}: \code{speed_mps} the geostrophic wind,
+\code{direction_deg} the direction it blows FROM and \code{altitude_m} the layer's depth (above
+0 m). Default: from the latitude.
 \item \code{custom_layers}: for \code{"custom_layers"}, a \code{data.frame} (or list of lists) with
-columns \code{altitude_m} (metres, lowest first), \code{speed_mps} (m/s) and \code{direction_deg}
-(degrees, wind FROM). The wind between layers is mixed in a straight line; below the
-first layer and above the last one it holds that layer's wind. With no layers the
-surface wind is used.
-}}
+columns \code{altitude_m} (metres), \code{speed_mps} (m/s) and \code{direction_deg} (degrees, wind
+FROM). The wind between layers is mixed in a straight line, component by component;
+below the first layer and above the last one it holds that layer's wind. Required: no
+layers, two at one height, or a negative or non-finite height or speed is an error.
+}
+
+An \code{"ekman_spiral"} profile without a usable latitude (or geostrophic wind) or a
+\code{"custom_layers"} profile without valid layers is an error, here and in
+\code{\link[=wind_shear_sock_vector]{wind_shear_sock_vector()}}.}
 
 \item{altitudes_m}{Numeric vector of heights above the ground, in metres.}
 }

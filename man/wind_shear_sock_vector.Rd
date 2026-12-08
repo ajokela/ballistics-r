@@ -17,7 +17,11 @@ but with the speed in m/s (\code{speed_mps}): \code{angle_deg} is the direction 
 FROM (0 = headwind, 90 = from the right) and \code{until_m} the metres downrange where each
 segment ends.}
 
-\item{shear_profile}{Optional \code{WindShearProfile} list.}
+\item{shear_profile}{Optional \code{WindShearProfile} list, as for \code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}}.
+An \code{"ekman_spiral"} profile scales and turns the segment's wind (or \code{surface_wind}, where
+no segment blows) as the solvers do, and needs its \code{latitude_deg} (or a
+\code{geostrophic_wind}); a \code{"custom_layers"} profile replaces the horizontal wind with its
+layers. Either one without them is an error.}
 
 \item{shooter_altitude_m}{Site altitude (m).}
 

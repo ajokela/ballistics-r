@@ -268,7 +268,10 @@ compass_to_shooter_bearing <- function(bearing, shot_azimuth, radians = FALSE) {
 #'   in metres. Negative is below it.
 #' @param model `"logarithmic"` (the default), `"power_law"` (exponent 1/7), or one of
 #'   `"none"`, `"ekman_spiral"`, `"custom_layers"`, which have no ratio of this kind and
-#'   always give 1. Any case, and the CLI's `--wind-shear-model` aliases are read too:
+#'   always give 1. The Ekman model's wind also turns with height and depends on the latitude,
+#'   so no single ratio describes it: below the top of its surface layer it is the
+#'   `"logarithmic"` ratio, and [wind_shear_at_altitude()] with a `latitude_deg` gives it at
+#'   any height. Any case, and the CLI's `--wind-shear-model` aliases are read too:
 #'   `"log"`; `"power-law"`, `"powerlaw"`, `"power"` and `"exponential"`; `"ekman-spiral"`,
 #'   `"ekmanspiral"` and `"ekman"`; `"custom-layers"`, `"customlayers"` and `"custom"`.
 #'   Another name is an error.
@@ -305,15 +308,28 @@ boundary_layer_speed_ratio <- function(height_rel_launch_m, model = "logarithmic
 #'     grass). Used by `"logarithmic"`: the wind is 0 at or below this height.
 #'   * `power_exponent`: the exponent for `"power_law"`, no unit. Default 1/7 (about
 #'     0.143). The wind is 0 at or below 0 m.
-#'   * `geostrophic_wind`: for `"ekman_spiral"`, the wind from 1000 m up, a list like
-#'     `surface_wind`. Default: 1.5 times the surface speed, from a direction 30 degrees
-#'     larger than the surface direction. Below 1000 m the speed and direction change in a
-#'     straight line from the surface wind to it.
+#'   * `latitude_deg`: for `"ekman_spiral"`, the latitude in degrees, positive north. It
+#'     sets the Ekman layer's depth, its geostrophic wind and which way it turns. Required
+#'     (unless `geostrophic_wind` is given), at least 5 degrees from the equator.
+#'   * `"ekman_spiral"` is the engine's (and the CLI's) boundary layer: `surface_wind` is the
+#'     wind at `reference_height`; up to the top of the surface layer (a tenth of the layer's
+#'     depth: 104.5 m for a 10 mph wind at 45 degrees) the wind is the `"logarithmic"`
+#'     profile, and above it an Ekman spiral turns and strengthens it to the geostrophic wind at
+#'     the top of the layer (1045 m), veering (clockwise) north of the equator and backing
+#'     south of it, and holds it above.
+#'   * `geostrophic_wind`: for `"ekman_spiral"`, the top of the boundary layer given instead
+#'     of the latitude, a list like `surface_wind`: `speed_mps` the geostrophic wind,
+#'     `direction_deg` the direction it blows FROM and `altitude_m` the layer's depth (above
+#'     0 m). Default: from the latitude.
 #'   * `custom_layers`: for `"custom_layers"`, a `data.frame` (or list of lists) with
-#'     columns `altitude_m` (metres, lowest first), `speed_mps` (m/s) and `direction_deg`
-#'     (degrees, wind FROM). The wind between layers is mixed in a straight line; below the
-#'     first layer and above the last one it holds that layer's wind. With no layers the
-#'     surface wind is used.
+#'     columns `altitude_m` (metres), `speed_mps` (m/s) and `direction_deg` (degrees, wind
+#'     FROM). The wind between layers is mixed in a straight line, component by component;
+#'     below the first layer and above the last one it holds that layer's wind. Required: no
+#'     layers, two at one height, or a negative or non-finite height or speed is an error.
+#'
+#'   An `"ekman_spiral"` profile without a usable latitude (or geostrophic wind) or a
+#'   `"custom_layers"` profile without valid layers is an error, here and in
+#'   [wind_shear_sock_vector()].
 #' @param altitudes_m Numeric vector of heights above the ground, in metres.
 #' @return A `data.frame`, one row per altitude, with columns `altitude_m` (the heights you
 #'   gave), `wx` (m/s along downrange; negative is a headwind), `wy` (m/s up; always 0) and
@@ -344,8 +360,14 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 #'   `"ekman-spiral"`, `"ekmanspiral"`, `"ekman"`), `"custom_layers"` (or `"custom-layers"`,
 #'   `"customlayers"`, `"custom"`) or `"none"`, any case: every name the CLI's
 #'   `--wind-shear-model` takes, and a few more. Any other name is an error (the engine
-#'   itself would fly it as no shear). Only `"logarithmic"` and `"power_law"` change the
-#'   wind here; the other names leave it as the segment gives it.
+#'   itself would fly it as no shear). `"logarithmic"` and `"power_law"` scale the wind.
+#'   This function takes no latitude and no layers, so `"ekman_spiral"` gives the Ekman
+#'   model's surface layer, the `"logarithmic"` wind, at every height: that is the model's
+#'   wind up to the top of its surface layer (104.5 m above the ground for a 10 mph wind at
+#'   45 degrees), but above it the model turns and strengthens the wind, which this function
+#'   does not; [wind_shear_at_altitude()] or [wind_shear_sock_vector()] with a profile's
+#'   `latitude_deg` gives it, as the solvers fly it. `"custom_layers"` and `"none"` leave the
+#'   wind as the segment gives it ([wind_shear_at_altitude()] gives a layered wind).
 #'   Used only when `enable_wind_shear` is `TRUE`, but the name is checked either way.
 #' @param shooter_altitude_m Site altitude above sea level, in metres. It is accepted but
 #'   not used: the shear depends on the height above the ground, not above sea level.
@@ -371,7 +393,11 @@ wind_at_position <- function(position,
 #'   but with the speed in m/s (`speed_mps`): `angle_deg` is the direction the wind blows
 #'   FROM (0 = headwind, 90 = from the right) and `until_m` the metres downrange where each
 #'   segment ends.
-#' @param shear_profile Optional `WindShearProfile` list.
+#' @param shear_profile Optional `WindShearProfile` list, as for [wind_shear_at_altitude()].
+#'   An `"ekman_spiral"` profile scales and turns the segment's wind (or `surface_wind`, where
+#'   no segment blows) as the solvers do, and needs its `latitude_deg` (or a
+#'   `geostrophic_wind`); a `"custom_layers"` profile replaces the horizontal wind with its
+#'   layers. Either one without them is an error.
 #' @param shooter_altitude_m Site altitude (m).
 #' @param position Length-3 position vector `c(x, y, z)` (m).
 #' @return Length-3 numeric wind vector (m/s).

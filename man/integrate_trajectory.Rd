@@ -35,11 +35,19 @@ segments without \code{drag_model} are an error too.
 (Earth's rotation, rad/s), \code{target_distance_m} (default 1000).
 \item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
 \code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
-\code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"} or
-\code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}} lists for \code{wind_shear_model};
-\code{"ekman_spiral"} and \code{"custom_layers"} are an error with \code{enable_wind_shear = TRUE}, as
-there.
-}}
+\code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
+\code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}} lists
+for \code{wind_shear_model}, flown as there.
+\item \code{latitude_deg}: degrees, positive north. \code{"ekman_spiral"} needs it, at least 5 degrees
+from the equator.
+\item \code{wind_layers}: the layers \code{"custom_layers"} flies, a \code{data.frame} with the columns
+\code{altitude_m} (above the ground), \code{speed_mps} and \code{direction_deg} (the direction the wind
+blows FROM: 0 = headwind, 90 = from the right). They are the wind: a wind segment with
+a speed beside them is an error, as are layers without that model.
+}
+
+Shear that cannot be flown (an unknown model, \code{"ekman_spiral"} without a usable latitude,
+\code{"custom_layers"} without valid layers) is an error, never flown as another model.}
 
 \item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}
 

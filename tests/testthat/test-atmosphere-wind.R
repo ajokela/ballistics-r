@@ -131,33 +131,32 @@ test_that("every wind-shear model name the CLI takes is accepted, with R's own",
                fixed = TRUE)
   profile <- function(m) {
     wind_shear_at_altitude(list(model = m, surface_wind = list(speed_mps = 5,
-                                                                direction_deg = 90)),
-                           c(10, 50))
+                                                                direction_deg = 90),
+                                latitude_deg = 45),
+                           c(10, 500))
   }
   expect_identical(profile("ekman-spiral"), profile("ekman_spiral"))
   expect_identical(profile("exponential"), profile("power_law"))
 
-  drift <- function(model) {
+  drift <- function(model, wind = wind_conditions(5, pi / 2), ...) {
     inp <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", muzzle_velocity = 823,
                             bullet_mass = 0.010886, bullet_diameter = 0.0078232,
                             muzzle_height = 1.5, muzzle_angle = 0.03,
-                            enable_wind_shear = TRUE, wind_shear_model = model)
-    tr <- solve_trajectory(inp, wind = wind_conditions(5, pi / 2), max_range = 1000)
+                            enable_wind_shear = TRUE, wind_shear_model = model, ...)
+    tr <- solve_trajectory(inp, wind = wind, max_range = 1000)
     tr[["points"]][["z"]][nrow(tr[["points"]])]
   }
   expect_identical(drift("exponential"), drift("power_law"))
-  # Engine 0.52.0: no solver applies ekman_spiral or custom_layers (through 0.51.0 they flew
-  # with no shear at all, bit-identical to "none"), so flying one, by any alias, is the
-  # engine's error.
-  for (m in c("ekman_spiral", "ekman-spiral", "EKMAN")) {
-    expect_error(drift(m), "wind shear model 'ekman_spiral' is not applied to a trajectory",
-                 fixed = TRUE)
+  # Every alias flies its model, given what the model needs: ekman_spiral a latitude and
+  # custom_layers its layers (see test-wind-shear-models.R).
+  for (m in c("ekman-spiral", "EKMAN", "ekmanspiral")) {
+    expect_identical(drift(m, latitude = 45), drift("ekman_spiral", latitude = 45))
   }
-  for (m in c("custom_layers", "custom-layers", "custom")) {
-    expect_error(drift(m), "wind shear model 'custom_layers' is not applied to a trajectory",
-                 fixed = TRUE)
+  layers <- data.frame(height = c(0, 30), speed = c(5, 10), direction = pi / 2)
+  for (m in c("custom-layers", "custom", "CustomLayers")) {
+    expect_identical(drift(m, wind = NULL, wind_layers = layers),
+                     drift("custom_layers", wind = NULL, wind_layers = layers))
   }
-  # fast_integrate's kernel has no error path, so the binding refuses them itself.
   fast <- function(model) {
     inp <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", muzzle_velocity = 823,
                             bullet_mass = 0.010886, bullet_diameter = 0.0078232,
@@ -166,9 +165,7 @@ test_that("every wind-shear model name the CLI takes is accepted, with R's own",
                    wind_segments = data.frame(speed_kmh = 16.09344, angle_deg = 90,
                                               until_m = 3000))
   }
-  expect_error(fast("ekman"), "wind shear model 'ekman_spiral' is not applied", fixed = TRUE)
-  expect_error(fast("custom_layers"), "wind shear model 'custom_layers' is not applied",
-               fixed = TRUE)
+  expect_identical(fast("exponential"), fast("power_law"))
   expect_false(identical(fast("power_law")$trajectory, fast("none")$trajectory))
   it <- function(model) {
     integrate_trajectory(state, c(0, 1.5),

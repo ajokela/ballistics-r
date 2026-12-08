@@ -12,7 +12,10 @@ in metres. Negative is below it.}
 
 \item{model}{\code{"logarithmic"} (the default), \code{"power_law"} (exponent 1/7), or one of
 \code{"none"}, \code{"ekman_spiral"}, \code{"custom_layers"}, which have no ratio of this kind and
-always give 1. Any case, and the CLI's \code{--wind-shear-model} aliases are read too:
+always give 1. The Ekman model's wind also turns with height and depends on the latitude,
+so no single ratio describes it: below the top of its surface layer it is the
+\code{"logarithmic"} ratio, and \code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}} with a \code{latitude_deg} gives it at
+any height. Any case, and the CLI's \code{--wind-shear-model} aliases are read too:
 \code{"log"}; \code{"power-law"}, \code{"powerlaw"}, \code{"power"} and \code{"exponential"}; \code{"ekman-spiral"},
 \code{"ekmanspiral"} and \code{"ekman"}; \code{"custom-layers"}, \code{"customlayers"} and \code{"custom"}.
 Another name is an error.}

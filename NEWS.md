@@ -59,27 +59,75 @@ do not change. The CLI does not change either: there, `-b` without `--drag-model
 
 Also newly erroring, described in their own sections: a bare number as a target (`"5"`), more
 hits than trials in `wilson_interval()`, a shortened shear model name in
-`boundary_layer_speed_ratio()` (`"e"`, `"lo"`), and flying the shear models `"ekman_spiral"`
-and `"custom_layers"` (under Engine 0.52.0).
+`boundary_layer_speed_ratio()` (`"e"`, `"lo"`), and, now that the shear models
+`"ekman_spiral"` and `"custom_layers"` are flown, either one without what it needs: a
+latitude at least 5 degrees from the equator, or wind layers (under Engine 0.52.0).
 
 ## Engine 0.52.0
 
 The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
 
-- **changed** No solver applies the wind shear models `"ekman_spiral"` and `"custom_layers"`
-  (or their aliases), so flying either with `enable_wind_shear = TRUE` is now an error, as on
-  the CLI: "wind shear model 'ekman_spiral' is not applied to a trajectory: an Ekman spiral is
-  the wind above the surface layer and needs a geostrophic wind that no input supplies. The
-  models applied are logarithmic and power_law; none applies no shear" (for `custom_layers`:
-  "no input supplies the wind layers it needs"). Through 0.51.0.1 both flew the wind exactly as
-  entered, bit-identical to `"none"`: for a .308 168 gr G1 0.475 at 2700 ft/s launched at 2
-  degrees in a 10 mph full-value crosswind, the drift at 1200 yd was -4.4077 yd under both,
-  where `"power_law"` gives -4.6462 and `"logarithmic"` -4.6824. This applies to
-  `solve_trajectory()` and every function that flies a `ballistic_inputs()` list,
-  `integrate_trajectory()`, `fast_integrate()`, and `effects$wind_shear_model = "ekman_spiral"`
-  in a `solve_request_v1()` request. The names are still read, so `wind_shear_at_altitude()`
-  profiles and `wind_at_position()` do not change; use `"power_law"` (the default) or
-  `"logarithmic"` to fly shear.
+- **fixed** The wind shear models `"ekman_spiral"` and `"custom_layers"` (and their aliases)
+  are flown, as on the CLI. Through 0.51.0.1 R read both names and then flew the wind exactly
+  as entered, bit-identical to `"none"`, in `solve_trajectory()` and every function that flies
+  a `ballistic_inputs()` list, `integrate_trajectory()`, `fast_integrate()` and `solve_v1()`
+  (where `"custom_layers"` was refused as unknown).
+  - `"ekman_spiral"` is the neutral atmospheric boundary layer: the `"logarithmic"` profile,
+    bit for bit, up to the top of the surface layer (104.5 m above the ground for a 10 mph
+    wind at 45 degrees), then an Ekman spiral that turns the wind with height, veering north
+    of the equator and backing south of it, and strengthens it to the geostrophic wind at the
+    top of the layer (8.55 m/s, turned 23.3 degrees, at 1045 m for that wind). It reads
+    `latitude` (`params$latitude_deg` in `integrate_trajectory()`,
+    `atmosphere$latitude_rad` in `solve_request_v1()`); `enable_coriolis` need not be on.
+    `solve_trajectory(auto_zero = TRUE)` keeps the latitude for the zero when the shear reads
+    it.
+  - `"custom_layers"` flies the new `wind_layers` (below).
+  - For a .308 168 gr G1 0.475 at 2700 ft/s launched at 2 degrees in a 10 mph full-value
+    crosswind, the drift at 1200 yd was -4.4077 yd under both; it is now -4.6824 yd under
+    `"ekman_spiral"` at latitude 45 or -45, the same as `"logarithmic"` (the shot never leaves
+    the surface layer), and -6.4038 yd with the layers 10 mph at the ground and 20 mph at
+    100 ft. Launched at 10 degrees to 2500 yd into a 10 mph headwind it drifted 0 yd; it now
+    drifts -1.2951 yd at latitude 45 (left: the wind aloft veers to come from the right) and
+    +1.2951 yd at -45. In the crosswind the same shot drifted -20.5197 yd, and now -29.9140 yd
+    at 45 and -30.0967 yd at -45 (-28.6143 under `"logarithmic"`). R and the CLI give the
+    same numbers.
+  - **Newly erroring:** `"ekman_spiral"` with `enable_wind_shear = TRUE` and no `latitude`, or
+    one within 5 degrees of the equator, which flew unsheared, now stops with the engine's
+    "wind shear model ekman_spiral needs the latitude: the Ekman layer's depth, its
+    geostrophic wind and which way it turns all follow from the Coriolis parameter f = 2 Omega
+    sin(latitude); set latitude" (or "... needs a latitude at least 5 degrees from the
+    equator, not 3 degrees: ..."); in `solve_v1()`, `InvalidValue: effects.wind_shear_model
+    "ekman_spiral" needs atmosphere.latitude_rad: ...`. `"custom_layers"` without
+    `wind_layers` stops with "wind shear model custom_layers needs at least one wind layer;
+    set wind_layers". An unknown model name was already an error in 0.51.0.1.
+- **new** `wind_layers`, the winds by height that `"custom_layers"` flies, as the CLI's
+  `--wind-layer SPEED:ANGLE:HEIGHT`: in `ballistic_inputs()` a `data.frame` of `height`
+  (above the ground: m, or feet in imperial), `speed` (m/s, or mph) and `direction` (radians,
+  wind FROM, as `wind_angle`); in `integrate_trajectory()`'s `params` one of `altitude_m`,
+  `speed_mps` and `direction_deg`; in a `solve_request_v1()` request `wind$layers`. The wind
+  is interpolated linearly, component by component, between the layers and held beyond
+  them, and one layer is a constant wind of that speed, exactly. The layers are the wind:
+  with a wind speed or wind segments ("custom wind layers are the wind: give the layers or
+  an entered wind (a wind speed or range wind segments), not both"), without
+  `wind_shear_model = "custom_layers"` ("wind layers are given but the wind shear model is
+  not custom_layers: ..."), at one height twice, or with a negative or non-finite height or
+  speed, they are an error.
+- **changed** `wind_shear_at_altitude()` and `wind_shear_sock_vector()` give the
+  `"ekman_spiral"` profile the solvers fly. The profile took a straight line from the
+  surface wind to a geostrophic wind 1.5 times as strong, turned 30 degrees, at a fixed
+  1000 m: for a 10 mph (4.4704 m/s) headwind, `(wx, wz)` was `(-4.4927, -0.0235)` m/s at
+  10 m and `(-5.3976, -1.4463)` at 500 m; at latitude 45 it is now the surface wind,
+  `(-4.4704, 0)`, at 10 m and `(-8.6539, -2.7490)` at 500 m. The profile takes the new
+  `latitude_deg`, and `geostrophic_wind`'s `altitude_m` is now the depth of the boundary
+  layer. **Newly erroring:** an `"ekman_spiral"` profile with neither `latitude_deg` nor
+  `geostrophic_wind`, and a `"custom_layers"` profile without layers (which gave the
+  surface wind), are the engine's error.
+- **changed** `wind_at_position()` with `"ekman_spiral"` and shear on gives the Ekman model's
+  surface layer, the logarithmic wind, at every height; it gave the segment's wind
+  unchanged. A 10 mph headwind at 500 m above the muzzle reads `wx = -7.4832` m/s instead of
+  `-4.4704`. It takes no latitude, so above the surface layer it is not the wind the solvers
+  fly: the profile functions above give that. `boundary_layer_speed_ratio()` gives 1 for
+  `"ekman_spiral"`, as before.
 - **changed** `solve_v1()`, and every function that takes a `solve_request_v1()` request
   (`error_budget()`, `tolerance_envelope()`, `explain_difference()`, the `perturbation_*()`
   functions and the rest), and `calculate_zero_angle()` with `enable_coriolis = TRUE` solve the
@@ -254,8 +302,8 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
   `boundary_layer_speed_ratio()` now reads the same names in any case; it took only the
   five model names, in lower case, and their abbreviations (`"lo"`, `"e"`), which are
   refused now. `solve_request_v1()`'s `effects$wind_shear_model` is the request's own field
-  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`. Flying
-  `"ekman_spiral"` or `"custom_layers"` is an error from engine 0.52.0 (see Engine 0.52.0).
+  and takes only `"none"`, `"logarithmic"`, `"power_law"`, `"ekman_spiral"` and, from engine
+  0.52.0, `"custom_layers"` (see Engine 0.52.0).
 - New help page `?wind_segments` defines the segment fields, their units, the wind-from
   direction convention, which segment applies at which range, and the wind vector
   convention. `?wind_sock` documents the handle's methods.

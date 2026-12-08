@@ -61,7 +61,8 @@ omitted one is the standard (ICAO) value at \code{altitude_m}.
 sea-level-corrected altimeter setting, reduced to the station using \code{altitude_m}).
 \item \code{relative_humidity}: a FRACTION from 0 to 1 (0.5 = 50 \%).
 \item \code{altitude_m}: the station altitude (m).
-\item \code{latitude_rad}: radians, positive north; required by \code{effects$coriolis}.
+\item \code{latitude_rad}: radians, positive north; required by \code{effects$coriolis} and by
+\code{effects$wind_shear_model = "ekman_spiral"} (at least 5 degrees from the equator).
 }}
 
 \item{wind}{Named list. An empty list (\code{\link[=as_json_object]{as_json_object()}}, the default) is still air. A
@@ -70,7 +71,10 @@ blows FROM: 0 = headwind, \code{pi / 2} = from the right), and optionally
 \code{vertical_speed_mps} (positive up). Wind that changes with range gives instead
 \code{segments}, a list of segments each with \code{until_distance_m} (where it ends),
 \code{speed_mps}, \code{direction_from_rad} and optional \code{vertical_speed_mps}. Note these names
-differ from \link{wind_segments} (km/h and degrees). \code{wind_reference = "compass"} reads every
+differ from \link{wind_segments} (km/h and degrees). Winds by height, for
+\code{effects$wind_shear_model = "custom_layers"}, give instead \code{layers}, a list of layers each
+with \code{height_m} (above the ground), \code{speed_mps} and \code{direction_from_rad}; they are the
+wind, so not with a speed or segments. \code{wind_reference = "compass"} reads every
 direction as a compass bearing, which then needs \code{shot.shot_azimuth_rad}.}
 
 \item{solver}{Named list: \code{method} (\code{"rk45"}, the default, \code{"rk4"} or \code{"euler"}) and
@@ -79,8 +83,10 @@ direction as a compass bearing, which then needs \code{shot.shot_azimuth_rad}.}
 \item{effects}{Named list of \code{TRUE}/\code{FALSE} switches, all off by default: \code{coriolis}
 (needs \code{atmosphere$latitude_rad}), \code{magnus}, \code{enhanced_spin_drift} (not with \code{magnus}),
 \code{aerodynamic_jump}; and \code{wind_shear_model}: \code{"none"} (default), \code{"logarithmic"},
-\code{"power_law"} or \code{"ekman_spiral"}, spelled exactly so (the request's own names; the
-aliases \code{\link[=ballistic_inputs]{ballistic_inputs()}} reads, such as \code{"power-law"}, are refused here).}
+\code{"power_law"}, \code{"ekman_spiral"} (needs \code{atmosphere$latitude_rad}) or \code{"custom_layers"}
+(needs \code{wind$layers}), spelled exactly so (the request's own names; the aliases
+\code{\link[=ballistic_inputs]{ballistic_inputs()}} reads, such as \code{"power-law"}, are refused here). Each is flown as
+\code{\link[=ballistic_inputs]{ballistic_inputs()}} describes it.}
 
 \item{sampling}{Named list: \code{interval_m}, the spacing of the output rows (m).}
 }

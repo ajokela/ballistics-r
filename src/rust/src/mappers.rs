@@ -14,6 +14,7 @@ use ballistics_engine::trajectory_observation::{
 };
 use ballistics_engine::trajectory_sampling::TrajectorySample;
 use ballistics_engine::wind::WindSegment;
+use ballistics_engine::wind_shear::WindLayer;
 use ballistics_engine::{BCSegmentData, DragModel};
 use extendr_api::prelude::*;
 use extendr_api::Result;
@@ -277,6 +278,66 @@ pub const CLI_POWDER_REFERENCE_TEMP_C: f64 = (70.0 - 32.0) * 5.0 / 9.0;
 
 /// Convert an R named list into `BallisticInputs`, starting from `BallisticInputs::default()`
 /// and applying every supplied named override.
+/// Wind layers, for the `custom_layers` wind shear model, from a `data.frame` (or a named list
+/// of equal-length numeric columns) whose columns are `cols`: the height above the ground in
+/// metres, the speed in m/s and the direction the wind blows FROM, in radians when
+/// `direction_radians` (as an inputs list's `wind_angle`) and in degrees otherwise (as a wind
+/// segment's `angle_deg`). Any other column is refused, so a unit-named column cannot be read as
+/// another unit. The engine validates the values (finite, a height and speed at or above 0, no
+/// two layers at one height) when the layers are flown.
+pub fn parse_wind_layer_columns(
+    robj: &Robj,
+    name: &str,
+    cols: [&str; 3],
+    direction_radians: bool,
+) -> Result<Vec<WindLayer>> {
+    if robj.is_null() {
+        return Ok(Vec::new());
+    }
+    let shape = || {
+        err_msg(format!(
+            "{name} must be a data.frame with the columns {}, {} and {}, one row per layer",
+            cols[0], cols[1], cols[2]
+        ))
+    };
+    if !robj.is_list() {
+        return Err(shape());
+    }
+    let map = robj_to_named_map(robj).map_err(|_| shape())?;
+    if let Some(other) = map.keys().find(|k| !cols.contains(&k.as_str())) {
+        return Err(err_msg(format!(
+            "{name} has no column '{other}': its columns are {}, {} and {}",
+            cols[0], cols[1], cols[2]
+        )));
+    }
+    let column = |k: &str| -> Result<Vec<f64>> {
+        let v = map.get(k).ok_or_else(|| {
+            err_msg(format!(
+                "{name} needs the column '{k}' (its columns are {}, {} and {})",
+                cols[0], cols[1], cols[2]
+            ))
+        })?;
+        get_vec_f64(v, &format!("{name}${k}"))
+    };
+    let heights = column(cols[0])?;
+    let speeds = column(cols[1])?;
+    let directions = column(cols[2])?;
+    if speeds.len() != heights.len() || directions.len() != heights.len() {
+        return Err(err_msg(format!("{name} columns must have equal length")));
+    }
+    Ok((0..heights.len())
+        .map(|i| WindLayer {
+            altitude_m: heights[i],
+            speed_mps: speeds[i],
+            direction_deg: if direction_radians {
+                directions[i].to_degrees()
+            } else {
+                directions[i]
+            },
+        })
+        .collect())
+}
+
 pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     let mut inp = BallisticInputs::default();
     if robj.is_null() {
@@ -330,6 +391,12 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
 
     if let Some(v) = get_f64(&map, "wind_speed")? { inp.wind_speed = v; }
     if let Some(v) = get_f64(&map, "wind_angle")? { inp.wind_angle = v; }
+    // The `custom_layers` shear model's winds by height, in SI here (the R wrappers convert an
+    // imperial list's feet and mph), the direction in radians as `wind_angle`.
+    if let Some(v) = map.get("wind_layers") {
+        inp.wind_layers =
+            parse_wind_layer_columns(v, "wind_layers", ["height", "speed", "direction"], true)?;
+    }
 
     if let Some(v) = get_f64(&map, "twist_rate")? { inp.twist_rate = v; }
     if let Some(v) = get_bool(&map, "is_twist_right")? { inp.is_twist_right = v; }

@@ -451,15 +451,26 @@ fn rust_fast_integrate(
     query_times: Robj,
 ) -> Result<Robj> {
     let inp = robj_to_ballistic_inputs(&inputs)?;
-    // The fast kernel cannot refuse a shear model it does not apply (its signature returns no
-    // error), so ekman_spiral and custom_layers would fly unsheared: refuse them here, in the
-    // engine's words, as every other trajectory surface does.
-    if inp.enable_wind_shear {
-        if let Some(reason) =
-            ballistics_engine::wind_shear::unapplied_wind_shear_model_reason(&inp.wind_shear_model)
-        {
-            return Err(err_msg(reason));
-        }
+    // The fast kernel has no error path: shear it cannot fly (ekman_spiral without a usable
+    // latitude, custom_layers without valid layers, layers with another model, layers beside an
+    // entered wind) comes back as the launch point alone. Refuse it here, in the engine's words.
+    ballistics_engine::wind_shear::validate_wind_shear_inputs(&inp)
+        .map_err(|e| err_msg(e.to_string()))?;
+    let segments = if wind_segments.is_null() {
+        None
+    } else {
+        Some(parse_wind_segments(&wind_segments)?)
+    };
+    // Valid layers are flown only by custom_layers, whose layers are the wind: a segment that
+    // blows beside them is refused, as the kernel itself refuses it.
+    if !inp.wind_layers.is_empty()
+        && segments
+            .as_ref()
+            .is_some_and(|segs| segs.iter().any(|s| s.speed_kmh != 0.0))
+    {
+        return Err(err_msg(
+            ballistics_engine::wind_shear::WindShearError::LayersWithEnteredWind.to_string(),
+        ));
     }
     let state = get_vec6(&initial_state, "initial_state")?;
     let ka = robj_to_kernel_atmosphere(&atmosphere)?;
@@ -478,12 +489,12 @@ fn rust_fast_integrate(
         atmosphere: ka,
         atmo_sock,
     };
-    let sol = if wind_segments.is_null() {
-        let ws = WindSock::new(vec![]);
-        fast_trajectory::fast_integrate(&inp, &ws, params)
-    } else {
-        let segs = parse_wind_segments(&wind_segments)?;
-        fast_trajectory::fast_integrate_with_segments(&inp, segs, params)
+    let sol = match segments {
+        None => {
+            let ws = WindSock::new(vec![]);
+            fast_trajectory::fast_integrate(&inp, &ws, params)
+        }
+        Some(segs) => fast_trajectory::fast_integrate_with_segments(&inp, segs, params),
     };
     let n = sol.t.len();
     let y_df = make_data_frame(
@@ -592,6 +603,17 @@ fn rust_integrate_trajectory(
         None if enable_wind_shear => "power_law".into(),
         None => "none".into(),
     };
+    // The custom_layers model's winds by height, SI as every `params` field: `altitude_m` above
+    // the ground, `speed_mps` and `direction_deg` FROM (0 = headwind, 90 = from the right).
+    let wind_layers = match m.get("wind_layers") {
+        Some(v) => parse_wind_layer_columns(
+            v,
+            "params$wind_layers",
+            ["altitude_m", "speed_mps", "direction_deg"],
+            false,
+        )?,
+        None => Vec::new(),
+    };
     let tp = TrajectoryParams {
         mass_kg: get_f64(&m, "mass_kg")?.unwrap_or(0.01),
         bc: get_f64(&m, "bc")?.unwrap_or(0.5),
@@ -605,6 +627,8 @@ fn rust_integrate_trajectory(
         target_distance_m: get_f64(&m, "target_distance_m")?.unwrap_or(1000.0),
         enable_wind_shear,
         wind_shear_model,
+        latitude_deg: get_f64(&m, "latitude_deg")?,
+        wind_layers,
         shooter_altitude_m: get_f64(&m, "shooter_altitude_m")?.unwrap_or(0.0),
         is_twist_right: get_bool(&m, "is_twist_right")?.unwrap_or(true),
         shooting_angle: get_f64(&m, "shooting_angle")?.unwrap_or(0.0),

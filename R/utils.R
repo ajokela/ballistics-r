@@ -199,6 +199,14 @@ cli_commands <- function() {
   inputs
 }
 
+# Whether an inputs list flies the "ekman_spiral" shear, which reads `latitude`: every alias of
+# the model starts with "ekman" (any other name is refused when the list is read).
+.ekman_reads_latitude <- function(inputs) {
+  model <- inputs[["wind_shear_model"]]
+  isTRUE(inputs[["enable_wind_shear"]]) && is.character(model) && length(model) == 1L &&
+    startsWith(tolower(trimws(model)), "ekman")
+}
+
 # Internal helpers for imperial <-> SI unit conversion on high-level R wrappers
 .to_si_inputs <- function(inputs, units) {
   if (identical(units, "metric") || is.null(inputs)) return(inputs)
@@ -216,6 +224,14 @@ cli_commands <- function() {
   if (!is.null(out[["temperature"]])) out[["temperature"]] <- (out[["temperature"]] - 32.0) * 5.0 / 9.0
   if (!is.null(out[["pressure"]])) out[["pressure"]] <- out[["pressure"]] * 33.863886666667
   if (!is.null(out[["wind_speed"]])) out[["wind_speed"]] <- out[["wind_speed"]] * 0.44704
+  # The custom_layers model's layers: heights in feet and speeds in mph, as the CLI's
+  # `--wind-layer` in imperial. The direction is radians in both unit systems, as `wind_angle`.
+  if (is.list(out[["wind_layers"]])) {
+    layers <- out[["wind_layers"]]
+    if (!is.null(layers[["height"]])) layers[["height"]] <- layers[["height"]] * 0.3048
+    if (!is.null(layers[["speed"]])) layers[["speed"]] <- layers[["speed"]] * 0.44704
+    out[["wind_layers"]] <- layers
+  }
   # The powder model in imperial: reference temperature in °F, sensitivity in fps per °F, and
   # a curve of (°F, fps) pairs, as the CLI takes them. Fields whose name states a unit
   # (`*_m`, `*_c`, `*_mps`) are already in that unit and are left alone.

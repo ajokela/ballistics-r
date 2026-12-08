@@ -219,6 +219,19 @@ cli_commands <- function() {
   inputs
 }
 
+# The zero distance in metres: `target_distance` (in the caller's units: yd in imperial, m in
+# metric) when given, else the inputs list's own `target_distance` (`inp_si`, already in
+# metres), else the CLI's default, 100 yd in imperial and 100 m in metric. Every function that
+# zeroes an inputs list (calculate_zero_angle(), solve_trajectory(auto_zero = TRUE)) reads it.
+.zero_distance_m <- function(target_distance, inp_si, units) {
+  imperial <- identical(units, "imperial")
+  if (!is.null(target_distance)) {
+    return(if (imperial) target_distance * 0.9144 else target_distance)
+  }
+  if (!is.null(inp_si[["target_distance"]])) return(inp_si[["target_distance"]])
+  if (imperial) 100 * 0.9144 else 100
+}
+
 # Whether an inputs list flies the "ekman_spiral" shear, which reads `latitude`: every alias of
 # the model starts with "ekman" (any other name is refused when the list is read).
 .ekman_reads_latitude <- function(inputs) {
@@ -383,3 +396,25 @@ cli_commands <- function() {
   attr(res, "units") <- "imperial"
   res
 }
+
+# A handle method that only changes the handle returns NULL. It returns it invisibly, so a call
+# at the console prints nothing, as `x <- value` does. The `.Call` wrappers in
+# extendr-wrappers.R are generated, so the methods are wrapped here, after that file has run
+# (a package's R files run in name order). Every handle method that returns nothing is listed.
+local({
+  quiet <- list(
+    BallisticsSolver = c("set_max_range", "set_time_step", "set_wind_segments",
+                         "set_atmo_segments"),
+    WelfordHandle = "push",
+    ConfidenceSeqHandle = c("update", "update_batch"),
+    TerminalCanvasHandle = "set"
+  )
+  for (cls in names(quiet)) {
+    handle <- get(cls)
+    for (m in quiet[[cls]]) {
+      f <- handle[[m]]
+      body(f) <- call("invisible", body(f))
+      handle[[m]] <- f
+    }
+  }
+})

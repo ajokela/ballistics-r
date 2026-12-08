@@ -44,8 +44,9 @@ whatever \code{units} is. When given, they replace \code{wind}. See \link{wind_s
 \item{units}{Unit system: \code{"metric"} (SI, default) or \code{"imperial"}.}
 
 \item{auto_zero}{Logical; if \code{TRUE} and \code{inputs$muzzle_angle} is not set,
-automatically solves the zero launch angle at \code{inputs$target_distance}
-before integrating. The rifle is zeroed on its line of sight
+automatically solves the zero launch angle at \code{inputs$target_distance} (left out, 100 yd
+in imperial and 100 m in metric, as the CLI and \code{\link[=calculate_zero_angle]{calculate_zero_angle()}}; 0.52.0 zeroed
+at 100 m in both) before integrating. The rifle is zeroed on its line of sight
 (\code{muzzle_height + sight_height}), as the CLI and the browser terminal zero.
 \code{inputs$target_height} does not move the zero; to zero high or low, set
 \code{inputs$zero_poi_vertical_m}. The zero is solved on a level range without the shot's

@@ -6,7 +6,7 @@
 \usage{
 calculate_zero_angle(
   inputs = ballistic_inputs(),
-  target_distance = 100,
+  target_distance = NULL,
   target_height = 0,
   wind = NULL,
   atmosphere = NULL,
@@ -19,7 +19,11 @@ calculate_zero_angle(
 line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
 \code{zero}.}
 
-\item{target_distance}{Zero distance (m in metric, yd in imperial).}
+\item{target_distance}{Zero distance (m in metric, yd in imperial). Left out (\code{NULL}), the
+\code{target_distance} of \code{inputs}, or, when that has none, 100 yd in imperial and 100 m in
+metric, the zero \code{\link[=solve_trajectory]{solve_trajectory()}} with \code{auto_zero = TRUE} flies. Given, it is used
+instead of the list's. (0.52.0 ignored the list's \code{target_distance} and zeroed at 100 in
+the unit system's distance unit.)}
 
 \item{target_height}{Where the zero point sits relative to the line of sight at
 \code{target_distance}, positive above it (m in metric, in in imperial). \code{0} (the default)

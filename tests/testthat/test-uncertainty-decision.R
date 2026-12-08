@@ -126,3 +126,16 @@ test_that("perturbation, explain_difference, error_budget, and tolerance_envelop
   )
   expect_true(is.numeric(mv_bound) && mv_bound > 700 && mv_bound < 950)
 })
+
+test_that("the streaming accumulators update invisibly", {
+  # 0.52.0 printed NULL after every push and update at the console.
+  w <- welford()
+  expect_false(withVisible(w$push(c(1, 2, 3)))$visible)
+  expect_silent(w$push(4))
+  expect_equal(w$mean(), 2.5)
+  cs <- confidence_sequence("p95")
+  expect_false(withVisible(cs$update(c(TRUE, FALSE)))$visible)
+  expect_false(withVisible(cs$update_batch(3, 5))$visible)
+  canvas <- terminal_canvas(10, 5)
+  expect_false(withVisible(canvas$set(1, 1))$visible)
+})

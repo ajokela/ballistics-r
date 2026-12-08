@@ -42,7 +42,8 @@ if left out.
 \code{mass}, \code{velocity} and \code{diameter} (all required, in the units above) and \code{name}
 (default \code{"Load"}). A \code{bc} without \code{drag_model} is an error, as a spec without
 \code{DRAG} is. It may also hold \code{bc_segments_data} (a velocity-banded BC, in
-\code{drag_model}) and \code{custom_drag_table} (a \code{data.frame} of \code{mach} and \code{cd}).
+\code{drag_model}) and \code{custom_drag_table} (a \code{\link[=drag_table]{drag_table()}} handle or a \code{data.frame} of
+\code{mach} and \code{cd}).
 }}
 
 \item{zero_distance}{Zero distance for every load. Default 100.}

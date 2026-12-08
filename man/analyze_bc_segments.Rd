@@ -8,7 +8,7 @@ analyze_bc_segments(
   segments,
   source_model,
   target_model = "G7",
-  candidates = c("G1", "G7", "G8"),
+  candidates = c("G1", "G7"),
   speed_of_sound_fps = 340.29/0.3048,
   format = NULL
 )
@@ -22,8 +22,9 @@ segments without their drag model are an error.}
 
 \item{target_model}{Target drag model for the conversion. Default \code{"G7"}.}
 
-\item{candidates}{Character vector of candidate drag models for the recommendation. The
-CLI's \code{bc-convert} tries G1 and G7 only.}
+\item{candidates}{Character vector of candidate drag models for the recommendation.
+Default \code{c("G1", "G7")}, the two the CLI's \code{bc-convert} tries (0.52.0 also tried G8 by
+default; pass \code{c("G1", "G7", "G8")} for that).}
 
 \item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 

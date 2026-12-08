@@ -120,3 +120,30 @@ test_that("solve_v1 explicit-SI JSON contract works", {
   expect_gt(res$summary$actual_range_m, 595)
   expect_gt(length(res$samples), 5)
 })
+
+test_that("integrate_trajectory() runs RK45 and RK4 and refuses Euler", {
+  params <- list(mass_kg = 175 * 0.00006479891, bc = 0.262, drag_model = "G7",
+                 bullet_diameter = 0.308 * 0.0254)
+  state <- c(0, 0, 0, 807.72, 0.92, 0)
+  # 0.52.0 ran RK45 for "Euler": the same rows, and none at t_span[2].
+  expect_error(integrate_trajectory(state, c(0, 0.7), params, method = "Euler"),
+               "no Euler method", fixed = TRUE)
+  expect_error(integrate_trajectory(state, c(0, 0.7), params, method = "Euler"),
+               "use_rk4 = FALSE", fixed = TRUE)
+  expect_error(integrate_trajectory(state, c(0, 0.7), params, method = "Verlet"))
+  # RK4 steps to the end of the span, in steps of a thousandth of it here (0.7 ms, below
+  # max_step and 1 ms).
+  rk4 <- integrate_trajectory(state, c(0, 0.7), params, method = "RK4", max_step = 0.001)
+  expect_equal(utils::tail(rk4$t, 1), 0.7, tolerance = 1e-12)
+  expect_equal(nrow(rk4), 1001L)
+})
+
+test_that("BallisticsSolver setters return invisibly", {
+  s <- ballistics_solver(ballistic_inputs(bc_value = 0.262, bc_type = "G7"))
+  # 0.52.0 printed NULL after each of these at the console.
+  expect_false(withVisible(s$set_max_range(500))$visible)
+  expect_false(withVisible(s$set_time_step(0.001))$visible)
+  expect_false(withVisible(s$set_wind_segments(list()))$visible)
+  expect_false(withVisible(s$set_atmo_segments(list()))$visible)
+  expect_silent(s$set_max_range(400))
+})

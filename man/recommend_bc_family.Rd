@@ -7,7 +7,7 @@
 recommend_bc_family(
   segments,
   source_model,
-  candidates = c("G1", "G7", "G8"),
+  candidates = c("G1", "G7"),
   speed_of_sound_fps = 340.29/0.3048
 )
 }
@@ -18,8 +18,9 @@ recommend_bc_family(
 \item{source_model}{The drag model the \code{bc_value}s were published for. Required: BC
 segments without their drag model are an error.}
 
-\item{candidates}{Character vector of candidate drag models to try. The CLI's \code{bc-convert}
-tries G1 and G7 only.}
+\item{candidates}{Character vector of candidate drag models to try. Default
+\code{c("G1", "G7")}, the two the CLI's \code{bc-convert} tries (0.52.0 also tried G8 by default;
+pass \code{c("G1", "G7", "G8")} for that).}
 
 \item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 }

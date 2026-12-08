@@ -18,9 +18,10 @@
 #'     (no unit). It interpolates in a straight line between points and holds the first or last
 #'     value outside the table's Mach range. `NA` gives `NA`.
 #'   * `as_data_frame()`: the table as a `data.frame` with columns `mach` and `cd`.
-#'   Pass that data frame (not the handle, which is refused) wherever a custom drag table is
-#'   accepted, for example `custom_drag_table` in [ballistic_inputs()] or [compute_wez()]. A
-#'   custom table replaces the drag model and the BC: its Cd is your bullet's own drag.
+#'   Pass the handle itself, or that data frame, wherever a custom drag table is accepted, for
+#'   example `custom_drag_table` in [ballistic_inputs()] or [compute_wez()] (0.52.0 refused the
+#'   handle). A custom table replaces the drag model and the BC: its Cd is your bullet's own
+#'   drag.
 #' @examples
 #' # A built-in reference curve
 #' g7 <- drag_table(reference = "G7")
@@ -475,8 +476,9 @@ convert_bc_segments <- function(segments,
 #'   `velocity_max` (both fps, always) and `bc_value` (lb/in^2). See [convert_bc_segments()].
 #' @param source_model The drag model the `bc_value`s were published for. Required: BC
 #'   segments without their drag model are an error.
-#' @param candidates Character vector of candidate drag models to try. The CLI's `bc-convert`
-#'   tries G1 and G7 only.
+#' @param candidates Character vector of candidate drag models to try. Default
+#'   `c("G1", "G7")`, the two the CLI's `bc-convert` tries (0.52.0 also tried G8 by default;
+#'   pass `c("G1", "G7", "G8")` for that).
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @return A named list (`BcFamilyRecommendationV1`) of:
 #'   * `schema_version`: integer, currently `1`.
@@ -497,7 +499,7 @@ convert_bc_segments <- function(segments,
 #' @export
 recommend_bc_family <- function(segments,
                                 source_model,
-                                candidates = c("G1", "G7", "G8"),
+                                candidates = c("G1", "G7"),
                                 speed_of_sound_fps = 340.29 / 0.3048) {
   if (missing(source_model) && !missing(segments)) {
     .bc_without_model("segments", segments, "source_model")
@@ -514,8 +516,9 @@ recommend_bc_family <- function(segments,
 #' @param source_model The drag model the `bc_value`s were published for. Required: BC
 #'   segments without their drag model are an error.
 #' @param target_model Target drag model for the conversion. Default `"G7"`.
-#' @param candidates Character vector of candidate drag models for the recommendation. The
-#'   CLI's `bc-convert` tries G1 and G7 only.
+#' @param candidates Character vector of candidate drag models for the recommendation.
+#'   Default `c("G1", "G7")`, the two the CLI's `bc-convert` tries (0.52.0 also tried G8 by
+#'   default; pass `c("G1", "G7", "G8")` for that).
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @param format Optional output format. `NULL` returns a list; `"table"`, `"csv"` or `"json"`
 #'   returns the report as text.
@@ -536,7 +539,7 @@ recommend_bc_family <- function(segments,
 analyze_bc_segments <- function(segments,
                                 source_model,
                                 target_model = "G7",
-                                candidates = c("G1", "G7", "G8"),
+                                candidates = c("G1", "G7"),
                                 speed_of_sound_fps = 340.29 / 0.3048,
                                 format = NULL) {
   if (missing(source_model) && !missing(segments)) {

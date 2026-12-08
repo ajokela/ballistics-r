@@ -47,8 +47,10 @@ it. Left out, each drop is read as the drop below the bore line (flat fire), as 
 Named list:
 \itemize{
 \item \code{bc}: the fitted ballistic coefficient, for \code{drag_model}.
-\item \code{rms_error}: the fit's RMS miss across the points, in SI whatever \code{units} is: metres of
-drop (\code{mode = "drop"}) or m/s (\code{mode = "velocity"}).
+\item \code{rms_error}: the fit's RMS miss across the points, in the unit of the points: inches
+of drop (\code{mode = "drop"}) or fps (\code{mode = "velocity"}) in imperial, as the CLI's
+\code{estimate-bc} prints it, and metres or m/s in metric. (0.52.0 gave it in metres or m/s
+in both.)
 \item \code{drag_model}, \code{mode}: as given.
 \item \code{at_bound}: \code{TRUE} when the fit ran to the edge of the BC search range, so the data
 did not determine a BC and \code{bc} is not an estimate (too few or too close points, or
@@ -66,7 +68,7 @@ fit <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = drops
                    drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
                    units = "imperial")
 fit$bc
-fit$rms_error / 0.0254  # the fit's RMS miss, inches
+fit$rms_error  # the fit's RMS miss, inches
 fit$at_bound
 # Or from chronograph readings downrange (fps)
 speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))

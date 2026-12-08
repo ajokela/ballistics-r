@@ -151,8 +151,12 @@ test_that("BC conversion and estimation need the BC's drag model", {
   conv <- convert_bc_segments(bands, "G1", "G7")[["segments"]]
   expect_equal(vapply(conv, function(s) s[["target_bc"]], numeric(1)),
                c(0.22609889014974074, 0.23741365848428733), tolerance = 1e-12)
+  # The default candidates are the CLI's G1 and G7: `ballistics bc-convert --source-model g1
+  # --target-model g7 --bc-segment 2000:2500:0.45 --bc-segment 2500:3000:0.475` recommends G7.
   expect_identical(recommend_bc_family(bands, "G1")[["recommended"]][["candidate_drag_model"]],
-                   "G8")
+                   "G7")
+  expect_identical(recommend_bc_family(bands, "G1", candidates = c("G1", "G7", "G8"))[[
+    "recommended"]][["candidate_drag_model"]], "G8")
   expect_equal(analyze_bc_segments(bands, "G1")[["conversion"]][["relative_rms"]],
                0.0049617135285239637, tolerance = 1e-12)
 

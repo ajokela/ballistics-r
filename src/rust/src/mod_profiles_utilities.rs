@@ -13,9 +13,72 @@ use extendr_api::Result;
 
 // --- Profiles & .a7p Import / Export ---
 
+/// The standard air a profile that leaves out `temperature` or `pressure` reads, in the
+/// profile's own units: 59 F and 29.92 inHg in imperial, 15 C and 1013.25 hPa in metric. The
+/// engine's `ProfileData` fills both from fixed imperial defaults (59, 29.92) whatever `units`
+/// says, so a metric profile without them read 59 C and 29.92 hPa, air that cannot exist.
+/// Neither is marked as a reading (`temperature_supplied`, `pressure_supplied`), so at a real
+/// altitude both still fly the standard value there.
+fn profile_with_unit_defaults(mut v: serde_json::Value) -> serde_json::Value {
+    if let serde_json::Value::Object(map) = &mut v {
+        let metric = map
+            .get("units")
+            .and_then(|u| u.as_str())
+            .is_some_and(|u| u.trim().eq_ignore_ascii_case("metric"));
+        if metric {
+            for (key, standard) in [("temperature", 15.0), ("pressure", 1013.25)] {
+                if matches!(map.get(key), None | Some(serde_json::Value::Null)) {
+                    map.insert(key.to_string(), serde_json::json!(standard));
+                }
+            }
+        }
+    }
+    v
+}
+
+/// A `ProfileData` from an R list or a JSON string, with the standard air of its own units for
+/// an omitted temperature or pressure (`profile_with_unit_defaults`).
+fn robj_to_profile(profile: &Robj) -> Result<ProfileData> {
+    let value = if profile.is_string() && profile.len() == 1 {
+        let s = profile.as_str().unwrap_or_default();
+        serde_json::from_str(s).map_err(|e| err_msg(format!("JSON parse error: {e}")))?
+    } else {
+        robj_to_json(profile)?
+    };
+    serde_json::from_value(profile_with_unit_defaults(value))
+        .map_err(|e| err_msg(format!("Deserialization error: {e}")))
+}
+
+/// The engine's optic messages name the CLI's `profile save` flags; an R profile has fields,
+/// so each flag is named by the field it sets.
+fn optic_flags_as_fields(msg: &str) -> String {
+    if msg.contains("--elevation-click") {
+        return "the optic fields are set but elevation_click is not: a turret model needs a \
+                click graduation to be usable at all; give elevation_click, or leave out the \
+                other optic fields (clicks_per_revolution, zero_stop and the travel, turret \
+                and hold-bound fields)"
+            .to_string();
+    }
+    const FIELDS: [(&str, &str); 10] = [
+        ("--windage-travel-left", "windage_travel_left_mil"),
+        ("--windage-travel-right", "windage_travel_right_mil"),
+        ("--travel-up", "elevation_travel_up_mil"),
+        ("--travel-down", "elevation_travel_down_mil"),
+        ("--turret-elev", "turret_elevation_dialed_mil"),
+        ("--turret-wind", "turret_windage_dialed_mil"),
+        ("--hold-up", "hold_bound_up_mil"),
+        ("--hold-down", "hold_bound_down_mil"),
+        ("--hold-left", "hold_bound_left_mil"),
+        ("--hold-right", "hold_bound_right_mil"),
+    ];
+    FIELDS
+        .iter()
+        .fold(msg.to_string(), |text, (flag, field)| text.replace(flag, field))
+}
+
 #[extendr]
 fn rust_profile_validate(profile: Robj) -> Result<Robj> {
-    let p: ProfileData = from_robj_json(&profile)?;
+    let p = robj_to_profile(&profile)?;
     let warnings = p.validation_warnings();
     let air_refusal = p.air_refusal().map(|r| {
         list!(
@@ -42,8 +105,8 @@ fn rust_profile_validate(profile: Robj) -> Result<Robj> {
 
 #[extendr]
 fn rust_profile_optic(profile: Robj) -> Result<Robj> {
-    let p: ProfileData = from_robj_json(&profile)?;
-    match p.optic_profile().map_err(err_msg)? {
+    let p = robj_to_profile(&profile)?;
+    match p.optic_profile().map_err(|e| err_msg(optic_flags_as_fields(&e)))? {
         Some(opt) => to_robj_json(&opt),
         None => Ok(nil_value()),
     }
@@ -102,14 +165,23 @@ fn rust_import_a7p(
 
 #[extendr]
 fn rust_export_a7p(profile: Robj) -> Result<Robj> {
-    let p: ProfileData = from_robj_json(&profile)?;
+    let p = robj_to_profile(&profile)?;
     let exported = profile_export::export_a7p(&p).map_err(|e| err_msg(e.to_string()))?;
     let dropped: Vec<&str> = exported.dropped_fields();
+    // The engine can say one thing twice (the velocity's 0.1 m/s rounding is reported for
+    // each record that carries it, word for word); each is listed once, first place kept.
+    let mut seen = std::collections::HashSet::new();
+    let warnings: Vec<String> = exported
+        .warnings
+        .iter()
+        .filter(|w| seen.insert(w.as_str()))
+        .cloned()
+        .collect();
     Ok(list!(
         bytes = bytes_to_robj(&exported.bytes),
         dropped_fields = dropped,
         not_carried = to_robj_json(&exported.not_carried)?,
-        warnings = exported.warnings
+        warnings = warnings
     )
     .into())
 }

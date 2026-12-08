@@ -26,12 +26,14 @@
 #'     Yards (imperial) or metres (metric).
 #'   * `units` (text, default `"imperial"`): `"imperial"` or `"metric"`. Anything else is
 #'     reported as a warning by [validate_profile()].
-#'   * `temperature`: air temperature. Degrees F (imperial) or C (metric). The default, 59, is
-#'     read in the profile's own units, so it is 59 F in an imperial profile but 59 C in a
-#'     metric one: give it in a metric profile.
-#'   * `pressure`: air pressure. Inches of mercury (imperial) or hPa (metric). The default,
-#'     29.92, is read in the profile's own units too: 29.92 inHg in an imperial profile, but
-#'     29.92 hPa in a metric one, air that cannot exist, so give it in a metric profile.
+#'   * `temperature`: air temperature. Degrees F (imperial) or C (metric). Left out, the
+#'     standard 59 F in an imperial profile and 15 C in a metric one. (0.52.0 read an omitted
+#'     temperature as 59 in either, so 59 C in a metric profile.)
+#'   * `pressure`: air pressure. Inches of mercury (imperial) or hPa (metric). Left out, the
+#'     standard 29.92 inHg in an imperial profile and 1013.25 hPa in a metric one. (0.52.0 read
+#'     an omitted pressure as 29.92 in either, so 29.92 hPa in a metric profile, air that cannot
+#'     exist, which [validate_profile()] refused and [export_a7p()] could not write.) At a
+#'     real `altitude`, an omitted temperature or pressure flies the standard value there.
 #'   * `temperature_supplied`, `pressure_supplied` (optional, logical): `TRUE` when the stored
 #'     temperature or pressure was a real reading, not the default. If absent, a default-looking
 #'     value at a real altitude is treated as the standard atmosphere for that altitude.

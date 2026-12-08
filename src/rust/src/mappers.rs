@@ -228,7 +228,23 @@ pub fn bc_segments_data_to_df(segs: &[BCSegmentData]) -> Result<Robj> {
     )
 }
 
+/// A drag table from a `drag_table()` handle, a `data.frame` (columns `mach` and `cd`, or the
+/// first two) or a named list (`mach_values`/`mach` and `cd_values`/`cd`).
 pub fn parse_drag_table(robj: &Robj) -> Result<DragTable> {
+    // The handle `drag_table()` returns is read as the table it holds, as its
+    // `$as_data_frame()` would be; 0.52.0 refused it ("Expected a named R list").
+    if robj.inherits("DragTableHandle") {
+        let handle: &crate::mod_drag_bc::DragTableHandle = robj
+            .try_into()
+            .map_err(|_| err_msg("custom_drag_table is not a valid drag_table() handle"))?;
+        return Ok(handle.table().clone());
+    }
+    if !robj.is_list() {
+        return Err(err_msg(
+            "custom_drag_table must be a drag_table() handle, a data.frame with the columns mach \
+             and cd, or a list of mach_values and cd_values",
+        ));
+    }
     if robj.inherits("data.frame") && robj.is_list() {
         let map = robj_to_named_map(robj)?;
         let mach = if let Some(m) = map.get("mach").or_else(|| map.get("mach_values")) {
@@ -338,6 +354,15 @@ pub fn parse_wind_layer_columns(
         .collect())
 }
 
+/// Whether a velocity-banded BC ladder is flown. Given segments are flown, as the CLI's
+/// `--bc-segment` turns on `--use-bc-segments`: the engine flies `bc_segments_data` only with
+/// `use_bc_segments` on, so 0.52.0 dropped segments given without it. A `use_bc_segments` the
+/// caller gives still decides, and with no (or an empty) ladder the flag stays off, since on
+/// its own it switches on the engine's automatic BC estimation.
+pub fn use_bc_segments_flag(given: Option<bool>, ladder: Option<&[BCSegmentData]>) -> bool {
+    given.unwrap_or_else(|| ladder.is_some_and(|segments| !segments.is_empty()))
+}
+
 pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     let mut inp = BallisticInputs::default();
     if robj.is_null() {
@@ -437,13 +462,16 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_f64(&map, "tipoff_yaw")? { inp.tipoff_yaw = v; }
     if let Some(v) = get_f64(&map, "tipoff_decay_distance")? { inp.tipoff_decay_distance = v; }
     if let Some(v) = get_f64(&map, "cd_delta2")? { inp.cd_delta2 = v; }
-    if let Some(v) = get_bool(&map, "use_bc_segments")? { inp.use_bc_segments = v; }
     if let Some(v) = map.get("bc_segments") {
         inp.bc_segments = Some(robj_to_f64_pairs(v, "bc_segments")?);
     }
     if let Some(v) = map.get("bc_segments_data") {
         inp.bc_segments_data = Some(parse_bc_segments_data(v)?);
     }
+    inp.use_bc_segments = use_bc_segments_flag(
+        get_bool(&map, "use_bc_segments")?,
+        inp.bc_segments_data.as_deref(),
+    );
     // A BC (or a BC ladder) without `bc_type` is refused, not flown as the struct's G1: a BC
     // means nothing without the drag model it was published for. Given neither, the list
     // flies the default pair, 0.5 G1.

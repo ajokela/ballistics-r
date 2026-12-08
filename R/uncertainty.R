@@ -598,9 +598,10 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'   `"G7"`, `"G8"`, `"GI"`, `"GS"` or `"RA4"`. Required, unless `custom_drag_table` is
 #'   given.
 #' @param custom_drag_table Optional drag table that replaces `drag_model` and `bc`: a
-#'   `data.frame` (or list) with `mach` (rising, at least 2 rows, 0 or more) and `cd` (the
-#'   drag coefficient, above 0). With it, the error-source columns are unavailable
-#'   (`attribution_unavailable` is `TRUE` on every row); `p_hit` is not affected.
+#'   [drag_table()] handle, or a `data.frame` (or list) with `mach` (rising, at least 2 rows,
+#'   0 or more) and `cd` (the drag coefficient, above 0). With it, the error-source columns
+#'   are unavailable (`attribution_unavailable` is `TRUE` on every row); `p_hit` is not
+#'   affected.
 #' @param cd_scale Multiplier on the whole drag curve of `custom_drag_table` (1 = no
 #'   change). It has no effect without a custom table.
 #' @param cant Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.

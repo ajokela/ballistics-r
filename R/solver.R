@@ -4,7 +4,9 @@
 #' the air and the effects to model. Give the numbers in the unit system you pass as `units`
 #' to the function that uses the list (metric by default; see each argument). Omitted fields
 #' take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
-#' a 100 m zero distance, 15 °C, 1013.25 hPa, 50 % humidity and sea level, with no wind.
+#' 15 °C, 1013.25 hPa, 50 % humidity and sea level, with no wind. An omitted `target_distance`
+#' (the zero distance) is 100 m in metric and 100 yd in imperial, as the CLI, wherever the
+#' list is zeroed ([calculate_zero_angle()], [solve_trajectory()] with `auto_zero = TRUE`).
 #'
 #' An omitted `sight_height` is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the
 #' CLI (50 mm and 2 in). The engine's own default, 0.05 m, would be 1.9685 in.
@@ -37,7 +39,9 @@
 #' @param bullet_length Optional bullet length (m in metric, inches in imperial).
 #' @param sight_height Sight height above bore (m in metric, inches in imperial). Left out,
 #'   0.05 m in metric and 2 in in imperial, as the CLI.
-#' @param target_distance Target/zero distance (m in metric, yards in imperial).
+#' @param target_distance The zero distance (m in metric, yards in imperial), where
+#'   [calculate_zero_angle()] and [solve_trajectory()] with `auto_zero = TRUE` zero the list.
+#'   Left out, 100 m in metric and 100 yd in imperial, as the CLI.
 #' @param muzzle_angle Explicit launch angle in radians.
 #' @param shooting_angle Uphill/downhill shooting angle in radians.
 #' @param twist_rate Barrel twist rate in inches per turn.
@@ -106,8 +110,10 @@
 #'     and a negative or non-finite height or speed.
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
-#'     `bc_value`, which needs `bc_type`; `custom_drag_table`, a `data.frame` of `mach` and
-#'     `cd`; `cd_scale`, a multiplier on the drag curve; `custom_drag_reference`.
+#'     `bc_value`, which needs `bc_type`, and is flown when given unless `use_bc_segments` is
+#'     `FALSE`, as the CLI's `--bc-segment` (0.52.0 flew it only with `use_bc_segments = TRUE`);
+#'     `custom_drag_table`, a [drag_table()] handle or a `data.frame` of `mach` and `cd`;
+#'     `cd_scale`, a multiplier on the drag curve; `custom_drag_reference`.
 #'
 #'   A field whose name states a unit (`*_m`, `*_c`, `*_mps`) is in that unit in both unit
 #'   systems.
@@ -319,8 +325,9 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #' @param time_step Optional integration time step in seconds.
 #' @param units Unit system: `"metric"` (SI, default) or `"imperial"`.
 #' @param auto_zero Logical; if `TRUE` and `inputs$muzzle_angle` is not set,
-#'   automatically solves the zero launch angle at `inputs$target_distance`
-#'   before integrating. The rifle is zeroed on its line of sight
+#'   automatically solves the zero launch angle at `inputs$target_distance` (left out, 100 yd
+#'   in imperial and 100 m in metric, as the CLI and [calculate_zero_angle()]; 0.52.0 zeroed
+#'   at 100 m in both) before integrating. The rifle is zeroed on its line of sight
 #'   (`muzzle_height + sight_height`), as the CLI and the browser terminal zero.
 #'   `inputs$target_height` does not move the zero; to zero high or low, set
 #'   `inputs$zero_poi_vertical_m`. The zero is solved on a level range without the shot's
@@ -392,7 +399,7 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
   if (is.null(max_range)) max_range <- 1000
   mr_m <- if (identical(units, "imperial")) max_range * 0.9144 else max_range
   if (isTRUE(auto_zero) && is.null(inp_si[["muzzle_angle"]])) {
-    zd <- if (!is.null(inp_si[["target_distance"]])) inp_si[["target_distance"]] else 100.0
+    zd <- .zero_distance_m(NULL, inp_si, units)
     # Zero on the line of sight (muzzle height + sight height), as the CLI and the browser
     # terminal do. `inputs$target_height` is the engine's height of the target above the
     # ground, not a zero offset, so it does not move the zero (zero_poi_vertical_m does).
@@ -645,7 +652,11 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #' @param inputs Ballistic inputs list (see [ballistic_inputs()]); its `sight_height` sets the
 #'   line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
 #'   `zero`.
-#' @param target_distance Zero distance (m in metric, yd in imperial).
+#' @param target_distance Zero distance (m in metric, yd in imperial). Left out (`NULL`), the
+#'   `target_distance` of `inputs`, or, when that has none, 100 yd in imperial and 100 m in
+#'   metric, the zero [solve_trajectory()] with `auto_zero = TRUE` flies. Given, it is used
+#'   instead of the list's. (0.52.0 ignored the list's `target_distance` and zeroed at 100 in
+#'   the unit system's distance unit.)
 #' @param target_height Where the zero point sits relative to the line of sight at
 #'   `target_distance`, positive above it (m in metric, in in imperial). `0` (the default)
 #'   zeroes on the line of sight, as the CLI's `zero --target-height` does; `NULL` means `0`.
@@ -667,7 +678,7 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #' c(rad = a, mrad = a * 1000, deg = a * 180 / pi, moa = a * 180 / pi * 60)
 #' @export
 calculate_zero_angle <- function(inputs = ballistic_inputs(),
-                                 target_distance = 100,
+                                 target_distance = NULL,
                                  target_height = 0,
                                  wind = NULL,
                                  atmosphere = NULL,
@@ -677,7 +688,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
-  td_m <- if (identical(units, "imperial")) target_distance * 0.9144 else target_distance
+  td_m <- .zero_distance_m(target_distance, inp_si, units)
   th_m <- .to_si_height(target_height, units)
   rust_calculate_zero_angle(inp_si, td_m, th_m, w_si, a_si, isTRUE(resolved))
 }
@@ -754,8 +765,10 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
 #' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Named list:
 #'   * `bc`: the fitted ballistic coefficient, for `drag_model`.
-#'   * `rms_error`: the fit's RMS miss across the points, in SI whatever `units` is: metres of
-#'     drop (`mode = "drop"`) or m/s (`mode = "velocity"`).
+#'   * `rms_error`: the fit's RMS miss across the points, in the unit of the points: inches
+#'     of drop (`mode = "drop"`) or fps (`mode = "velocity"`) in imperial, as the CLI's
+#'     `estimate-bc` prints it, and metres or m/s in metric. (0.52.0 gave it in metres or m/s
+#'     in both.)
 #'   * `drag_model`, `mode`: as given.
 #'   * `at_bound`: `TRUE` when the fit ran to the edge of the BC search range, so the data
 #'     did not determine a BC and `bc` is not an estimate (too few or too close points, or
@@ -768,7 +781,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
 #'                    drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
 #'                    units = "imperial")
 #' fit$bc
-#' fit$rms_error / 0.0254  # the fit's RMS miss, inches
+#' fit$rms_error  # the fit's RMS miss, inches
 #' fit$at_bound
 #' # Or from chronograph readings downrange (fps)
 #' speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))
@@ -804,9 +817,14 @@ estimate_bc <- function(velocity,
     }
     points <- pts_df
   }
-  rust_estimate_bc_fit(
+  fit <- rust_estimate_bc_fit(
     velocity, mass, diameter, points, drag_model, mode, a_si, zero_range, sight_height
   )
+  # The miss in the unit of the points, as the CLI's `estimate-bc` prints it.
+  if (identical(units, "imperial")) {
+    fit[["rms_error"]] <- fit[["rms_error"]] / if (mode == "drop") 0.0254 else 0.3048
+  }
+  fit
 }
 
 #' Interpolate a measured powder temperature-to-velocity curve
@@ -993,7 +1011,7 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
   rust_aerodynamic_jump_launch_offset_rad(inputs, atmosphere)
 }
 
-#' Low-level ODE trajectory integration (RK4 / RK45 / Euler)
+#' Low-level ODE trajectory integration (RK45 / RK4)
 #'
 #' Exposes `ballistics_engine::trajectory_integration::try_integrate_trajectory`.
 #'
@@ -1007,9 +1025,10 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     `bullet_length` (m), `twist_rate` (inches per turn, default 10), `is_twist_right`
 #'     (default `TRUE`), `cd_scale` (default 1). A `bc` without `drag_model` is an error; left
 #'     out together they are 0.5 and `"G1"`.
-#'   * `custom_drag_table` (`data.frame` of `mach`, `cd`); `bc_segments` (pairs of `mach`,
-#'     `bc`); `bc_segments_data` (`velocity_min`, `velocity_max` in fps, `bc_value`). BC
-#'     segments without `drag_model` are an error too.
+#'   * `custom_drag_table` (a [drag_table()] handle, or a `data.frame` of `mach`, `cd`);
+#'     `bc_segments` (pairs of `mach`, `bc`); `bc_segments_data` (`velocity_min`,
+#'     `velocity_max` in fps, `bc_value`), flown when given unless `use_bc_segments` is
+#'     `FALSE`. BC segments without `drag_model` are an error too.
 #'   * `atmosphere` (as in [fast_integrate()]), `atmo_segments`, `wind_segments` (see
 #'     [wind_segments]), `shooter_altitude_m`, `shooting_angle` (rad), `omega_vector`
 #'     (Earth's rotation, rad/s), `target_distance_m` (m, default 1000; the integration stops
@@ -1028,10 +1047,23 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'
 #'   Shear that cannot be flown (an unknown model, `"ekman_spiral"` without a usable latitude,
 #'   `"custom_layers"` without valid layers) is an error, never flown as another model.
-#' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
+#' @param method Integrator method: `"RK45"` (adaptive Dormand-Prince, the default) or
+#'   `"RK4"` (fixed steps, the smallest of `max_step`, 1 ms and a thousandth of the time
+#'   span). The engine's kernel has no Euler method, so `"Euler"` is an error; in 0.52.0 it
+#'   silently ran RK45. For Euler steps, solve with [solve_trajectory()] and
+#'   `use_rk4 = FALSE` in the inputs.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).
-#' @return A `data.frame` with columns `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s).
+#' @return A `data.frame` with columns `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s),
+#'   one row per saved state, the launch state first. The flight ends at `t_span[2]`, when the
+#'   bullet reaches `target_distance_m` (that row placed exactly there) or when it falls below
+#'   `ground_threshold`, whichever comes first.
+#'   * `"RK4"` saves every step, so a flight that runs to `t_span[2]` ends with a row there.
+#'   * `"RK45"` saves a row each time the bullet has gone another `target_distance_m / 50`
+#'     downrange (20 m by default), and the target crossing. Its final state is saved only
+#'     when it is one of those, so a flight that ends at `t_span[2]` (or at the ground)
+#'     between two of them has no row there: its last row is the last one saved before it.
+#'     Use `"RK4"`, or a `target_distance_m` the bullet reaches, for a row at the end.
 #' @examples
 #' # SI throughout. The .308 175 gr load (G7 0.262) at 2650 fps, launched 1.137 mrad up
 #' v0 <- 2650 * 0.3048
@@ -1051,9 +1083,16 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 integrate_trajectory <- function(initial_state,
                                  t_span = c(0, 5),
                                  params = list(),
-                                 method = c("RK45", "RK4", "Euler"),
+                                 method = c("RK45", "RK4"),
                                  tolerance = 1e-6,
                                  max_step = 0.01) {
+  if (identical(method, "Euler")) {
+    stop(paste0(
+      "integrate_trajectory() has no Euler method: the engine's integration kernel runs ",
+      "\"RK45\" and \"RK4\" only (0.52.0 ran RK45 for \"Euler\"). For Euler steps, solve with ",
+      "solve_trajectory() and use_rk4 = FALSE in the inputs."
+    ), call. = FALSE)
+  }
   method <- match.arg(method)
   .require_list_model(params, c("bc", "bc_segments", "bc_segments_data"), "drag_model")
   rust_integrate_trajectory(

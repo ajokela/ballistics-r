@@ -28,9 +28,10 @@ A handle of class \code{"DragTableHandle"}. Call its methods with \code{$}:
 (no unit). It interpolates in a straight line between points and holds the first or last
 value outside the table's Mach range. \code{NA} gives \code{NA}.
 \item \code{as_data_frame()}: the table as a \code{data.frame} with columns \code{mach} and \code{cd}.
-Pass that data frame (not the handle, which is refused) wherever a custom drag table is
-accepted, for example \code{custom_drag_table} in \code{\link[=ballistic_inputs]{ballistic_inputs()}} or \code{\link[=compute_wez]{compute_wez()}}. A
-custom table replaces the drag model and the BC: its Cd is your bullet's own drag.
+Pass the handle itself, or that data frame, wherever a custom drag table is accepted, for
+example \code{custom_drag_table} in \code{\link[=ballistic_inputs]{ballistic_inputs()}} or \code{\link[=compute_wez]{compute_wez()}} (0.52.0 refused the
+handle). A custom table replaces the drag model and the BC: its Cd is your bullet's own
+drag.
 }
 }
 \description{

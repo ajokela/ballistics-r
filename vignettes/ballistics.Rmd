@@ -139,8 +139,9 @@ c(mrad = zero_rad * 1000, MOA = zero_rad * 180 / pi * 60)
 The bore points `r round(zero_rad * 1000, 3)` mrad (`r round(zero_rad * 180 / pi * 60, 2)`
 MOA) above the line of sight.
 
-`calculate_zero_angle()` takes the zero distance as its own `target_distance` argument. It
-does not read the load's `target_distance`, so give it here.
+Left out, `calculate_zero_angle()`'s own `target_distance` is the load's `target_distance`
+(100 yd here), and a load without one zeroes at 100 yd in imperial and 100 m in metric, as
+the CLI. Given, the argument is used instead of the load's.
 
 `target_height` says where the zero point sits relative to the line of sight at that
 distance. Left out, or 0, it is the line of sight itself:

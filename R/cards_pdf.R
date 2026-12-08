@@ -660,7 +660,8 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'     `mass`, `velocity` and `diameter` (all required, in the units above) and `name`
 #'     (default `"Load"`). A `bc` without `drag_model` is an error, as a spec without
 #'     `DRAG` is. It may also hold `bc_segments_data` (a velocity-banded BC, in
-#'     `drag_model`) and `custom_drag_table` (a `data.frame` of `mach` and `cd`).
+#'     `drag_model`) and `custom_drag_table` (a [drag_table()] handle or a `data.frame` of
+#'     `mach` and `cd`).
 #' @param zero_distance Zero distance for every load. Default 100.
 #' @param start First range of the table. Default 100.
 #' @param end Last range of the table. Default 1000.

@@ -574,7 +574,8 @@ fn rust_aerodynamic_jump_launch_offset_rad(inputs: Robj, atmosphere: Robj) -> Re
 }
 
 /// Low-level ODE integration (`trajectory_integration::try_integrate_trajectory`).
-/// Methods: `"RK4"`, `"RK45"`, `"Euler"`.
+/// Methods: `"RK4"` and `"RK45"`. The kernel runs RK4 for `"RK4"` and RK45 for any other name,
+/// so another name (0.52.0 passed `"Euler"`) is refused here rather than flown as RK45.
 #[extendr]
 fn rust_integrate_trajectory(
     initial_state: Robj,
@@ -585,6 +586,12 @@ fn rust_integrate_trajectory(
     tolerance: f64,
     max_step: f64,
 ) -> Result<Robj> {
+    if method != "RK4" && method != "RK45" {
+        return Err(err_msg(format!(
+            "method must be \"RK45\" or \"RK4\", not \"{method}\": the engine's integration \
+             kernel has no other method"
+        )));
+    }
     let state = get_vec6(&initial_state, "initial_state")?;
     let m = robj_to_named_map(&params)?;
     let drag_model = match get_string(&m, "drag_model")? {
@@ -663,7 +670,10 @@ fn rust_integrate_trajectory(
         cd_scale: get_f64(&m, "cd_scale")?.unwrap_or(1.0),
         custom_drag_reference: get_bool(&m, "custom_drag_reference")?.unwrap_or(false),
         bc_segments,
-        use_bc_segments: get_bool(&m, "use_bc_segments")?.unwrap_or(false),
+        use_bc_segments: use_bc_segments_flag(
+            get_bool(&m, "use_bc_segments")?,
+            bc_segments_data.as_deref(),
+        ),
         bc_segments_data,
         ground_threshold: get_f64(&m, "ground_threshold")?.unwrap_or(-1000.0),
         atmo_sock,

@@ -397,7 +397,17 @@ fn rust_tall_target(request: Robj) -> Result<Robj> {
 #[extendr]
 fn rust_derive_dsf_point(request: Robj) -> Result<Robj> {
     let req: DsfDeriveRequestV1 = from_robj_json(&request)?;
-    let res = truing_service::derive_dsf_point_v1(&req).map_err(|e| err_msg(e.to_string()))?;
+    let res = truing_service::derive_dsf_point_v1(&req).map_err(|e| match e {
+        // The engine's text sends the caller to the bridge command `true.fit`; an R user calls
+        // a function: true_velocity(), as the CLI's `dsf` names `true-velocity`, or
+        // uncertainty_truing(), the bridge's `true.fit`.
+        truing_service::DsfServiceErrorV1::Supersonic { mach, ceiling } => err_msg(format!(
+            "observation at Mach {mach:.2} is supersonic (ceiling {ceiling:.2}); calibrate the \
+             muzzle velocity first with true_velocity() or uncertainty_truing(), then derive \
+             DSF points at Mach {ceiling:.2} or below"
+        )),
+        other => err_msg(other.to_string()),
+    })?;
     to_robj_json(&res)
 }
 

@@ -7,6 +7,11 @@
   `wind_angle` stop with "give the base wind once: either params$base_wind_speed /
   params$base_wind_direction or the inputs' wind_speed / wind_angle, not both". In 0.52.0
   the list's wind was dropped, so the call flew `params`' wind alone.
+- `integrate_trajectory(method = "Euler")` stops with "integrate_trajectory() has no Euler
+  method: the engine's integration kernel runs "RK45" and "RK4" only". In 0.52.0 it ran RK45
+  and returned RK45's rows under the name Euler. For Euler steps, solve with
+  `solve_trajectory()` and `use_rk4 = FALSE` in the inputs. The methods are now `"RK45"` (the
+  default) and `"RK4"`.
 
 ## The inputs list's air and wind are flown
 
@@ -44,6 +49,74 @@
   1013.25 hPa when the list names none. A temperature or pressure you pass still wins, value
   by value. For the 175 gr bullet, 1.24 in long, 1:10 in twist, a list with
   `temperature = -10, pressure = 850` gave Sg 2.415598 (sea-level air) and now gives 2.629706.
+
+## Zeroing
+
+- **changed** `calculate_zero_angle()` zeroes at the list's `target_distance` when its own
+  `target_distance` is left out, as `solve_trajectory(auto_zero = TRUE)` already did; an
+  argument that is given still wins. In 0.52.0 it ignored the list. For 175 gr, G7 0.262,
+  2650 ft/s, 1.5 in sight height and `target_distance = 200` in imperial, the angle goes from
+  1.136780 mrad (a 100 yd zero) to 1.714325 mrad, the 1.71 mrad of `ballistics zero
+  --target-distance 200`. Its `target_distance` argument now defaults to `NULL`.
+- **changed** Without a `target_distance` in the list or the call, both zero at 100 yd in
+  imperial and 100 m in metric, as the CLI's zero distance. `solve_trajectory(auto_zero =
+  TRUE)` zeroed at 100 m (109.36 yd) in imperial too: for the load above without a
+  `target_distance`, the bullet now crosses the line of sight at 100.02 yd (was 109.47 yd) and
+  drops 59.855 in at 500 yd (was 59.223 in). Metric does not change, nor does a list that
+  names its `target_distance`.
+
+## Drag
+
+- **fixed** A `drag_table()` handle is a `custom_drag_table` wherever a data frame is: in an
+  inputs list (`solve_trajectory()`, `calculate_zero_angle()`, `ballistics_solver()`,
+  `run_monte_carlo()` and the other functions that fly one), in `integrate_trajectory()`'s
+  `params`, `compute_wez()` and a `compare_loads()` load. It flies the numbers of its
+  `$as_data_frame()`. In 0.52.0 each refused it with "Expected a named R list". Any other
+  value now names the argument: "custom_drag_table must be a drag_table() handle, a
+  data.frame with the columns mach and cd, or a list of mach_values and cd_values".
+- **changed** `bc_segments_data` is flown when given, as the CLI's `--bc-segment` (which
+  implies `--use-bc-segments`), in an inputs list and in `integrate_trajectory()`'s `params`.
+  In 0.52.0 it was flown only with `use_bc_segments = TRUE` and otherwise dropped without a
+  word. For the load above zeroed at 100 yd, with G7 0.24 below 1800 ft/s, 0.255 to 2400 ft/s
+  and 0.262 above, the drop at 1000 yd goes from 387.268 in (the plain 0.262) to 396.342 in.
+  `use_bc_segments = FALSE` still flies the plain BC.
+- **changed** `recommend_bc_family()` and `analyze_bc_segments()` try the CLI's candidates,
+  G1 and G7, by default; 0.52.0 also tried G8. For G1 bands of 0.45 (2000 to 2500 ft/s) and
+  0.475 (2500 to 3000 ft/s) the recommendation goes from G8 to G7 (BC 0.231894), as
+  `ballistics bc-convert` recommends. `candidates = c("G1", "G7", "G8")` gives the old set.
+
+## Fits, profiles and messages
+
+- **fixed** `estimate_bc(units = "imperial")` gives `rms_error` in the unit of the points,
+  inches for drops and ft/s for velocities, as the CLI's Fit RMS. 0.52.0 gave metres and m/s:
+  for drops of 14.83, 59.85 and 145.63 in at 300, 500 and 700 yd it reported 9.844e-05 and
+  now reports 0.003876 in (the CLI prints 0.004 in); for velocities of 2650, 2154.7 and
+  1715.3 ft/s at 0, 300 and 600 yd, 0.005777 became 0.018955 ft/s (the CLI's 0.019 fps).
+  Metric does not change.
+- **fixed** A metric profile without `temperature` or `pressure` is read as 15 C and
+  1013.25 hPa. 0.52.0 filled in the imperial 59 and 29.92, read as 59 C and 29.92 hPa, so
+  `validate_profile()` called it invalid (impossible air) and `export_a7p()` stopped with
+  "pressure: 29.92 hPa is outside what .a7p accepts". Both now take it, and the file
+  carries 15 C and 1013.3 hPa. Imperial profiles still default to 59 F and 29.92 inHg.
+- **fixed** `export_a7p()` reports each rounding once; the muzzle velocity's was listed twice.
+- **fixed** `profile_optic()` errors name the profile's fields (`elevation_travel_up_mil`,
+  `hold_bound_down_mil`, `elevation_click`, ...), not the CLI's flags (`--travel-up`,
+  `--hold-down`, `--elevation-click`).
+- **fixed** An error message with a percent sign prints as written. 0.52.0 garbled the text
+  after it, for example "(0.5 = 50 nan sensor reading ..." from
+  `validate_relative_humidity(45, is_fraction = TRUE)` and "(0.5 = 50 ):" from
+  `tolerance_envelope()`; they read "(0.5 = 50 %; a sensor reading ..." and "(0.5 = 50 %):".
+- **fixed** `derive_dsf_point()` refusing a supersonic point names the R functions to use
+  ("calibrate the muzzle velocity first with true_velocity() or uncertainty_truing(), then
+  derive DSF points at Mach 1.20 or below") instead of "use true.fit".
+- **fixed** The handle methods that change their handle return invisibly, so they no longer
+  print `NULL` at the console: `$push()` of `welford()`, `$update()` and `$update_batch()` of
+  `confidence_sequence()`, `$set()` of `terminal_canvas()` and `$set_max_range()`,
+  `$set_time_step()`, `$set_wind_segments()` and `$set_atmo_segments()` of
+  `ballistics_solver()`.
+- `integrate_trajectory()`'s help says which rows each method returns: RK4 a row per step up
+  to `t_span[2]`; RK45 a row every `target_distance_m / 50` downrange (20 m by default) and
+  none at `t_span[2]` unless the flight ends on one of them.
 
 ## Release binaries
 

@@ -2,13 +2,13 @@
 % Please edit documentation in R/solver.R
 \name{integrate_trajectory}
 \alias{integrate_trajectory}
-\title{Low-level ODE trajectory integration (RK4 / RK45 / Euler)}
+\title{Low-level ODE trajectory integration (RK45 / RK4)}
 \usage{
 integrate_trajectory(
   initial_state,
   t_span = c(0, 5),
   params = list(),
-  method = c("RK45", "RK4", "Euler"),
+  method = c("RK45", "RK4"),
   tolerance = 1e-06,
   max_step = 0.01
 )
@@ -27,9 +27,10 @@ published for (\code{"G1"}, \code{"G7"}, ...), \code{bullet_diameter} (m, defaul
 \code{bullet_length} (m), \code{twist_rate} (inches per turn, default 10), \code{is_twist_right}
 (default \code{TRUE}), \code{cd_scale} (default 1). A \code{bc} without \code{drag_model} is an error; left
 out together they are 0.5 and \code{"G1"}.
-\item \code{custom_drag_table} (\code{data.frame} of \code{mach}, \code{cd}); \code{bc_segments} (pairs of \code{mach},
-\code{bc}); \code{bc_segments_data} (\code{velocity_min}, \code{velocity_max} in fps, \code{bc_value}). BC
-segments without \code{drag_model} are an error too.
+\item \code{custom_drag_table} (a \code{\link[=drag_table]{drag_table()}} handle, or a \code{data.frame} of \code{mach}, \code{cd});
+\code{bc_segments} (pairs of \code{mach}, \code{bc}); \code{bc_segments_data} (\code{velocity_min},
+\code{velocity_max} in fps, \code{bc_value}), flown when given unless \code{use_bc_segments} is
+\code{FALSE}. BC segments without \code{drag_model} are an error too.
 \item \code{atmosphere} (as in \code{\link[=fast_integrate]{fast_integrate()}}), \code{atmo_segments}, \code{wind_segments} (see
 \link{wind_segments}), \code{shooter_altitude_m}, \code{shooting_angle} (rad), \code{omega_vector}
 (Earth's rotation, rad/s), \code{target_distance_m} (m, default 1000; the integration stops
@@ -50,14 +51,29 @@ a speed beside them is an error, as are layers without that model.
 Shear that cannot be flown (an unknown model, \code{"ekman_spiral"} without a usable latitude,
 \code{"custom_layers"} without valid layers) is an error, never flown as another model.}
 
-\item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}
+\item{method}{Integrator method: \code{"RK45"} (adaptive Dormand-Prince, the default) or
+\code{"RK4"} (fixed steps, the smallest of \code{max_step}, 1 ms and a thousandth of the time
+span). The engine's kernel has no Euler method, so \code{"Euler"} is an error; in 0.52.0 it
+silently ran RK45. For Euler steps, solve with \code{\link[=solve_trajectory]{solve_trajectory()}} and
+\code{use_rk4 = FALSE} in the inputs.}
 
 \item{tolerance}{Relative/absolute error tolerance for adaptive RK45.}
 
 \item{max_step}{Maximum integration step size (s).}
 }
 \value{
-A \code{data.frame} with columns \code{t} (s), \code{x}, \code{y}, \code{z} (m) and \code{vx}, \code{vy}, \code{vz} (m/s).
+A \code{data.frame} with columns \code{t} (s), \code{x}, \code{y}, \code{z} (m) and \code{vx}, \code{vy}, \code{vz} (m/s),
+one row per saved state, the launch state first. The flight ends at \code{t_span[2]}, when the
+bullet reaches \code{target_distance_m} (that row placed exactly there) or when it falls below
+\code{ground_threshold}, whichever comes first.
+\itemize{
+\item \code{"RK4"} saves every step, so a flight that runs to \code{t_span[2]} ends with a row there.
+\item \code{"RK45"} saves a row each time the bullet has gone another \code{target_distance_m / 50}
+downrange (20 m by default), and the target crossing. Its final state is saved only
+when it is one of those, so a flight that ends at \code{t_span[2]} (or at the ground)
+between two of them has no row there: its last row is the last one saved before it.
+Use \code{"RK4"}, or a \code{target_distance_m} the bullet reaches, for a row at the end.
+}
 }
 \description{
 Exposes \verb{ballistics_engine::trajectory_integration::try_integrate_trajectory}.

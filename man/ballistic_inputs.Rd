@@ -46,7 +46,9 @@ default BC.}
 \item{sight_height}{Sight height above bore (m in metric, inches in imperial). Left out,
 0.05 m in metric and 2 in in imperial, as the CLI.}
 
-\item{target_distance}{Target/zero distance (m in metric, yards in imperial).}
+\item{target_distance}{The zero distance (m in metric, yards in imperial), where
+\code{\link[=calculate_zero_angle]{calculate_zero_angle()}} and \code{\link[=solve_trajectory]{solve_trajectory()}} with \code{auto_zero = TRUE} zero the list.
+Left out, 100 m in metric and 100 yd in imperial, as the CLI.}
 
 \item{muzzle_angle}{Explicit launch angle in radians.}
 
@@ -129,8 +131,10 @@ speed or wind segments; anything else is an error, and so are two layers at one 
 and a negative or non-finite height or speed.
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
-\code{bc_value}, which needs \code{bc_type}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and
-\code{cd}; \code{cd_scale}, a multiplier on the drag curve; \code{custom_drag_reference}.
+\code{bc_value}, which needs \code{bc_type}, and is flown when given unless \code{use_bc_segments} is
+\code{FALSE}, as the CLI's \code{--bc-segment} (0.52.0 flew it only with \code{use_bc_segments = TRUE});
+\code{custom_drag_table}, a \code{\link[=drag_table]{drag_table()}} handle or a \code{data.frame} of \code{mach} and \code{cd};
+\code{cd_scale}, a multiplier on the drag curve; \code{custom_drag_reference}.
 }
 
 A field whose name states a unit (\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit
@@ -145,7 +149,9 @@ Creates a named list of ballistic input parameters: the load, the rifle and, opt
 the air and the effects to model. Give the numbers in the unit system you pass as \code{units}
 to the function that uses the list (metric by default; see each argument). Omitted fields
 take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
-a 100 m zero distance, 15 °C, 1013.25 hPa, 50 \% humidity and sea level, with no wind.
+15 °C, 1013.25 hPa, 50 \% humidity and sea level, with no wind. An omitted \code{target_distance}
+(the zero distance) is 100 m in metric and 100 yd in imperial, as the CLI, wherever the
+list is zeroed (\code{\link[=calculate_zero_angle]{calculate_zero_angle()}}, \code{\link[=solve_trajectory]{solve_trajectory()}} with \code{auto_zero = TRUE}).
 }
 \details{
 An omitted \code{sight_height} is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the

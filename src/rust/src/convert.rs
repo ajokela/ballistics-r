@@ -5,8 +5,13 @@ use serde::Serialize;
 use serde_json::{Map, Number, Value};
 use std::collections::HashMap;
 
+/// The error every function of this package raises. extendr hands its message to R's
+/// `Rf_error()` as the printf FORMAT (`throw_r_error`), so a '%' in it (an engine message such
+/// as "(0.5 = 50 %; a sensor reading ...") was read as a conversion and printed as garbage.
+/// Each '%' is doubled here, which that format prints as one '%'. This is the binding's only
+/// constructor of `Error::Other`, so every message reaches R as written.
 pub fn err_msg(msg: impl Into<String>) -> Error {
-    Error::Other(msg.into())
+    Error::Other(msg.into().replace('%', "%%"))
 }
 
 /// Build an R `data.frame` from column `(name, Robj)` pairs and exact row count.

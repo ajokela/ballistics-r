@@ -139,3 +139,57 @@ test_that("profiles, .a7p round-trip, moving_target, recoil, power_factor, and b
   expect_true(is.data.frame(pf_df))
   expect_gt(nrow(pf_df), 5)
 })
+
+test_that("a metric profile without its air flies 15 C and 1013.25 hPa", {
+  mp <- list(name = "m", units = "metric", velocity = 807.72, bc = 0.262, mass = 11.34,
+             diameter = 7.82, bullet_length = 31.5, twist_rate = 254, sight_height = 38,
+             zero_distance = 100, drag_model = "G7")
+  # 0.52.0 filled in the imperial 59 and 29.92, read as 59 C and 29.92 hPa: validate_profile()
+  # refused the air and export_a7p() failed ("pressure: 29.92 hPa is outside what .a7p
+  # accepts").
+  v <- validate_profile(mp)
+  expect_true(v$valid)
+  expect_null(v$air_refusal)
+  out <- export_a7p(mp)
+  expect_identical(out$bytes,
+                   export_a7p(utils::modifyList(mp, list(temperature = 15,
+                                                         pressure = 1013.25)))$bytes)
+  expect_true(any(grepl("pressure: 1013.25 hPa", out$warnings, fixed = TRUE)))
+  # Imperial profiles keep 59 F and 29.92 inHg.
+  ip <- list(name = "i", units = "imperial", velocity = 2650, bc = 0.262, mass = 175,
+             diameter = 0.308, bullet_length = 1.24, twist_rate = 10, sight_height = 1.5,
+             zero_distance = 100, drag_model = "G7")
+  expect_identical(export_a7p(ip)$bytes,
+                   export_a7p(utils::modifyList(ip, list(temperature = 59,
+                                                         pressure = 29.92)))$bytes)
+  # Each warning once: 0.52.0 reported the muzzle velocity's rounding twice.
+  w <- export_a7p(ip)$warnings
+  expect_equal(anyDuplicated(w), 0L)
+  expect_equal(sum(grepl("^velocity: ", w)), 1L)
+})
+
+test_that("profile_optic() errors name the profile's fields, not CLI flags", {
+  base <- list(name = "x", velocity = 2650, bc = 0.262, mass = 175, diameter = 0.308,
+               drag_model = "G7")
+  optic_error <- function(...) {
+    tryCatch(profile_optic(utils::modifyList(base, list(...))), error = conditionMessage)
+  }
+  # 0.52.0: "--travel-up is set but --travel-down is not ...".
+  expect_match(optic_error(elevation_click = "0.1mil", elevation_travel_up_mil = 25),
+               "^elevation_travel_up_mil is set but elevation_travel_down_mil is not")
+  expect_match(optic_error(elevation_click = "0.1mil", windage_travel_left_mil = 8),
+               "^windage_travel_left_mil is set but windage_travel_right_mil is not")
+  expect_match(optic_error(elevation_click = "0.1mil", turret_elevation_dialed_mil = 5),
+               "^turret_elevation_dialed_mil is set but turret_windage_dialed_mil is not")
+  expect_match(optic_error(elevation_click = "0.1mil", hold_bound_up_mil = 5),
+               "missing hold_bound_down_mil, hold_bound_left_mil, hold_bound_right_mil",
+               fixed = TRUE)
+  # 0.52.0: "... supply --elevation-click, or also pass --clear-turret ...".
+  no_click <- optic_error(zero_stop = TRUE)
+  expect_match(no_click, "elevation_click is not", fixed = TRUE)
+  for (msg in c(no_click,
+                optic_error(elevation_click = "0.1mil", elevation_travel_up_mil = 25),
+                optic_error(elevation_click = "0.1mil", hold_bound_up_mil = 5))) {
+    expect_false(grepl("--", msg, fixed = TRUE), info = msg)
+  }
+})

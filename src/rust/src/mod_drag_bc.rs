@@ -73,6 +73,13 @@ impl DragTableHandle {
     }
 }
 
+impl DragTableHandle {
+    /// The table this handle holds, for the functions that take a `custom_drag_table`.
+    pub(crate) fn table(&self) -> &DragTable {
+        &self.inner
+    }
+}
+
 /// Opaque handle around legacy offline `BcCorrectionTable`.
 #[extendr]
 #[derive(Debug)]

@@ -97,9 +97,10 @@ The defaults are \code{"18x30"} (imperial) and \code{"30x50"} (metric).
 given.}
 
 \item{custom_drag_table}{Optional drag table that replaces \code{drag_model} and \code{bc}: a
-\code{data.frame} (or list) with \code{mach} (rising, at least 2 rows, 0 or more) and \code{cd} (the
-drag coefficient, above 0). With it, the error-source columns are unavailable
-(\code{attribution_unavailable} is \code{TRUE} on every row); \code{p_hit} is not affected.}
+\code{\link[=drag_table]{drag_table()}} handle, or a \code{data.frame} (or list) with \code{mach} (rising, at least 2 rows,
+0 or more) and \code{cd} (the drag coefficient, above 0). With it, the error-source columns
+are unavailable (\code{attribution_unavailable} is \code{TRUE} on every row); \code{p_hit} is not
+affected.}
 
 \item{cd_scale}{Multiplier on the whole drag curve of \code{custom_drag_table} (1 = no
 change). It has no effect without a custom table.}

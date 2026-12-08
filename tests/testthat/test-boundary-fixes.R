@@ -511,3 +511,40 @@ test_that("dope card PDF header carries the entered atmosphere", {
   expect_false(grepl("DA:0 ft", txt, fixed = TRUE))
   expect_true(grepl("25\\.00/84[67]", txt))  # 25 inHg = 846.6 hPa
 })
+
+test_that("estimate_bc() gives rms_error in the unit of the points", {
+  drops <- data.frame(range_yd = c(300, 500, 700), drop_in = c(14.83, 59.85, 145.63))
+  # `ballistics estimate-bc -u imperial -v 2650 -m 175 -d 0.308 --drag-model g7 --zero-range 100
+  # --sight-height 1.5 --data "300,14.83;500,59.85;700,145.63" -o json`: estimated_bc 0.262,
+  # fit_rms 0.004 in. 0.52.0 gave the RMS in metres here (9.844e-05).
+  d <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = drops,
+                   drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
+                   units = "imperial")
+  expect_equal(d$bc, 0.262)
+  expect_equal(d$rms_error, 0.003875660633, tolerance = 1e-8)
+  expect_equal(round(d$rms_error, 3), 0.004)
+  # ... --velocity-data "0,2650;300,2154.7;600,1715.3": fit_rms 0.019 fps (0.52.0: 0.00578 m/s).
+  speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))
+  v <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = speeds,
+                   drag_model = "G7", mode = "velocity", units = "imperial")
+  expect_equal(v$rms_error, 0.01895494048, tolerance = 1e-8)
+  expect_equal(round(v$rms_error, 3), 0.019)
+  # Metric points keep their metres and m/s.
+  vm <- estimate_bc(velocity = 807.72, mass = 175 * 0.00006479891, diameter = 0.0078232,
+                    points = data.frame(range_m = speeds$range_yd * 0.9144,
+                                        velocity_mps = speeds$velocity_fps * 0.3048),
+                    drag_model = "G7", mode = "velocity")
+  expect_equal(vm$rms_error, v$rms_error * 0.3048, tolerance = 1e-6)
+})
+
+test_that("an error message with a percent sign reaches R as written", {
+  # 0.52.0 handed each message to R as a printf format, so "50 %; a" printed as "50 na".
+  expect_error(validate_relative_humidity(45, is_fraction = TRUE),
+               "(0.5 = 50 %; a sensor reading from -0.05 to 1.05 is read as 0 or 1)",
+               fixed = TRUE)
+  # ... and "50 %)" as "50 )".
+  expect_error(tolerance_envelope(solve_request_v1(), "relative_humidity", 600,
+                                  list(radius_m = 0.25),
+                                  domains = list(relative_humidity = c(20, 80))),
+               "a fraction from 0 to 1 (0.5 = 50 %): a request file's", fixed = TRUE)
+})

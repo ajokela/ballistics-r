@@ -154,3 +154,42 @@ test_that("auto_zero zeroes on a level range without the shot's Coriolis, as the
   expect_lt(abs(at(cant, 600, "y") - (-32.0212)), 0.01)
   expect_lt(abs(at(cant, 600, "z") - (2.1812)), 0.01)
 })
+
+test_that("calculate_zero_angle() reads the list's target_distance, and both zeroes default as the CLI", {
+  # 175 gr G7 0.262 at 2650 fps, 1.5 in sight height.
+  load <- function(...) {
+    ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175, muzzle_velocity = 2650,
+                     bullet_diameter = 0.308, sight_height = 1.5, ...)
+  }
+  # The list's 200 yd is the zero: `ballistics zero -u imperial ... --target-distance 200`
+  # prints 1.71 mrad. 0.52.0 ignored the list and zeroed at 100 yd (1.13678 mrad).
+  at200 <- calculate_zero_angle(load(target_distance = 200), units = "imperial")
+  expect_equal(at200 * 1000, 1.714324951, tolerance = 1e-8)
+  expect_identical(at200, calculate_zero_angle(load(), 200, units = "imperial"))
+  # An argument given is used instead of the list's.
+  expect_identical(calculate_zero_angle(load(target_distance = 200), 300, units = "imperial"),
+                   calculate_zero_angle(load(), 300, units = "imperial"))
+  # Without either, 100 yd in imperial and 100 m in metric, as the CLI.
+  expect_identical(calculate_zero_angle(load(), units = "imperial"),
+                   calculate_zero_angle(load(), 100, units = "imperial"))
+  si <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175 * 0.00006479891,
+                         muzzle_velocity = 2650 * 0.3048, bullet_diameter = 0.308 * 0.0254,
+                         sight_height = 1.5 * 0.0254)
+  expect_identical(calculate_zero_angle(si), calculate_zero_angle(si, 100))
+
+  # solve_trajectory(auto_zero = TRUE) without a target_distance zeroes at 100 yd in imperial,
+  # as calculate_zero_angle() does: the bullet crosses the line of sight again at 100 yd. 0.52.0
+  # zeroed at 100 m there, a far crossing at 109.466 yd and 59.223 in of drop at 500 yd.
+  far_crossing <- function(tr) {
+    p <- tr$points
+    i <- utils::tail(which(diff(sign(p$drop)) > 0), 1)
+    p$x[i] - p$drop[i] / (p$drop[i + 1] - p$drop[i]) * (p$x[i + 1] - p$x[i])
+  }
+  sampled <- function(...) load(enable_trajectory_sampling = TRUE, sample_interval = 100, ...)
+  tr <- solve_trajectory(sampled(), units = "imperial", auto_zero = TRUE, max_range = 500)
+  expect_equal(far_crossing(tr), 100.0194971, tolerance = 1e-8)
+  expect_equal(tr$sampled_points$drop_in[6], 59.85489316, tolerance = 1e-8)
+  expect_identical(tr$sampled_points,
+                   solve_trajectory(sampled(target_distance = 100), units = "imperial",
+                                    auto_zero = TRUE, max_range = 500)$sampled_points)
+})

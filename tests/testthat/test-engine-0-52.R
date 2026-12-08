@@ -76,3 +76,18 @@ test_that("a zero set's windage dials the same way as the zero offset it stands 
   expect_equal(zset$drop_adj, offset$drop_adj, tolerance = 0.002)
   expect_equal(zset$wind_adj, offset$wind_adj, tolerance = 0.002)
 })
+
+test_that("derive_dsf_point() refuses a supersonic point naming the R functions to use", {
+  model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+                mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+                sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+  # 0.52.0 said "use true.fit to correct muzzle velocity instead", the name of a bridge call.
+  err <- tryCatch(derive_dsf_point(list(model = model, range_yd = 300, observed_drop = 2,
+                                        drop_unit = "mil")),
+                  error = conditionMessage)
+  expect_identical(err, paste0(
+    "observation at Mach 1.93 is supersonic (ceiling 1.20); calibrate the muzzle velocity ",
+    "first with true_velocity() or uncertainty_truing(), then derive DSF points at Mach 1.20 ",
+    "or below"))
+  expect_false(grepl("true.fit", err, fixed = TRUE))
+})

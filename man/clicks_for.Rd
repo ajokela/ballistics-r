@@ -23,6 +23,12 @@ Turns a linear drop (for example inches or yards below the line of sight) at a r
 whole number of clicks, in the click's own base unit, rounded to the nearest click (ties
 away from zero).
 }
+\examples{
+# A .308 175 gr load zeroed at 100 yd drops 59.85 in at 500 yd. Give the drop and the
+# range in one unit: 59.85 in / 36 = 1.6625 yd.
+clicks_for(drop_yd = 59.85 / 36, range_yd = 500, click_spec = "0.1mil")
+clicks_for(drop_yd = 59.85 / 36, range_yd = 500, click_spec = "0.25moa")
+}
 \seealso{
 \code{\link[=quantize_angle]{quantize_angle()}}, \code{\link[=adjustment_display]{adjustment_display()}}
 }

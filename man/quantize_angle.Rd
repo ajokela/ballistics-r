@@ -25,3 +25,11 @@ A named list:
 Rounds an angle to a whole number of turret clicks and reports what is left over. Rounding
 is to the nearest click, and a tie goes away from zero (so -2.5 clicks becomes -3).
 }
+\examples{
+# 3.27 mil of elevation on a 0.1 mil turret
+q <- quantize_angle(3.27, click_spec = "0.1mil")
+q$clicks
+q$clicks * 0.1 + q$residual  # back to 3.27 mil
+# 9.6 MOA on a 1/4 MOA turret
+quantize_angle(9.6, click_spec = "0.25moa")
+}

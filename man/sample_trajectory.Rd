@@ -10,17 +10,40 @@ sample_trajectory(trajectory, outputs = list(), step_m = 50, mass_kg = 0.01)
 \item{trajectory}{A \code{data.frame} or list containing \code{t} (or \code{times}), \code{x}, \code{y},
 \code{z}, \code{vx}, \code{vy}, \code{vz}.}
 
-\item{outputs}{Named list of \code{TrajectoryOutputs} (\code{target_distance_horiz_m},
-\code{target_vertical_height_m}, \code{time_of_flight_s}, \code{max_ord_dist_horiz_m},
-\code{sight_height_m}).}
+\item{outputs}{Named list of \code{TrajectoryOutputs}, every field optional, all in metres:
+\itemize{
+\item \code{target_distance_horiz_m}: where the sampling stops. Left out, the last \code{x} of
+\code{trajectory}.
+\item \code{sight_height_m}: the height of the line of sight above the bore's starting point at the
+muzzle. Left out, 0.05.
+\item \code{target_vertical_height_m}: the line of sight's height at \code{target_distance_horiz_m}.
+Left out, \code{sight_height_m} (a level line of sight).
+\item \code{time_of_flight_s}, \code{max_ord_dist_horiz_m}: accepted; the sampling does not read them.
+}}
 
 \item{step_m}{Distance step size in meters.}
 
-\item{mass_kg}{Projectile mass in kg.}
+\item{mass_kg}{Projectile mass in kg (for the energy).}
 }
 \value{
-A \code{data.frame} of sampled trajectory points with flags.
+A \code{data.frame}, one row every \code{step_m} from the muzzle, interpolated linearly in \code{x}
+between the rows of \code{trajectory}: \code{distance_m}, \code{drop_m} (below the line of sight,
+positive below), \code{wind_drift_m} (\code{z}, positive right), \code{velocity_mps}, \code{energy_j},
+\code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex}, \code{mach_transition}).
 }
 \description{
 Sample a solved state trajectory at regular distance intervals
+}
+\examples{
+# Integrate the .308 175 gr load (SI), then sample it every 100 yd (91.44 m)
+v0 <- 2650 * 0.3048
+angle <- 1.137 / 1000  # its 100 yd zero with a 1.5 in sight height, radians
+mass <- 175 * 0.00006479891
+tr <- integrate_trajectory(c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0), t_span = c(0, 0.7),
+                           params = list(mass_kg = mass, bc = 0.262, drag_model = "G7",
+                                         bullet_diameter = 0.308 * 0.0254))
+smp <- sample_trajectory(tr, outputs = list(sight_height_m = 1.5 * 0.0254,
+                                            target_distance_horiz_m = 500 * 0.9144),
+                         step_m = 100 * 0.9144, mass_kg = mass)
+data.frame(yd = smp$distance_m / 0.9144, drop_in = smp$drop_m / 0.0254, flags = smp$flags)
 }

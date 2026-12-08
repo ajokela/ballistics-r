@@ -19,12 +19,27 @@ A named list:
 \item \code{bytes}: an R \code{raw} vector, the file contents.
 \item \code{dropped_fields}: character vector of profile fields that could not be stored in the
 file (for example \code{"temperature_supplied"}).
-\item \code{not_carried}: a list with one entry for each file field the export does not fill from
-the profile. Each entry is itself a list of 4 items explaining that field.
+\item \code{not_carried}: a list with one entry for each profile field the file cannot hold (33
+fields, such as \code{altitude}, \code{wind_speed} and \code{elevation_click}), whether or not this
+profile sets it. Each entry is a list of \code{field} (the profile field), \code{populated} (\code{TRUE}
+if this profile sets it), \code{value} (its value, or \code{NULL}) and \code{reason} (why the file
+cannot hold it).
 \item \code{warnings}: character vector, such as velocity rounding.
 }
 }
 \description{
 The format needs a \code{bullet_length}, so an error is raised if the profile has none. The format
 also stores velocity in steps of 0.1 m/s, so values are rounded and a warning says so.
+}
+\examples{
+prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+             drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+             twist_rate = 10, sight_height = 1.5, zero_distance = 100)
+f <- file.path(tempdir(), "308-175.a7p")
+out <- export_a7p(prof, file = f)
+file.size(f)  # the same bytes as out$bytes
+out$dropped_fields
+out$warnings[1]  # 2650 fps does not fit the file's 0.1 m/s grid
+import_a7p(file = f)$profile$velocity  # read back, m/s
+unlink(f)
 }

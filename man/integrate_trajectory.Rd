@@ -32,7 +32,8 @@ out together they are 0.5 and \code{"G1"}.
 segments without \code{drag_model} are an error too.
 \item \code{atmosphere} (as in \code{\link[=fast_integrate]{fast_integrate()}}), \code{atmo_segments}, \code{wind_segments} (see
 \link{wind_segments}), \code{shooter_altitude_m}, \code{shooting_angle} (rad), \code{omega_vector}
-(Earth's rotation, rad/s), \code{target_distance_m} (default 1000).
+(Earth's rotation, rad/s), \code{target_distance_m} (m, default 1000; the integration stops
+when the bullet reaches it downrange, the last row placed exactly there).
 \item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
 \code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
 \code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
@@ -60,4 +61,20 @@ A \code{data.frame} with columns \code{t} (s), \code{x}, \code{y}, \code{z} (m) 
 }
 \description{
 Exposes \verb{ballistics_engine::trajectory_integration::try_integrate_trajectory}.
+}
+\examples{
+# SI throughout. The .308 175 gr load (G7 0.262) at 2650 fps, launched 1.137 mrad up
+v0 <- 2650 * 0.3048
+angle <- 1.137 / 1000
+params <- list(mass_kg = 175 * 0.00006479891, bc = 0.262, drag_model = "G7",
+               bullet_diameter = 0.308 * 0.0254)
+tr <- integrate_trajectory(initial_state = c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+                           t_span = c(0, 0.7), params = params)
+head(tr, 3)
+# Fixed 1 ms RK4 steps, stopped at 500 yd (457.2 m)
+params$target_distance_m <- 500 * 0.9144
+tr4 <- integrate_trajectory(c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+                            t_span = c(0, 2), params = params, method = "RK4",
+                            max_step = 0.001)
+tail(tr4, 1)
 }

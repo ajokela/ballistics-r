@@ -66,3 +66,17 @@ flown (\code{"ekman_spiral"} without a latitude at least 5 degrees from the equa
 speed) is an error, in the engine's words: the engine's fast integrator itself would
 return only the launch point.
 }
+\examples{
+# SI throughout. The .308 175 gr load (G7 0.262, 2650 fps)
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+                         bullet_diameter = 0.308 * 0.0254, sight_height = 1.5 * 0.0254)
+angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)  # 100 yd zero, radians
+v0 <- 2650 * 0.3048
+fl <- fast_integrate(load, initial_state = c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+                     t_span = c(0, 2), horiz_m = 500 * 0.9144, query_times = c(0.25, 0.5))
+fl$success
+fl$t_events$target                # time of flight to 500 yd, s
+tail(fl$trajectory, 1)            # at 500 yd; y is metres below the muzzle
+fl$interpolated
+}

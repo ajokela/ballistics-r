@@ -60,6 +60,22 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+xml <- '<?xml version="1.0" encoding="utf-8"?>
+<reticle name="Ladder MOA" size-x="40moa" size-y="40moa" zero-x="20moa" zero-y="20moa">
+  <elements>
+    <reticle-line start-x="0moa" start-y="0moa" end-x="0moa" end-y="-9moa" line-width="0.2moa" />
+  </elements>
+  <bdc>
+    <bdc position-x="0moa" position-y="-2moa" />
+    <bdc position-x="0moa" position-y="-5moa" />
+  </bdc>
+</reticle>'
+d <- import_reticle_document(xml)
+# The two <bdc> holds, 2 and 5 MOA below the centre, now in mil
+vapply(d$reticle$marks, function(m) m$down_mil, numeric(1))
+d$report$dropped_element_tags
+}
 \seealso{
 \code{\link[=import_ventum_reticle]{import_ventum_reticle()}}
 }

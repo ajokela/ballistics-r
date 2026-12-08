@@ -65,6 +65,20 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+json <- '{"name": "Ladder", "plane": "ffp", "unit": "mil", "spec": [
+  {"type": "tick", "x": 0, "y": 2}, {"type": "text", "x": 0.6, "y": 2, "text": "2"},
+  {"type": "tick", "x": 0, "y": 4}, {"type": "text", "x": 0.6, "y": 4, "text": "4"},
+  {"type": "line", "x1": -10, "y1": 0, "x2": 10, "y2": 0}]}'
+v <- import_ventum_reticle(json)
+cat(format_reticle_description(v$reticle))
+v$report$tally  # the line is decoration, so it was dropped
+# From a file
+f <- tempfile(fileext = ".json")
+writeLines(json, f)
+length(import_ventum_reticle(file = f)$reticle$marks)
+unlink(f)
+}
 \seealso{
 \code{\link[=import_reticle_document]{import_reticle_document()}}
 }

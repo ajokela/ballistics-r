@@ -12,8 +12,22 @@ interpolate_powder_curve(curve, temps_c)
 \item{temps_c}{Numeric vector of query temperatures in Celsius.}
 }
 \value{
-Numeric vector of interpolated muzzle velocities (m/s).
+Numeric vector of interpolated muzzle velocities (m/s), linear between the curve's
+points. Outside the curve the velocity at its nearest end is returned (no extrapolation),
+as the CLI's \code{--powder-temp-curve}.
 }
 \description{
 Interpolate a measured powder temperature-to-velocity curve
+}
+\examples{
+# Muzzle velocity measured at four powder temperatures (C, m/s)
+curve <- data.frame(temperature_c = c(-10, 5, 21, 35),
+                    velocity_mps = c(795, 801, 808, 815))
+interpolate_powder_curve(curve, temps_c = c(0, 15, 30))
+# Outside the measured range the end velocities are held
+interpolate_powder_curve(curve, temps_c = c(-20, 45))
+# A curve measured in F and fps: convert both, and convert the result back to fps
+curve_f <- data.frame(temp_f = c(0, 40, 70, 100), vel_fps = c(2590, 2620, 2650, 2685))
+curve_si <- data.frame((curve_f$temp_f - 32) * 5 / 9, curve_f$vel_fps * 0.3048)
+interpolate_powder_curve(curve_si, temps_c = (55 - 32) * 5 / 9) / 0.3048  # fps at 55 F
 }

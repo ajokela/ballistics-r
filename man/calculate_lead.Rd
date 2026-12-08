@@ -59,3 +59,18 @@ Runs a trajectory to get the time of flight, then works out the lead. If the tar
 toward or away from you, the range changes while the bullet flies, so the range is adjusted
 and the solve repeated until the change is under 0.1 m.
 }
+\examples{
+# .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+                         target_distance = 100)
+# A target crossing left to right at 5 mph, 400 yd away
+r <- calculate_lead(load, speed = 5, angle_deg = 90, range = 400, units = "imperial")
+r$lead_mil
+r$lead_moa
+r$lead_in
+r$time_of_flight_s
+# Walking away at 45 degrees: the range grows while the bullet flies
+r45 <- calculate_lead(load, speed = 5, angle_deg = 45, range = 400, units = "imperial")
+r45[c("lead_mil", "corrected_range_yd", "iterations")]
+}

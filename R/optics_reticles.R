@@ -9,6 +9,11 @@
 #' @param base One of `"mil"`, `"moa"`, `"smoa"`.
 #' @return A number: the factor (no unit), 1000, 3438 or 3600.
 #' @seealso [drop_to_adjustment()], [parse_click_value()]
+#' @examples
+#' adjustment_factor("mil")
+#' adjustment_factor("moa")
+#' # 14.83 in of drop at 300 yd as an angle: put both lengths in inches (300 yd = 10800 in)
+#' 14.83 / (300 * 36) * adjustment_factor("mil")
 #' @export
 adjustment_factor <- function(base = c("mil", "moa", "smoa")) {
   base <- match.arg(base)
@@ -28,6 +33,10 @@ adjustment_factor <- function(base = c("mil", "moa", "smoa")) {
 #' * `base`: `"mil"`, `"moa"` or `"smoa"`.
 #' * `size_mil`: the click size converted to mil (using the factors of [adjustment_factor()]).
 #' @seealso [quantize_angle()], [clicks_for()]
+#' @examples
+#' parse_click_value("0.1mil")
+#' # One quarter-MOA click, in mil
+#' parse_click_value("0.25moa")$size_mil
 #' @export
 parse_click_value <- function(spec) {
   rust_parse_click_value(spec)
@@ -46,6 +55,13 @@ parse_click_value <- function(spec) {
 #' * `clicks`: the whole number of clicks, signed (stored as a number).
 #' * `residual`: the angle left over, in the same base unit as `angle`, so that
 #'   `angle = clicks * size + residual`. Its size is at most half a click.
+#' @examples
+#' # 3.27 mil of elevation on a 0.1 mil turret
+#' q <- quantize_angle(3.27, click_spec = "0.1mil")
+#' q$clicks
+#' q$clicks * 0.1 + q$residual  # back to 3.27 mil
+#' # 9.6 MOA on a 1/4 MOA turret
+#' quantize_angle(9.6, click_spec = "0.25moa")
 #' @export
 quantize_angle <- function(angle, click_spec = "0.1mil") {
   rust_quantize_angle(angle, click_spec)
@@ -64,6 +80,11 @@ quantize_angle <- function(angle, click_spec = "0.1mil") {
 #'   [parse_click_value()].
 #' @return A signed click count (a number). The sign of `drop_yd` is kept.
 #' @seealso [quantize_angle()], [adjustment_display()]
+#' @examples
+#' # A .308 175 gr load zeroed at 100 yd drops 59.85 in at 500 yd. Give the drop and the
+#' # range in one unit: 59.85 in / 36 = 1.6625 yd.
+#' clicks_for(drop_yd = 59.85 / 36, range_yd = 500, click_spec = "0.1mil")
+#' clicks_for(drop_yd = 59.85 / 36, range_yd = 500, click_spec = "0.25moa")
 #' @export
 clicks_for <- function(drop_yd, range_yd, click_spec = "0.1mil") {
   rust_clicks_for(drop_yd, range_yd, click_spec)
@@ -81,6 +102,13 @@ clicks_for <- function(drop_yd, range_yd, click_spec = "0.1mil") {
 #' @param unit Unit of the result: `"mil"`, `"moa"`, `"smoa"` or `"iphy"` (`"iphy"` equals
 #'   `"smoa"`, the number of inches per 100 yards).
 #' @return A numeric vector of angular adjustments in `unit`, positive for an up correction.
+#' @examples
+#' # Drops in inches of a .308 175 gr load zeroed at 100 yd, at 300, 500 and 700 yd;
+#' # divide by 36 so that drop and range are both in yards
+#' drop_in <- c(14.83, 59.85, 145.63)
+#' range_yd <- c(300, 500, 700)
+#' drop_to_adjustment(drop_in / 36, range_yd, unit = "mil")
+#' drop_to_adjustment(drop_in / 36, range_yd, unit = "moa")
 #' @export
 drop_to_adjustment <- function(drop_yd, range_yd, unit = c("mil", "moa", "smoa", "iphy")) {
   unit <- match.arg(unit)
@@ -115,6 +143,13 @@ drop_to_adjustment <- function(drop_yd, range_yd, unit = c("mil", "moa", "smoa",
 #' * `quantized`: `NULL` unless `unit = "clicks"`. Then a list of `clicks` (the whole clicks)
 #'   and `residual` (the angle left over, in the click's own base unit).
 #' @seealso [clicks_for()], [tracking_cf_in_range()]
+#' @examples
+#' # 59.85 in of drop at 500 yd (both in yards), in mil
+#' adjustment_display(drop_yd = 59.85 / 36, range_yd = 500, unit = "mil")$value
+#' # The same in 0.1 mil clicks, on a scope that moves 3 % less than dialed (CF 0.97)
+#' d <- adjustment_display(59.85 / 36, 500, unit = "clicks", click_spec = "0.1mil", cf = 0.97)
+#' d$value
+#' d$quantized$residual  # mil left over after the whole clicks
 #' @export
 adjustment_display <- function(drop_yd,
                                range_yd,
@@ -134,6 +169,9 @@ adjustment_display <- function(drop_yd,
 #' @param value Numeric scalar tracking correction factor (no unit).
 #' @return `TRUE` if `value` is finite and strictly between 0.5 and 1.5, otherwise `FALSE`
 #'   (0.5 and 1.5 themselves give `FALSE`).
+#' @examples
+#' tracking_cf_in_range(0.97)  # moves 3 % less than dialed: plausible
+#' tracking_cf_in_range(0.4)   # a tall-target test gone wrong
 #' @export
 tracking_cf_in_range <- function(value) {
   rust_tracking_cf_in_range(value)
@@ -155,6 +193,14 @@ tracking_cf_in_range <- function(value) {
 #' * `moa`: `angle_deg * 60 / elevation_cf`, true MOA (60 per degree, not the 3438 factor of
 #'   [adjustment_factor()]).
 #' * `mil`: `angle_rad * 1000 / elevation_cf`.
+#' @examples
+#' # The zero angle of a .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height) at 100 yd
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5)
+#' a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")  # radians
+#' zero_banner_dial_values(angle_deg = a * 180 / pi, angle_rad = a)
+#' # On a scope that moves 3 % less than dialed
+#' zero_banner_dial_values(angle_deg = a * 180 / pi, angle_rad = a, elevation_cf = 0.97)
 #' @export
 zero_banner_dial_values <- function(angle_deg, angle_rad = angle_deg * pi / 180, elevation_cf = 1.0) {
   rust_zero_banner_dial_values(angle_deg, angle_rad, elevation_cf)
@@ -196,6 +242,18 @@ zero_banner_dial_values <- function(angle_deg, angle_rad = angle_deg * pi / 180,
 #' @param optic Named list as described above.
 #' @return `TRUE` if valid. An invalid profile raises an error naming the problem.
 #' @seealso [plan_corrections()], [dial_plan()]
+#' @examples
+#' optic <- list(
+#'   elevation_click = "0.1mil", windage_click = "0.1mil", zero_stop = TRUE,
+#'   clicks_per_revolution = 100,
+#'   elevation_travel = list(down_mil = 1, up_mil = 25),  # dial mil from the zero
+#'   windage_travel = list(down_mil = 8, up_mil = 8),     # left, right
+#'   turret_state = list(elevation_mil = 3.2, windage_mil = 0)
+#' )
+#' validate_optic(optic)
+#' # A turret dialed past its travel is refused
+#' optic$turret_state$elevation_mil <- 30
+#' try(validate_optic(optic))
 #' @export
 validate_optic <- function(optic) {
   rust_optic_validate(optic)
@@ -211,6 +269,11 @@ validate_optic <- function(optic) {
 #' @return A named list `list(revolution, remainder_clicks)`: full turns completed and clicks
 #'   into the current turn (both whole numbers). `NULL` when `clicks_from_zero` is negative or
 #'   `clicks_per_rev` is 0, since a turn count is not meaningful then.
+#' @examples
+#' # 150 clicks up on a 100-click turret: one full turn and 50 clicks
+#' revolution_annotation(clicks_from_zero = 150, clicks_per_rev = 100)
+#' # Below the zero there is no turn count
+#' revolution_annotation(clicks_from_zero = -5, clicks_per_rev = 100)
 #' @export
 revolution_annotation <- function(clicks_from_zero, clicks_per_rev) {
   rust_optic_revolution_annotation(clicks_from_zero, clicks_per_rev)
@@ -323,6 +386,10 @@ plan_corrections <- function(correction,
 #' @return A `data.frame` with one row per reticle and the columns `id` (the name to give
 #'   [reticle_by_id()]), `display_name`, `source` (text on where the geometry comes from) and
 #'   `notes`.
+#' @examples
+#' catalog <- reticle_catalog()
+#' catalog[, c("id", "display_name")]
+#' reticle_by_id(catalog$id[1])$name
 #' @export
 reticle_catalog <- function() {
   rust_reticle_catalog()
@@ -350,6 +417,12 @@ reticle_catalog <- function() {
 #' @param id Catalog ID, a value of the `id` column of [reticle_catalog()]. An unknown ID is an
 #'   error.
 #' @return Named list (`ReticleDescription`), see "Reticle description".
+#' @examples
+#' r <- reticle_by_id("mil-dot")
+#' r$name
+#' r$focal_plane
+#' length(r$marks)
+#' str(r$marks[[2]])  # the first dot below the centre
 #' @export
 reticle_by_id <- function(id) {
   rust_reticle_by_id(id)
@@ -365,6 +438,10 @@ reticle_by_id <- function(id) {
 #' @param dots_per_side Number of dots on each of the four arms (up, down, left, right), 1 or
 #'   more (default 5). Dot `n` is `n` mil from the centre.
 #' @return Named list (`ReticleDescription`), with `1 + 4 * dots_per_side` marks.
+#' @examples
+#' r <- reticle_mil_dot(dots_per_side = 5)
+#' length(r$marks)  # the centre and 5 dots on each of the 4 arms
+#' head(reticle_scaled_marks(r))
 #' @export
 reticle_mil_dot <- function(dots_per_side = 5) {
   rust_reticle_mil_dot(dots_per_side)
@@ -381,6 +458,11 @@ reticle_mil_dot <- function(dots_per_side = 5) {
 #' @param extent_mil Distance of the outermost mark from the centre, in mil. At least
 #'   `spacing_mil` (default 10). Marks sit at multiples of `spacing_mil` up to this.
 #' @return Named list (`ReticleDescription`).
+#' @examples
+#' g <- reticle_mil_grid(spacing_mil = 0.5, extent_mil = 5)
+#' length(g$marks)
+#' m <- reticle_scaled_marks(g)
+#' m[m$right_mil == 0 & m$down_mil > 0, c("down_mil", "kind")]  # the marks below the centre
 #' @export
 reticle_mil_grid <- function(spacing_mil = 0.5, extent_mil = 10.0) {
   rust_reticle_mil_grid(spacing_mil, extent_mil)
@@ -400,6 +482,10 @@ reticle_mil_grid <- function(spacing_mil = 0.5, extent_mil = 10.0) {
 #' @param spread_step_mil Horizontal distance between windage dots in a row, in mil, above 0
 #'   (default 0.5).
 #' @return Named list (`ReticleDescription`).
+#' @examples
+#' tree <- reticle_tree(rows = 5, row_spacing_mil = 1, spread_step_mil = 0.5)
+#' m <- reticle_scaled_marks(tree)
+#' m[m$down_mil == 3, ]  # row 3: a hash and 3 dots each side, 0.5 mil apart
 #' @export
 reticle_tree <- function(rows = 10, row_spacing_mil = 1.0, spread_step_mil = 0.5) {
   rust_reticle_tree(rows, row_spacing_mil, spread_step_mil)
@@ -418,6 +504,11 @@ reticle_tree <- function(rows = 10, row_spacing_mil = 1.0, spread_step_mil = 0.5
 #'   mil (positive below the line of sight; it becomes `down_mil`). A `data.frame`, a numeric
 #'   matrix with 2 columns, or a list of length-2 numeric pairs. At least one pair.
 #' @return Named list (`ReticleDescription`).
+#' @examples
+#' # Drops in mil of a .308 175 gr load zeroed at 100 yd, solved with solve_trajectory()
+#' drops <- data.frame(range_m = c(300, 400, 500, 600), drop_mil = c(1.62, 2.67, 3.85, 5.19))
+#' bdc <- reticle_bdc_from_drops(drops)
+#' cat(format_reticle_description(bdc))
 #' @export
 reticle_bdc_from_drops <- function(drops) {
   rust_reticle_bdc_from_drops(drops)
@@ -434,6 +525,17 @@ reticle_bdc_from_drops <- function(drops) {
 #'   `name`, `focal_plane`, `reference_magnification` and `marks` are required, and so are
 #'   `down_mil` and `right_mil` in each mark.
 #' @return `TRUE` if valid. An invalid reticle raises an error naming the problem.
+#' @examples
+#' validate_reticle(reticle_mil_dot())
+#' # A reticle you build yourself: a second focal plane ladder, true at 10x
+#' ladder <- list(
+#'   name = "Ladder", focal_plane = "sfp", reference_magnification = 10,
+#'   marks = list(list(down_mil = 0, right_mil = 0, kind = "center"),
+#'                list(down_mil = 2, right_mil = 0, kind = "hash", label = "2 mil"))
+#' )
+#' validate_reticle(ladder)
+#' ladder$reference_magnification <- 0
+#' try(validate_reticle(ladder))
 #' @export
 validate_reticle <- function(reticle) {
   rust_reticle_validate(reticle)
@@ -454,6 +556,13 @@ validate_reticle <- function(reticle) {
 #' @return A `data.frame` with one row per mark, in the order of `reticle$marks`, and columns
 #'   `down_mil` and `right_mil` (true mil from the centre; below and right are positive),
 #'   `kind` and `label` (`""` when the mark has none).
+#' @examples
+#' # A mil-dot reticle in the second focal plane, true at 10x
+#' sfp <- reticle_mil_dot(dots_per_side = 2)
+#' sfp$focal_plane <- "sfp"
+#' sfp$reference_magnification <- 10
+#' reticle_scaled_marks(sfp, magnification = 10)
+#' reticle_scaled_marks(sfp, magnification = 5)  # at 5x each mark covers twice the angle
 #' @export
 reticle_scaled_marks <- function(reticle, magnification = 10) {
   rust_reticle_scaled_marks(reticle, magnification)
@@ -490,6 +599,14 @@ reticle_scaled_marks <- function(reticle, magnification = 10) {
 #'   for second focal plane, exactly 1 for first.
 #'
 #' With `format` set, a character string.
+#' @examples
+#' # Hold 3.3 mil over, and 0.4 mil right for a wind that pushes the bullet right
+#' r <- reticle_mil_dot()
+#' h <- hold_point_in_reticle(drop_mil = 3.3, wind_mil = 0.4, reticle = r)
+#' h$off_reticle
+#' r$marks[[h$nearest_mark + 1]]$label  # the nearest mark
+#' h$nearest_mark_distance_mil
+#' cat(hold_point_in_reticle(3.3, 0.4, reticle = r, format = "table"))
 #' @export
 hold_point_in_reticle <- function(drop_mil, wind_mil, magnification = 10, reticle, format = NULL) {
   rust_hold_point_in_reticle(drop_mil, wind_mil, magnification, reticle, format)
@@ -503,6 +620,10 @@ hold_point_in_reticle <- function(drop_mil, wind_mil, magnification = 10, reticl
 #' @param format `"table"` (default; one line per mark with its kind, down and right in mil, and
 #'   label) or `"json"`.
 #' @return A character scalar with the text.
+#' @examples
+#' r <- reticle_mil_dot(dots_per_side = 2)
+#' cat(format_reticle_description(r))
+#' cat(format_reticle_description(r, format = "json"))
 #' @export
 format_reticle_description <- function(reticle, format = c("table", "json")) {
   format <- match.arg(format)
@@ -540,6 +661,19 @@ format_reticle_description <- function(reticle, format = c("table", "json")) {
 #'   `"arc x1, line x3"`, `""` if nothing was dropped) and `dropped_element_types` (a
 #'   `data.frame` with columns `element_type` and `count`).
 #' @seealso [import_reticle_document()]
+#' @examples
+#' json <- '{"name": "Ladder", "plane": "ffp", "unit": "mil", "spec": [
+#'   {"type": "tick", "x": 0, "y": 2}, {"type": "text", "x": 0.6, "y": 2, "text": "2"},
+#'   {"type": "tick", "x": 0, "y": 4}, {"type": "text", "x": 0.6, "y": 4, "text": "4"},
+#'   {"type": "line", "x1": -10, "y1": 0, "x2": 10, "y2": 0}]}'
+#' v <- import_ventum_reticle(json)
+#' cat(format_reticle_description(v$reticle))
+#' v$report$tally  # the line is decoration, so it was dropped
+#' # From a file
+#' f <- tempfile(fileext = ".json")
+#' writeLines(json, f)
+#' length(import_ventum_reticle(file = f)$reticle$marks)
+#' unlink(f)
 #' @export
 import_ventum_reticle <- function(json = NULL, file = NULL) {
   if (!is.null(file)) {
@@ -576,6 +710,21 @@ import_ventum_reticle <- function(json = NULL, file = NULL) {
 #'   (`list(x_mil, y_mil)`, where the centre sits in that canvas measured from its top-left, or
 #'   `NULL`). The canvas values are for drawing only and do not move any mark.
 #' @seealso [import_ventum_reticle()]
+#' @examples
+#' xml <- '<?xml version="1.0" encoding="utf-8"?>
+#' <reticle name="Ladder MOA" size-x="40moa" size-y="40moa" zero-x="20moa" zero-y="20moa">
+#'   <elements>
+#'     <reticle-line start-x="0moa" start-y="0moa" end-x="0moa" end-y="-9moa" line-width="0.2moa" />
+#'   </elements>
+#'   <bdc>
+#'     <bdc position-x="0moa" position-y="-2moa" />
+#'     <bdc position-x="0moa" position-y="-5moa" />
+#'   </bdc>
+#' </reticle>'
+#' d <- import_reticle_document(xml)
+#' # The two <bdc> holds, 2 and 5 MOA below the centre, now in mil
+#' vapply(d$reticle$marks, function(m) m$down_mil, numeric(1))
+#' d$report$dropped_element_tags
 #' @export
 import_reticle_document <- function(xml = NULL, file = NULL) {
   if (!is.null(file)) {

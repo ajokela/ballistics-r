@@ -125,3 +125,18 @@ Every number is SI (kg, m, m/s, K, Pa, radians) and every name says its unit; th
 standard air. Each is a default of this function only: \code{solve-json} flies an omitted
 twist as 1:12 in.
 }
+\examples{
+# The .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height, 100 yd zero), in SI
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,
+                        sight_height_m = 1.5 * 0.0254,
+                        zero_distance_m = 100 * 0.9144,
+                        max_range_m = 1000 * 0.9144,
+                        sampling = list(interval_m = 100 * 0.9144))  # a row every 100 yd
+res <- solve_v1(req)
+data.frame(yd = res$samples$distance_m / 0.9144, drop_in = res$samples$drop_m / 0.0254)
+# Reach the fields the constructor does not set by editing the list: a 10 degree uphill shot
+req$shot$shooting_angle_rad <- 10 * pi / 180
+solve_v1(req)$summary$equivalent_horizontal_range_m
+}

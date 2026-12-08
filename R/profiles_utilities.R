@@ -26,10 +26,12 @@
 #'     Yards (imperial) or metres (metric).
 #'   * `units` (text, default `"imperial"`): `"imperial"` or `"metric"`. Anything else is
 #'     reported as a warning by [validate_profile()].
-#'   * `temperature` (default 59 in imperial): air temperature. Degrees F (imperial) or C
-#'     (metric).
-#'   * `pressure` (default 29.92 in imperial): air pressure. Inches of mercury (imperial) or hPa
-#'     (metric).
+#'   * `temperature`: air temperature. Degrees F (imperial) or C (metric). The default, 59, is
+#'     read in the profile's own units, so it is 59 F in an imperial profile but 59 C in a
+#'     metric one: give it in a metric profile.
+#'   * `pressure`: air pressure. Inches of mercury (imperial) or hPa (metric). The default,
+#'     29.92, is read in the profile's own units too: 29.92 inHg in an imperial profile, but
+#'     29.92 hPa in a metric one, air that cannot exist, so give it in a metric profile.
 #'   * `temperature_supplied`, `pressure_supplied` (optional, logical): `TRUE` when the stored
 #'     temperature or pressure was a real reading, not the default. If absent, a default-looking
 #'     value at a real altitude is treated as the standard atmosphere for that altitude.
@@ -119,6 +121,16 @@ validate_profile <- function(profile) {
 #'   * `turret_state`: `NULL` or a list with `elevation_mil` and `windage_mil` (mil, signed).
 #'   * `reticle_hold_bounds`: `NULL` or a list with `up_mil`, `down_mil`, `left_mil` and
 #'     `right_mil` (mil).
+#' @examples
+#' prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+#'              drag_model = "G7", mass = 175, diameter = 0.308,
+#'              elevation_click = "0.1mil", clicks_per_revolution = 100, zero_stop = TRUE,
+#'              elevation_travel_up_mil = 25, elevation_travel_down_mil = 1,
+#'              windage_travel_left_mil = 8, windage_travel_right_mil = 8)
+#' optic <- profile_optic(prof)
+#' optic$windage_click  # copied from elevation_click
+#' str(optic$elevation_travel)
+#' validate_optic(optic)
 #' @export
 profile_optic <- function(profile) {
   rust_profile_optic(profile)
@@ -151,6 +163,21 @@ profile_optic <- function(profile) {
 #'     `destination` (profile field)), `unmapped` (a `data.frame` of `source` and
 #'     `explanation`, for what could not be carried over, such as powder temperature
 #'     sensitivity) and `warnings` (character vector).
+#' @examples
+#' # An .a7p to read, made with export_a7p() from a .308 175 gr profile
+#' prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+#'              drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+#'              twist_rate = 10, sight_height = 1.5, zero_distance = 100)
+#' bytes <- export_a7p(prof)$bytes
+#' im <- import_a7p(bytes)
+#' im$envelope
+#' str(im$profile[c("units", "velocity", "mass", "diameter", "zero_distance")])  # metric
+#' im$report$mapped[c("source", "converted_value", "destination")]
+#' # From a file
+#' f <- tempfile(fileext = ".a7p")
+#' writeBin(bytes, f)
+#' import_a7p(file = f, name_override = "Range rifle")$profile$name
+#' unlink(f)
 #' @export
 import_a7p <- function(bytes = NULL, file = NULL, name_override = NULL, zero_click = NULL) {
   if (!is.null(file)) {
@@ -172,9 +199,23 @@ import_a7p <- function(bytes = NULL, file = NULL, name_override = NULL, zero_cli
 #'   * `bytes`: an R `raw` vector, the file contents.
 #'   * `dropped_fields`: character vector of profile fields that could not be stored in the
 #'     file (for example `"temperature_supplied"`).
-#'   * `not_carried`: a list with one entry for each file field the export does not fill from
-#'     the profile. Each entry is itself a list of 4 items explaining that field.
+#'   * `not_carried`: a list with one entry for each profile field the file cannot hold (33
+#'     fields, such as `altitude`, `wind_speed` and `elevation_click`), whether or not this
+#'     profile sets it. Each entry is a list of `field` (the profile field), `populated` (`TRUE`
+#'     if this profile sets it), `value` (its value, or `NULL`) and `reason` (why the file
+#'     cannot hold it).
 #'   * `warnings`: character vector, such as velocity rounding.
+#' @examples
+#' prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+#'              drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+#'              twist_rate = 10, sight_height = 1.5, zero_distance = 100)
+#' f <- file.path(tempdir(), "308-175.a7p")
+#' out <- export_a7p(prof, file = f)
+#' file.size(f)  # the same bytes as out$bytes
+#' out$dropped_fields
+#' out$warnings[1]  # 2650 fps does not fit the file's 0.1 m/s grid
+#' import_a7p(file = f)$profile$velocity  # read back, m/s
+#' unlink(f)
 #' @export
 export_a7p <- function(profile, file = NULL) {
   res <- rust_export_a7p(profile)
@@ -191,6 +232,8 @@ export_a7p <- function(profile, file = NULL) {
 #'
 #' @param raw Character scalar: the name you typed.
 #' @return A character string: the name that is safe to use as a file name.
+#' @examples
+#' sanitize_profile_name("My Rifle/308: test?")
 #' @export
 sanitize_profile_name <- function(raw) {
   rust_sanitize_profile_name(raw)
@@ -203,6 +246,13 @@ sanitize_profile_name <- function(raw) {
 #'
 #' @return Character vector of profile field names (19 names such as `"velocity"`, `"bc"`,
 #'   `"mass"`, `"diameter"`, `"twist_rate"`, `"bc_segments"` and `"drag_curve"`).
+#' @examples
+#' a7p_carried_fields()
+#' # The fields of a profile that an .a7p file would not keep
+#' prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+#'              drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+#'              elevation_click = "0.1mil", wind_speed = 5, altitude = 4000)
+#' setdiff(names(prof), a7p_carried_fields())
 #' @export
 a7p_carried_fields <- function() {
   rust_a7p_carried_fields()
@@ -244,6 +294,10 @@ lead_from_tof <- function(speed_mps, angle_deg = 90, tof_s, range_m) {
 #' @return A named list: `radius_m` (the target speed times `time_s`, in metres) and
 #'   `radius_mil` (that radius as an angle at `downrange_m`, in milliradians; `NULL` when
 #'   `downrange_m` is 0).
+#' @examples
+#' # A target that may walk 1.5 m/s in any direction, 500 yd (457.2 m) away,
+#' # with a 0.677 s time of flight
+#' mover_ring(target_speed_mps = 1.5, time_s = 0.677, downrange_m = 500 * 0.9144)
 #' @export
 mover_ring <- function(target_speed_mps, time_s, downrange_m) {
   rust_mover_ring(target_speed_mps, time_s, downrange_m)
@@ -283,6 +337,20 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #'     away from you).
 #'   With `units = "imperial"` these are added: `lead_in` (lead in inches) and
 #'   `corrected_range_yd` (yards).
+#' @examples
+#' # .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100)
+#' # A target crossing left to right at 5 mph, 400 yd away
+#' r <- calculate_lead(load, speed = 5, angle_deg = 90, range = 400, units = "imperial")
+#' r$lead_mil
+#' r$lead_moa
+#' r$lead_in
+#' r$time_of_flight_s
+#' # Walking away at 45 degrees: the range grows while the bullet flies
+#' r45 <- calculate_lead(load, speed = 5, angle_deg = 45, range = 400, units = "imperial")
+#' r45[c("lead_mil", "corrected_range_yd", "iterations")]
 #' @export
 calculate_lead <- function(inputs = ballistic_inputs(),
                            speed,
@@ -379,6 +447,11 @@ free_recoil <- function(bullet_mass,
 #'   value is rounded DOWN to a whole number, as the rule books do (165.57 scores as 165).
 #' @return Numeric vector of power factors (no unit), as long as the longer input. An `NA` in
 #'   either input gives `NA`. Vectors of other lengths are an error.
+#' @examples
+#' # Three 9 mm loads: grains and fps
+#' power_factor(weight_gr = c(115, 124, 147), velocity_fps = c(1150, 1100, 870))
+#' # Scored as the rule books do, rounded down
+#' power_factor(weight_gr = 124, velocity_fps = c(1050, 1100, 1150), scored = TRUE)
 #' @export
 power_factor <- function(weight_gr, velocity_fps, scored = FALSE) {
   rust_power_factor(as.double(weight_gr), as.double(velocity_fps), isTRUE(scored))
@@ -398,6 +471,10 @@ power_factor <- function(weight_gr, velocity_fps, scored = FALSE) {
 #'   * `velocity_pass`: logical, `TRUE` if the velocity is inside the limits; `NA` when there
 #'     are no limits.
 #'   * `pass`: logical, `TRUE` if the load passes everything that division checks.
+#' @examples
+#' # A 147 gr 9 mm load at 900 fps
+#' pf <- evaluate_power_factor(weight_gr = 147, velocity_fps = 900)
+#' pf[c("organization", "class", "min_pf", "pass")]
 #' @export
 evaluate_power_factor <- function(weight_gr, velocity_fps) {
   rust_power_factor_evaluate(weight_gr, velocity_fps)

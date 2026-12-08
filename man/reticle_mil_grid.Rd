@@ -40,3 +40,9 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+g <- reticle_mil_grid(spacing_mil = 0.5, extent_mil = 5)
+length(g$marks)
+m <- reticle_scaled_marks(g)
+m[m$right_mil == 0 & m$down_mil > 0, c("down_mil", "kind")]  # the marks below the centre
+}

@@ -28,3 +28,8 @@ are no limits.
 \description{
 Evaluate bullet load against all USPSA, IDPA, and SASS power-factor divisions
 }
+\examples{
+# A 147 gr 9 mm load at 900 fps
+pf <- evaluate_power_factor(weight_gr = 147, velocity_fps = 900)
+pf[c("organization", "class", "min_pf", "pass")]
+}

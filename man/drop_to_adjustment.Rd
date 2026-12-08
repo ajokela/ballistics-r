@@ -23,3 +23,11 @@ A numeric vector of angular adjustments in \code{unit}, positive for an up corre
 Computes \code{drop / range * factor}, where the factor is 1000 for mil, 3438 for MOA and 3600
 for SMOA and IPHY (see \code{\link[=adjustment_factor]{adjustment_factor()}}). It does not apply any tracking correction.
 }
+\examples{
+# Drops in inches of a .308 175 gr load zeroed at 100 yd, at 300, 500 and 700 yd;
+# divide by 36 so that drop and range are both in yards
+drop_in <- c(14.83, 59.85, 145.63)
+range_yd <- c(300, 500, 700)
+drop_to_adjustment(drop_in / 36, range_yd, unit = "mil")
+drop_to_adjustment(drop_in / 36, range_yd, unit = "moa")
+}

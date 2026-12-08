@@ -15,6 +15,13 @@
 #' is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
 #' `-b` without `--drag-model` as G1.)
 #'
+#' The air and the wind of a shot are not read from this list by [solve_trajectory()],
+#' [calculate_zero_angle()], [calculate_lead()] or [ballistics_solver()]: they fly their own
+#' `atmosphere` and `wind` arguments (standard sea-level air and no wind when left out), so an
+#' `altitude`, `temperature`, `pressure`, `humidity_percent`, `wind_speed` or `wind_angle`
+#' given here changes nothing in them. Give the air with [atmospheric_conditions()] and the
+#' wind with [wind_conditions()].
+#'
 #' @param bc_value Ballistic coefficient, for the drag model `bc_type`. Give `bc_type` with
 #'   it: `bc_value` without `bc_type` is an error. Left out together with `bc_type`, 0.5 (G1).
 #'   Changing `bc_value` in a list this function returned (`inp[["bc_value"]] <- 0.3`) keeps
@@ -105,6 +112,24 @@
 #'   systems.
 #' @return A named list suitable for [solve_trajectory()],
 #'   [calculate_zero_angle()], [run_monte_carlo()], and [ballistics_solver()].
+#' @examples
+#' # A .308 175 gr load: G7 BC 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd.
+#' # The numbers are imperial, so pass units = "imperial" to the function that uses the list.
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175,        # grains
+#'                          muzzle_velocity = 2650,   # fps
+#'                          bullet_diameter = 0.308,  # inches
+#'                          sight_height = 1.5,       # inches
+#'                          target_distance = 100)    # yards
+#' str(load)
+#' tr <- solve_trajectory(load, max_range = 500, units = "imperial", auto_zero = TRUE)
+#' tr$impact_velocity  # fps at 500 yd
+#' # The same load in metric (the default unit system): kg, m/s and m
+#' load_si <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                             bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+#'                             bullet_diameter = 0.308 * 0.0254, sight_height = 1.5 * 0.0254,
+#'                             target_distance = 100 * 0.9144)
+#' calculate_zero_angle(load_si, target_distance = 100 * 0.9144)  # its 100 yd zero, radians
 #' @export
 ballistic_inputs <- function(bc_value = 0.5,
                              bc_type = "G1",
@@ -161,6 +186,15 @@ ballistic_inputs <- function(bc_value = 0.5,
 #' @param vertical_speed Vertical wind component (m/s in metric, mph in imperial; positive = updraft).
 #' @return A named list with `speed`, `direction` and `vertical_speed`, as given. The
 #'   function you pass it to converts the speeds according to its own `units`.
+#' @examples
+#' # 10 mph from the right (with units = "imperial" in the function that uses it)
+#' wind <- wind_conditions(speed = 10, direction = pi / 2)
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100, enable_trajectory_sampling = TRUE,
+#'                          sample_interval = 100)
+#' tr <- solve_trajectory(load, wind = wind, max_range = 600, units = "imperial", auto_zero = TRUE)
+#' tr$sampled_points[c("distance_yd", "wind_drift_in")]  # negative: pushed left
 #' @export
 wind_conditions <- function(speed = 0, direction = 0, vertical_speed = 0) {
   list(speed = speed, direction = direction, vertical_speed = vertical_speed)
@@ -177,6 +211,17 @@ wind_conditions <- function(speed = 0, direction = 0, vertical_speed = 0) {
 #' @param altitude Station altitude (m in metric, ft in imperial).
 #' @return A named list with `temperature`, `pressure`, `humidity` and `altitude`, as given.
 #'   The function you pass it to converts them according to its own `units`.
+#' @examples
+#' # 40 F, 25.0 inHg station pressure, 30 % humidity, 5000 ft (with units = "imperial")
+#' air <- atmospheric_conditions(temperature = 40, pressure = 25.0, humidity = 30, altitude = 5000)
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100)
+#' tr <- solve_trajectory(load, atmosphere = air, max_range = 500, units = "imperial",
+#'                        auto_zero = TRUE)
+#' tr$impact_velocity  # fps at 500 yd
+#' # Only an altitude: standard (ICAO) temperature and pressure at 1500 m
+#' atmospheric_conditions(altitude = 1500)
 #' @export
 atmospheric_conditions <- function(temperature = NULL,
                                    pressure = NULL,
@@ -229,6 +274,22 @@ atmospheric_conditions <- function(temperature = NULL,
 #' @param wind Optional wind, metric: [wind_conditions()] with `speed` in m/s.
 #' @param atmosphere Optional air, metric: [atmospheric_conditions()] in °C, hPa and metres.
 #' @return An external pointer handle of class `"BallisticsSolver"`.
+#' @examples
+#' # Everything is SI. The .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height):
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891,   # kg
+#'                          muzzle_velocity = 2650 * 0.3048,     # m/s
+#'                          bullet_diameter = 0.308 * 0.0254,    # m
+#'                          sight_height = 1.5 * 0.0254)         # m
+#' # Zero it at 100 yd (91.44 m): the handle flies the muzzle_angle it is given
+#' load$muzzle_angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)
+#' s <- ballistics_solver(load)
+#' s$set_max_range(1000 * 0.9144)
+#' invisible(s$solve())
+#' s$observation_at_range(500 * 0.9144)$drop_m / 0.0254  # inches below the line of sight
+#' obs <- s$sample_observations(100 * 0.9144, 11)          # every 100 yd
+#' data.frame(yd = obs$distance_m / 0.9144, drop_in = obs$drop_m / 0.0254,
+#'            fps = obs$speed_mps / 0.3048)
 #' @export
 ballistics_solver <- function(inputs = ballistic_inputs(),
                               wind = NULL,
@@ -293,6 +354,17 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #'   whatever `units` is. When given, they replace `wind`. See [wind_segments].
 #' @param atmo_segments Optional downrange atmosphere segments with `temperature_c`,
 #'   `pressure_hpa`, `humidity_percent` and `until_m`, read in those units whatever `units` is.
+#' @examples
+#' # .308 175 gr, G7 BC 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd,
+#' # with a row every 100 yd
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100, enable_trajectory_sampling = TRUE,
+#'                          sample_interval = 100)
+#' tr <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+#' tr$sampled_points[c("distance_yd", "drop_in", "velocity_fps", "energy_ftlb")]
+#' tr$time_of_flight  # seconds to 1000 yd
+#' tr$termination
 #' @export
 solve_trajectory <- function(inputs = ballistic_inputs(),
                              wind = NULL,
@@ -421,6 +493,20 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'   `req$shot$zero_frame <- "level"` to read it on a level rifle). Engines before 0.52.0
 #'   aimed an inclined zero without `target_height_m` at a level line of sight, which
 #'   cancelled the incline.
+#' @examples
+#' # The .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height, 100 yd zero), in SI
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,
+#'                         sight_height_m = 1.5 * 0.0254,
+#'                         zero_distance_m = 100 * 0.9144,
+#'                         max_range_m = 1000 * 0.9144,
+#'                         sampling = list(interval_m = 100 * 0.9144))  # a row every 100 yd
+#' res <- solve_v1(req)
+#' data.frame(yd = res$samples$distance_m / 0.9144, drop_in = res$samples$drop_m / 0.0254)
+#' # Reach the fields the constructor does not set by editing the list: a 10 degree uphill shot
+#' req$shot$shooting_angle_rad <- 10 * pi / 180
+#' solve_v1(req)$summary$equivalent_horizontal_range_m
 #' @export
 solve_request_v1 <- function(mass_kg = 0.010886,
                              diameter_m = 0.0078232,
@@ -483,6 +569,15 @@ solve_request_v1 <- function(mass_kg = 0.010886,
 #'
 #' @param request Named R list or JSON string conforming to `SolveRequestV1`.
 #' @return Validated request list, or a `SolveErrorEnvelopeV1` list on error.
+#' @examples
+#' req <- decode_solve_request_v1(solve_request_v1())
+#' req$rifle$twist_rate_m_per_turn
+#' # A request that is not valid gives an error list, not an R error
+#' bad <- solve_request_v1()
+#' bad$projectile <- NULL
+#' err <- decode_solve_request_v1(bad)
+#' err$status
+#' err$error$message
 #' @export
 decode_solve_request_v1 <- function(request) {
   rust_decode_solve_request_v1(request)
@@ -589,6 +684,15 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Named list with the near and far zero crossings: `near_m` and `far_m` in metric,
 #'   `near_yd` and `far_yd` in imperial (`NULL` when there is no such crossing).
+#' @examples
+#' # .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5)
+#' a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")  # radians
+#' # The near crossing, and the far one at 100 yd
+#' calculate_zero_range(load, zero_angle_rad = a, units = "imperial")
+#' # A 2 mrad bore angle
+#' calculate_zero_range(load, zero_angle_rad = 2 / 1000, units = "imperial")
 #' @export
 calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  zero_angle_rad,
@@ -625,10 +729,34 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
 #' @param drag_model Drag model string (default `"G7"`).
 #' @param mode Fit mode: `"drop"` or `"velocity"`.
 #' @param atmosphere Optional atmospheric conditions list.
-#' @param zero_range Optional zero range (m in metric, yd in imperial).
+#' @param zero_range Optional zero range (m in metric, yd in imperial). Given, each drop is
+#'   read as the drop below the line of sight of a rifle zeroed there, as a dope card gives
+#'   it. Left out, each drop is read as the drop below the bore line (flat fire), as the CLI's
+#'   `estimate-bc` without `--zero-range`.
 #' @param sight_height Sight height above bore (m in metric, in in imperial).
 #' @param units Unit system: `"metric"` (the default) or `"imperial"`.
-#' @return Named list with `bc`, `rms_error`, `drag_model`, `mode`, `at_bound`.
+#' @return Named list:
+#'   * `bc`: the fitted ballistic coefficient, for `drag_model`.
+#'   * `rms_error`: the fit's RMS miss across the points, in SI whatever `units` is: metres of
+#'     drop (`mode = "drop"`) or m/s (`mode = "velocity"`).
+#'   * `drag_model`, `mode`: as given.
+#'   * `at_bound`: `TRUE` when the fit ran to the edge of the BC search range, so the data
+#'     did not determine a BC and `bc` is not an estimate (too few or too close points, or
+#'     wrong units, air or zero).
+#' @examples
+#' # Drops (inches below the line of sight) measured with a rifle zeroed at 100 yd
+#' # that has a 1.5 in sight height: 175 gr, .308 in, 2650 fps
+#' drops <- data.frame(range_yd = c(300, 500, 700), drop_in = c(14.83, 59.85, 145.63))
+#' fit <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = drops,
+#'                    drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
+#'                    units = "imperial")
+#' fit$bc
+#' fit$rms_error / 0.0254  # the fit's RMS miss, inches
+#' fit$at_bound
+#' # Or from chronograph readings downrange (fps)
+#' speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))
+#' estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = speeds,
+#'             drag_model = "G7", mode = "velocity", units = "imperial")$bc
 #' @export
 estimate_bc <- function(velocity,
                         mass,
@@ -668,7 +796,20 @@ estimate_bc <- function(velocity,
 #'
 #' @param curve 2-column `data.frame` or matrix of `(temperature_c, velocity_mps)`.
 #' @param temps_c Numeric vector of query temperatures in Celsius.
-#' @return Numeric vector of interpolated muzzle velocities (m/s).
+#' @return Numeric vector of interpolated muzzle velocities (m/s), linear between the curve's
+#'   points. Outside the curve the velocity at its nearest end is returned (no extrapolation),
+#'   as the CLI's `--powder-temp-curve`.
+#' @examples
+#' # Muzzle velocity measured at four powder temperatures (C, m/s)
+#' curve <- data.frame(temperature_c = c(-10, 5, 21, 35),
+#'                     velocity_mps = c(795, 801, 808, 815))
+#' interpolate_powder_curve(curve, temps_c = c(0, 15, 30))
+#' # Outside the measured range the end velocities are held
+#' interpolate_powder_curve(curve, temps_c = c(-20, 45))
+#' # A curve measured in F and fps: convert both, and convert the result back to fps
+#' curve_f <- data.frame(temp_f = c(0, 40, 70, 100), vel_fps = c(2590, 2620, 2650, 2685))
+#' curve_si <- data.frame((curve_f$temp_f - 32) * 5 / 9, curve_f$vel_fps * 0.3048)
+#' interpolate_powder_curve(curve_si, temps_c = (55 - 32) * 5 / 9) / 0.3048  # fps at 55 F
 #' @export
 interpolate_powder_curve <- function(curve, temps_c) {
   rust_interpolate_powder_temp_curve(curve, as.double(temps_c))
@@ -677,8 +818,13 @@ interpolate_powder_curve <- function(curve, temps_c) {
 #' Parse a powder temperature sweep specification
 #'
 #' @param spec Sweep string `"START:END:STEP"` (e.g. `"0:100:10"`), as the CLI's
-#'   `--powder-sweep`.
-#' @return Numeric vector of temperatures.
+#'   `powder --sweep`. `STEP` must be positive.
+#' @return Numeric vector of temperatures from `START` in steps of `STEP`, up to `END` (`END`
+#'   itself only when a whole number of steps reaches it). They are the numbers as given, in
+#'   whichever temperature unit you use.
+#' @examples
+#' parse_powder_sweep("20:110:10")
+#' parse_powder_sweep("0:100:30")  # stops at the last step not past 100
 #' @export
 parse_powder_sweep <- function(spec) {
   rust_parse_powder_sweep(spec)
@@ -761,6 +907,19 @@ resolve_powder_velocity <- function(base_velocity_mps,
 #'   * `t_events`: the times (s) of `target` (reaching `horiz_m`), `apex` (the highest point)
 #'     and `ground`; each is empty when the event did not happen.
 #'   * `interpolated`: the same columns at `query_times`, or `NULL` without them.
+#' @examples
+#' # SI throughout. The .308 175 gr load (G7 0.262, 2650 fps)
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+#'                          bullet_diameter = 0.308 * 0.0254, sight_height = 1.5 * 0.0254)
+#' angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)  # 100 yd zero, radians
+#' v0 <- 2650 * 0.3048
+#' fl <- fast_integrate(load, initial_state = c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+#'                      t_span = c(0, 2), horiz_m = 500 * 0.9144, query_times = c(0.25, 0.5))
+#' fl$success
+#' fl$t_events$target                # time of flight to 500 yd, s
+#' tail(fl$trajectory, 1)            # at 500 yd; y is metres below the muzzle
+#' fl$interpolated
 #' @export
 fast_integrate <- function(inputs = ballistic_inputs(),
                            initial_state,
@@ -779,9 +938,35 @@ fast_integrate <- function(inputs = ballistic_inputs(),
 
 #' Compute aerodynamic-jump launch-angle offset (radians)
 #'
-#' @param inputs Ballistic inputs list (SI).
-#' @param atmosphere Optional atmosphere list.
-#' @return Numeric scalar launch angle offset in radians.
+#' The vertical jump a crosswind gives a spinning bullet as it leaves the muzzle, by Bryan
+#' Litz's estimator from the bullet's gyroscopic stability, its length in calibres and the
+#' crosswind. A right-hand twist jumps up in a wind from the right and down in one from the
+#' left; a left-hand twist the other way. With `enable_aerodynamic_jump = TRUE`,
+#' [fast_integrate()] turns its launch velocity up or down by this jump.
+#'
+#' @param inputs Ballistic inputs list, metric (see [ballistic_inputs()]). It reads
+#'   `enable_aerodynamic_jump`, which must be `TRUE`, `bullet_diameter` and `bullet_length`
+#'   (m), `twist_rate` (inches per turn) and `is_twist_right`, `bullet_mass` (kg),
+#'   `muzzle_velocity` (m/s), and the crosswind from `wind_speed` (m/s) and `wind_angle`
+#'   (radians, the direction the wind blows FROM: `pi / 2` = from the right).
+#' @param atmosphere Optional air, as in [fast_integrate()]; `NULL` is sea-level standard air.
+#'   Only the temperature and pressure matter (they change the stability).
+#' @return Numeric scalar: the launch angle offset in radians, positive up. Multiply by `1000`
+#'   for mil or by `180 / pi * 60` for MOA. It is 0 when `enable_aerodynamic_jump` is not
+#'   `TRUE`, without a crosswind, or without a twist rate, bullet length or diameter.
+#' @examples
+#' # SI inputs. A .308 175 gr bullet, 1.24 in long, from a 1:10 in right-hand twist,
+#' # with a 10 mph wind from the right
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+#'                          bullet_diameter = 0.308 * 0.0254, bullet_length = 1.24 * 0.0254,
+#'                          twist_rate = 10, wind_speed = 10 * 0.44704, wind_angle = pi / 2,
+#'                          enable_aerodynamic_jump = TRUE)
+#' j <- aerodynamic_jump_launch_offset(load)
+#' c(rad = j, mil = j * 1000, moa = j * 180 / pi * 60)
+#' # A wind from the left jumps the other way
+#' load$wind_angle <- -pi / 2
+#' aerodynamic_jump_launch_offset(load) * 180 / pi * 60
 #' @export
 aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
   rust_aerodynamic_jump_launch_offset_rad(inputs, atmosphere)
@@ -806,7 +991,8 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     segments without `drag_model` are an error too.
 #'   * `atmosphere` (as in [fast_integrate()]), `atmo_segments`, `wind_segments` (see
 #'     [wind_segments]), `shooter_altitude_m`, `shooting_angle` (rad), `omega_vector`
-#'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
+#'     (Earth's rotation, rad/s), `target_distance_m` (m, default 1000; the integration stops
+#'     when the bullet reaches it downrange, the last row placed exactly there).
 #'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
 #'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
 #'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
@@ -825,6 +1011,21 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).
 #' @return A `data.frame` with columns `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s).
+#' @examples
+#' # SI throughout. The .308 175 gr load (G7 0.262) at 2650 fps, launched 1.137 mrad up
+#' v0 <- 2650 * 0.3048
+#' angle <- 1.137 / 1000
+#' params <- list(mass_kg = 175 * 0.00006479891, bc = 0.262, drag_model = "G7",
+#'                bullet_diameter = 0.308 * 0.0254)
+#' tr <- integrate_trajectory(initial_state = c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+#'                            t_span = c(0, 0.7), params = params)
+#' head(tr, 3)
+#' # Fixed 1 ms RK4 steps, stopped at 500 yd (457.2 m)
+#' params$target_distance_m <- 500 * 0.9144
+#' tr4 <- integrate_trajectory(c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0),
+#'                             t_span = c(0, 2), params = params, method = "RK4",
+#'                             max_step = 0.001)
+#' tail(tr4, 1)
 #' @export
 integrate_trajectory <- function(initial_state,
                                  t_span = c(0, 5),
@@ -855,6 +1056,17 @@ integrate_trajectory <- function(initial_state,
 #' @param atmo_segments Optional air that changes with range, as in [fast_integrate()].
 #' @return Length-6 numeric vector `c(vx, vy, vz, ax, ay, az)`: the velocity (m/s) and the
 #'   acceleration (m/s^2), x downrange, y up, z right.
+#' @examples
+#' # SI. The .308 175 gr load (G7 0.262) at the muzzle, 2650 fps level
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+#'                          bullet_diameter = 0.308 * 0.0254)
+#' d <- compute_derivatives(pos = c(0, 0, 0), vel = c(2650 * 0.3048, 0, 0), inputs = load)
+#' d
+#' d[4] / 0.3048  # drag deceleration, fps per second
+#' # A 10 mph wind from the right accelerates the bullet to the left (negative z)
+#' compute_derivatives(c(0, 0, 0), c(2650 * 0.3048, 0, 0), inputs = load,
+#'                     wind_vector = wind_vector(10 * 0.44704, pi / 2))[6]
 #' @export
 compute_derivatives <- function(pos,
                                 vel,
@@ -877,9 +1089,17 @@ compute_derivatives <- function(pos,
 #' Interpolate Mach-keyed BC segments
 #'
 #' @param mach Numeric vector of Mach numbers.
-#' @param segments 2-column `data.frame` or matrix of `(mach, bc)`.
-#' @param inputs Optional `BallisticInputs` list.
-#' @return Numeric vector of interpolated BCs.
+#' @param segments 2-column `data.frame` or matrix of `(mach, bc)`, in any order.
+#' @param inputs Optional `BallisticInputs` list. Read only when `segments` has no rows: the
+#'   BC is then its `bc_value`.
+#' @return Numeric vector of BCs, linear in Mach between the segments' points. Below the
+#'   lowest and above the highest Mach the BC at that end is returned.
+#' @examples
+#' # A G7 BC that changes with the Mach number
+#' segments <- data.frame(mach = c(1.0, 2.0, 3.0), bc = c(0.240, 0.262, 0.270))
+#' derivatives_interpolated_bc(mach = c(1.5, 2.37), segments = segments)
+#' # Outside the table the end BCs are held
+#' derivatives_interpolated_bc(mach = c(0.8, 3.5), segments = segments)
 #' @export
 derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
   rust_derivatives_interpolated_bc(as.double(mach), segments, inputs)
@@ -889,12 +1109,32 @@ derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
 #'
 #' @param trajectory A `data.frame` or list containing `t` (or `times`), `x`, `y`,
 #'   `z`, `vx`, `vy`, `vz`.
-#' @param outputs Named list of `TrajectoryOutputs` (`target_distance_horiz_m`,
-#'   `target_vertical_height_m`, `time_of_flight_s`, `max_ord_dist_horiz_m`,
-#'   `sight_height_m`).
+#' @param outputs Named list of `TrajectoryOutputs`, every field optional, all in metres:
+#'   * `target_distance_horiz_m`: where the sampling stops. Left out, the last `x` of
+#'     `trajectory`.
+#'   * `sight_height_m`: the height of the line of sight above the bore's starting point at the
+#'     muzzle. Left out, 0.05.
+#'   * `target_vertical_height_m`: the line of sight's height at `target_distance_horiz_m`.
+#'     Left out, `sight_height_m` (a level line of sight).
+#'   * `time_of_flight_s`, `max_ord_dist_horiz_m`: accepted; the sampling does not read them.
 #' @param step_m Distance step size in meters.
-#' @param mass_kg Projectile mass in kg.
-#' @return A `data.frame` of sampled trajectory points with flags.
+#' @param mass_kg Projectile mass in kg (for the energy).
+#' @return A `data.frame`, one row every `step_m` from the muzzle, interpolated linearly in `x`
+#'   between the rows of `trajectory`: `distance_m`, `drop_m` (below the line of sight,
+#'   positive below), `wind_drift_m` (`z`, positive right), `velocity_mps`, `energy_j`,
+#'   `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`, `mach_transition`).
+#' @examples
+#' # Integrate the .308 175 gr load (SI), then sample it every 100 yd (91.44 m)
+#' v0 <- 2650 * 0.3048
+#' angle <- 1.137 / 1000  # its 100 yd zero with a 1.5 in sight height, radians
+#' mass <- 175 * 0.00006479891
+#' tr <- integrate_trajectory(c(0, 0, 0, v0 * cos(angle), v0 * sin(angle), 0), t_span = c(0, 0.7),
+#'                            params = list(mass_kg = mass, bc = 0.262, drag_model = "G7",
+#'                                          bullet_diameter = 0.308 * 0.0254))
+#' smp <- sample_trajectory(tr, outputs = list(sight_height_m = 1.5 * 0.0254,
+#'                                             target_distance_horiz_m = 500 * 0.9144),
+#'                          step_m = 100 * 0.9144, mass_kg = mass)
+#' data.frame(yd = smp$distance_m / 0.9144, drop_in = smp$drop_m / 0.0254, flags = smp$flags)
 #' @export
 sample_trajectory <- function(trajectory, outputs = list(), step_m = 50, mass_kg = 0.01) {
   rust_sample_trajectory(trajectory, outputs, step_m, mass_kg)

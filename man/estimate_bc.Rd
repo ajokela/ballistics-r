@@ -34,15 +34,42 @@ inches/fps for imperial).}
 
 \item{atmosphere}{Optional atmospheric conditions list.}
 
-\item{zero_range}{Optional zero range (m in metric, yd in imperial).}
+\item{zero_range}{Optional zero range (m in metric, yd in imperial). Given, each drop is
+read as the drop below the line of sight of a rifle zeroed there, as a dope card gives
+it. Left out, each drop is read as the drop below the bore line (flat fire), as the CLI's
+\code{estimate-bc} without \code{--zero-range}.}
 
 \item{sight_height}{Sight height above bore (m in metric, in in imperial).}
 
 \item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}.}
 }
 \value{
-Named list with \code{bc}, \code{rms_error}, \code{drag_model}, \code{mode}, \code{at_bound}.
+Named list:
+\itemize{
+\item \code{bc}: the fitted ballistic coefficient, for \code{drag_model}.
+\item \code{rms_error}: the fit's RMS miss across the points, in SI whatever \code{units} is: metres of
+drop (\code{mode = "drop"}) or m/s (\code{mode = "velocity"}).
+\item \code{drag_model}, \code{mode}: as given.
+\item \code{at_bound}: \code{TRUE} when the fit ran to the edge of the BC search range, so the data
+did not determine a BC and \code{bc} is not an estimate (too few or too close points, or
+wrong units, air or zero).
+}
 }
 \description{
 Estimate ballistic coefficient from observed drop or velocity data
+}
+\examples{
+# Drops (inches below the line of sight) measured with a rifle zeroed at 100 yd
+# that has a 1.5 in sight height: 175 gr, .308 in, 2650 fps
+drops <- data.frame(range_yd = c(300, 500, 700), drop_in = c(14.83, 59.85, 145.63))
+fit <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = drops,
+                   drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
+                   units = "imperial")
+fit$bc
+fit$rms_error / 0.0254  # the fit's RMS miss, inches
+fit$at_bound
+# Or from chronograph readings downrange (fps)
+speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))
+estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = speeds,
+            drag_model = "G7", mode = "velocity", units = "imperial")$bc
 }

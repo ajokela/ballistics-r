@@ -53,6 +53,14 @@ Converts a drop at a range into the number to show on a dial. The steps, in this
 For clicks, the bias and the CF are applied to the drop first and the result is then
 quantized, so the click count includes both.
 }
+\examples{
+# 59.85 in of drop at 500 yd (both in yards), in mil
+adjustment_display(drop_yd = 59.85 / 36, range_yd = 500, unit = "mil")$value
+# The same in 0.1 mil clicks, on a scope that moves 3 \% less than dialed (CF 0.97)
+d <- adjustment_display(59.85 / 36, 500, unit = "clicks", click_spec = "0.1mil", cf = 0.97)
+d$value
+d$quantized$residual  # mil left over after the whole clicks
+}
 \seealso{
 \code{\link[=clicks_for]{clicks_for()}}, \code{\link[=tracking_cf_in_range]{tracking_cf_in_range()}}
 }

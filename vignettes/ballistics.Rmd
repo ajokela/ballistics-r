@@ -1,0 +1,460 @@
+---
+title: "Getting started with ballistics"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with ballistics}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 3.5,
+  fig.align = "center"
+)
+```
+
+`ballistics` computes where a bullet goes. It zeroes a rifle, flies the trajectory, prints
+range cards, and works out wind, lead and stability. This guide walks through those tasks in
+the order a shooter meets them. It uses one load throughout: a .308 Winchester with a
+175 grain bullet, G7 BC 0.262, at 2650 ft/s, with the scope 1.5 in above the bore and a
+100 yd zero.
+
+```{r}
+library(ballistics)
+engine_version()
+```
+
+Every result below is computed when this page is built.
+
+## Install
+
+Install from R-universe:
+
+```{r, eval = FALSE}
+install.packages(
+  "ballistics",
+  repos = c("https://ajokela.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+R-universe serves a compiled binary for Windows, macOS and Linux. A binary install needs no
+Rust: the Rust engine is already compiled into it. Only an install from source (from GitHub or
+a source tarball) needs a Rust toolchain. The package README lists what that takes.
+
+## Units
+
+Every function that takes a `units` argument reads metric by default: metres, m/s, °C and
+hPa. Metric mass and diameter differ between functions: kg and m in `ballistic_inputs()`,
+grams and mm in `stability_report()`. With `units = "imperial"` it reads yards for distances
+along the range, inches for heights, drops and diameters, ft/s, grains, °F and inHg (and feet
+for altitude, mph for wind).
+
+`ballistic_inputs()` only stores the numbers you give it. The function you pass the list to
+reads them in its own `units`. So pass `units = "imperial"` every time when your numbers are
+imperial. Nothing checks that the numbers suit the unit system.
+
+Some inputs keep their own units whatever `units` is:
+
+* A name that ends in a unit is in that unit: `until_m` is metres, `speed_kmh` is km/h and
+  `angle_deg` is degrees. The wind segments in the Wind section are read this way.
+* A direction with no unit in its name, such as `direction` in `wind_conditions()` or
+  `wind_angle` in `ballistic_inputs()`, is in radians.
+* The card functions (`come_ups()`, `range_table()`, `wind_card()`) take a `units` field
+  inside their request list, and it defaults to imperial.
+
+To tell which is which, read the help page. Each argument says its unit. In
+`?solve_trajectory`, `max_range` says "m in metric, yd in imperial": it follows `units`. The
+`wind_segments` argument says its keys "are read in their own units whatever `units` is".
+
+```{r, eval = FALSE}
+?solve_trajectory
+?wind_segments
+?card_request
+```
+
+## A load
+
+`ballistic_inputs()` collects the load and the rifle in one list:
+
+```{r}
+load <- ballistic_inputs(
+  bc_value = 0.262,
+  bc_type = "G7",
+  bullet_mass = 175,       # grains
+  muzzle_velocity = 2650,  # ft/s
+  bullet_diameter = 0.308, # inches
+  sight_height = 1.5,      # inches, centre of the scope above centre of the bore
+  target_distance = 100    # yards, the zero distance
+)
+```
+
+The ballistic coefficient (BC) says how well the bullet keeps its speed. It compares the
+bullet with a standard reference shape, the drag model. G1 is a flat-based reference
+bullet. G7 is a long boat-tail, closer to a modern match bullet. The same bullet has a
+different BC on each model, so a BC means nothing without its model. That is why `bc_type`
+is required with `bc_value`:
+
+```{r, error = TRUE}
+ballistic_inputs(bc_value = 0.262)
+```
+
+The list does not know its units. Left at the default metric, the same list is a 175 kg
+bullet at 2650 m/s, and the solver flies it without complaint:
+
+```{r}
+oops <- solve_trajectory(load, auto_zero = TRUE)
+oops$impact_velocity
+```
+
+That is `r round(oops$impact_velocity)` m/s at 1000 m. Every call below passes
+`units = "imperial"`.
+
+## Zeroing
+
+The scope sits above the bore and looks straight at the target. To hit where the scope
+points, the bore must tilt up a little. The bullet then rises through the line of sight and
+falls back across it. The rifle is *zeroed* at the distance where it crosses the second
+time. `calculate_zero_angle()` finds that bore angle:
+
+```{r}
+zero_rad <- calculate_zero_angle(load, target_distance = 100, units = "imperial")
+zero_rad
+```
+
+The result is in radians. Shooters measure angles in two units:
+
+* A mil (milliradian, mrad) is a thousandth of a radian. At 100 yd it spans
+  `r 100 * 36 / 1000` in.
+* A minute of angle (MOA) is a sixtieth of a degree. At 100 yd it spans
+  `r round(100 * 36 * tan(pi / 180 / 60), 3)` in.
+
+```{r}
+c(mrad = zero_rad * 1000, MOA = zero_rad * 180 / pi * 60)
+```
+
+The bore points `r round(zero_rad * 1000, 3)` mrad (`r round(zero_rad * 180 / pi * 60, 2)`
+MOA) above the line of sight.
+
+`calculate_zero_angle()` takes the zero distance as its own `target_distance` argument. It
+does not read the load's `target_distance`, so give it here.
+
+`target_height` says where the zero point sits relative to the line of sight at that
+distance. Left out, or 0, it is the line of sight itself:
+
+```{r}
+identical(
+  calculate_zero_angle(load, target_distance = 100, units = "imperial"),
+  calculate_zero_angle(load, target_distance = 100, target_height = 0, units = "imperial")
+)
+```
+
+To zero high or low, give the offset in `target_height` (inches in imperial).
+
+## A trajectory
+
+`solve_trajectory()` flies the bullet. With `auto_zero = TRUE` it first zeroes the rifle at
+the load's `target_distance`, then flies to `max_range`, which defaults to 1000 yd in
+imperial:
+
+```{r}
+traj <- solve_trajectory(load, units = "imperial", auto_zero = TRUE)
+traj
+```
+
+`traj$points` holds one row per integration step. In imperial, `x` is yards downrange,
+`drop` is inches below the line of sight (positive is below) and `z` is inches sideways
+(positive is right). The steps fall at uneven ranges, so read chosen ranges with `approx()`:
+
+```{r}
+at_ranges <- function(traj, ranges) {
+  p <- traj$points
+  data.frame(
+    range = ranges,
+    drop = approx(p$x, p$drop, xout = ranges)$y,
+    drift = approx(p$x, p$z, xout = ranges)$y
+  )
+}
+ranges <- c(100, 300, 500, 800, 1000)
+still <- at_ranges(traj, ranges)
+round(still, 2)
+```
+
+The bullet is on the line of sight at the 100 yd zero. It is
+`r round(still$drop[still$range == 500], 2)` in low at 500 yd and
+`r round(still$drop[still$range == 1000], 2)` in low at 1000 yd. The drift is 0 because
+there is no wind yet, and spin drift is off by default.
+
+`plot()` draws drop against range with base graphics. The axis runs downward, so the curve
+falls as the bullet does:
+
+```{r drop-plot}
+plot(traj, y = "drop")
+```
+
+Many of the result's fields carry their unit in their name. In imperial the converted ones
+are renamed to match; `projectile_mass_kg` stays in kilograms:
+
+```{r}
+grep("_(yd|in|fps|kg)$", names(traj), value = TRUE)
+```
+
+## Cards
+
+A card is a table you take to the range. The card functions take one request list. Its
+names differ from `ballistic_inputs()`, and `?card_request` lists every one. Its `units`
+defaults to imperial; it is set here to make that plain.
+
+```{r}
+req <- list(
+  units = "imperial",
+  muzzle_velocity = 2650,
+  ballistic_coefficient = 0.262,
+  drag_model = "g7",
+  mass = 175,
+  diameter = 0.308,
+  sight_height = 1.5,
+  zero_distance = 100,
+  start = 100,
+  end = 1000,
+  step = 100
+)
+```
+
+### Come-ups
+
+A come-up is the elevation you dial on the scope to hit at a range other than the zero.
+
+```{r}
+cu <- come_ups(req)
+cu
+```
+
+The columns:
+
+* `range`: yards.
+* `drop_adj`: the elevation to dial at that range, measured from the zero. Mils by default;
+  `adjustment_unit = "moa"` gives MOA.
+* `come_up`: the change in `drop_adj` from the row before. On the first row it equals
+  `drop_adj`.
+* `velocity` (ft/s), `energy` (ft-lb) and `time` (seconds of flight).
+
+At 500 yd, dial `r round(as.data.frame(cu)$drop_adj[5], 2)` mil up. That is the
+trajectory's drop at 500 yd, `r round(still$drop[still$range == 500], 2)` in, as an angle:
+`r round(still$drop[still$range == 500] / (500 * 36) * 1000, 2)` mil.
+
+### Range table
+
+`range_table()` adds the drop as a distance and the wind drift. Here a 10 mph wind blows from
+90 degrees, from the right:
+
+```{r}
+rt <- range_table(modifyList(req, list(wind_speed = 10, wind_direction_deg = 90)))
+rt
+```
+
+* `drop_linear`: inches below the line of sight.
+* `drop_adj`: the same drop as an angle, in mils.
+* `wind_linear` and `wind_adj`: the wind drift in inches and in mils. Negative is left: a
+  wind from the right pushes the bullet left.
+
+### Wind card
+
+`wind_card()` gives the wind drift at several wind speeds, one column each, in mils:
+
+```{r}
+wc <- wind_card(modifyList(req, list(wind_speeds = c(5, 10, 15))))
+wc
+```
+
+### As a data frame
+
+Printing rounds the numbers. `as.data.frame()` gives the rows at full precision, and the
+card's `units` element names each column's unit:
+
+```{r}
+rt_df <- as.data.frame(rt)
+rt_df[rt_df$range %in% c(500, 1000), ]
+unlist(rt$units)
+```
+
+## Wind
+
+### A constant crosswind
+
+`wind_conditions()` describes one wind for the whole flight. `speed` is mph in imperial.
+`direction` is in radians and gives where the wind blows *from*: 0 is a headwind and
+`pi / 2` is from the right.
+
+```{r}
+wind10 <- wind_conditions(speed = 10, direction = pi / 2)
+traj_wind <- solve_trajectory(load, wind = wind10, units = "imperial", auto_zero = TRUE)
+windy <- at_ranges(traj_wind, ranges)
+round(windy, 2)
+```
+
+At 1000 yd the wind moves the bullet `r round(-windy$drift[windy$range == 1000], 2)` in to
+the left. As a hold, that is
+`r round(-windy$drift[windy$range == 1000] / (1000 * 36) * 1000, 2)` mil to the right, into
+the wind: the range table's `r round(-rt_df$wind_adj[rt_df$range == 1000], 2)` mil.
+
+### Wind that changes with range
+
+Real wind is rarely the same all the way out. `wind_segments` takes one row per stretch of
+range. Its columns keep their own units whatever `units` is: `speed_kmh` in km/h,
+`angle_deg` in degrees (where the wind blows from) and `until_m`, the metres downrange where
+the stretch ends. Convert from imperial first. Here the wind is 10 mph from the right out to
+500 yd, then 5 mph from the left out to 1100 yd:
+
+```{r}
+segs <- data.frame(
+  speed_kmh = c(10, 5) * 1.609344,  # mph to km/h
+  angle_deg = c(90, 270),           # from the right, then from the left
+  until_m = c(500, 1100) * 0.9144   # yards to metres
+)
+traj_segs <- solve_trajectory(load, wind_segments = segs, units = "imperial",
+                              auto_zero = TRUE)
+segmented <- at_ranges(traj_segs, ranges)
+round(segmented, 2)
+```
+
+Each stretch starts where the one before ends. Past the last `until_m` there is no wind, so
+make the last stretch reach beyond the farthest range. Here the drift at 1000 yd is
+`r round(-segmented$drift[segmented$range == 1000], 2)` in left, against
+`r round(-windy$drift[windy$range == 1000], 2)` in for the steady 10 mph wind. See
+`?wind_segments`.
+
+### Wind shear
+
+Near the ground the wind is slower than higher up. `enable_wind_shear = TRUE` makes the
+wind change with the bullet's height. The models are `"power_law"` (the default when shear is
+on), `"logarithmic"`, `"ekman_spiral"` (which also turns the wind, and needs a `latitude`)
+and `"custom_layers"` (which needs `wind_layers`). See `?ballistic_inputs`.
+
+The power-law and logarithmic models treat the wind you give as the wind the bullet feels
+near the ground, and only ever strengthen it as the bullet climbs. This shot stays flat, so
+shear changes nothing:
+
+```{r}
+sheared <- modifyList(load, list(enable_wind_shear = TRUE))
+traj_shear <- solve_trajectory(sheared, wind = wind10, units = "imperial", auto_zero = TRUE)
+identical(traj_shear$points$z, traj_wind$points$z)
+```
+
+The bullet never rises more than `r round(traj$max_height, 2)` in above the muzzle. Shear
+matters only for a shot that climbs well above the ground, such as a long shot fired on a
+high arc. `?boundary_layer_speed_ratio` gives the factor at each height.
+
+## Moving targets
+
+A bullet takes time to arrive, and a moving target keeps moving meanwhile. You aim ahead of
+it by the distance it covers: the *lead*. `calculate_lead()` takes the target's speed and the
+direction it travels. `angle_deg = 90` is crossing from left to right.
+
+```{r}
+lead <- calculate_lead(load, speed = 5, angle_deg = 90, range = 500, units = "imperial")
+round(unlist(lead), 3)
+```
+
+A 5 mph target crossing at 500 yd needs `r round(lead$lead_in, 1)` in of lead, or
+`r round(lead$lead_mil, 2)` mil, held in its direction of travel. The bullet takes
+`r round(lead$time_of_flight_s, 3)` s to get there. The fields ending in `_m` are metres in
+both unit systems; imperial adds `lead_in` and `corrected_range_yd`. A target moving toward
+or away from you changes the range during the flight, and `corrected_range_m` gives the range
+where the bullet meets it.
+
+## Stability
+
+A bullet is spun by the rifling so it flies point first. The gyroscopic stability factor,
+Sg, says whether the spin is enough. An Sg of 1.5 or more is fully stable, 1.0 to 1.5 is
+marginal, and under 1.0 the bullet can tumble. Sg depends on the bullet's length and the
+barrel's twist, which the load above does not give. Here the bullet is 1.24 in long and the
+barrel turns once in 10 in.
+
+`stability_report()` returns one string, so wrap it in `cat()`. Leave the air out to get
+standard air (59 °F and 29.92 inHg):
+
+```{r}
+cat(stability_report(mass = 175, diameter = 0.308, length = 1.24,
+                     twist_rate = 10, velocity = 2650, units = "imperial"))
+```
+
+`format = "csv"` gives the same numbers in a form R can read:
+
+```{r}
+stab <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
+                                         twist_rate = 10, velocity = 2650,
+                                         units = "imperial", format = "csv"))
+stab$sg
+```
+
+At Sg `r stab$sg`, the bullet is `r tolower(stab$status)` from a 1:10 barrel. A twist slower
+than 1:`r stab$min_twist_sg1.5` would bring Sg below 1.5.
+
+## Groups on paper
+
+After a string of shots, measure each impact from the point of aim. Here ten shots at
+100 yd, in inches right of the aim point and below it:
+
+```{r}
+right <- c(0.4, -0.3, 0.9, -0.6, 0.1, 0.5, -0.2, -0.8, 0.3, 0.0)
+low <- c(-0.2, 0.6, 0.1, -0.5, 0.9, -0.7, 0.3, 0.2, -0.4, -0.1)
+```
+
+The circular error probable (CEP) is the radius of a circle, centred on the group, that holds
+half the shots. It measures spread, not where the group landed:
+
+```{r}
+cep <- calculate_cep(right, low)
+cep
+```
+
+`confidence_ellipse()` fits an ellipse around the group sized to hold about 95 % of shots
+from a normal group. Its axes follow the directions where the group is widest and narrowest.
+`angle_rad` is the direction of the long axis, measured from the sideways axis toward the
+drop axis:
+
+```{r}
+ell <- confidence_ellipse(right, low)
+unlist(ell)
+```
+
+Half the shots fall within `r round(cep, 2)` in of the group's centre, which sits
+`r round(ell$center_x, 2)` in right and `r round(ell$center_y, 2)` in low of the aim point.
+The plot shows the shots, the CEP circle (dashed), the 95 % ellipse and the aim point (+).
+Its vertical axis runs downward, so a low shot plots low:
+
+```{r group-plot, fig.width = 4.5, fig.height = 4.5}
+t <- seq(0, 2 * pi, length.out = 200)
+ex <- ell$center_x + ell$semi_major * cos(t) * cos(ell$angle_rad) -
+  ell$semi_minor * sin(t) * sin(ell$angle_rad)
+ey <- ell$center_y + ell$semi_major * cos(t) * sin(ell$angle_rad) +
+  ell$semi_minor * sin(t) * cos(ell$angle_rad)
+plot(right, low, asp = 1, xlim = range(ex), ylim = rev(range(ey)), pch = 19,
+     xlab = "Right of aim (in)", ylab = "Below aim (in)")
+lines(ex, ey)
+lines(ell$center_x + cep * cos(t), ell$center_y + cep * sin(t), lty = 2)
+points(0, 0, pch = 3, cex = 2)
+```
+
+## Where to go next
+
+Each family below has its own help pages:
+
+* **Uncertainty and Monte Carlo**: how far real shots scatter when the inputs are uncertain.
+  `?run_monte_carlo`, `?run_monte_carlo_adaptive`, `?compute_wez` (hit probability against
+  range), `?error_budget` and `?tolerance_envelope`.
+* **Truing**: fit the model to what you saw on the target. `?true_velocity`,
+  `?multi_observation_truing`, `?uncertainty_truing`, `?dsf_table`, `?true_wind` and
+  `?tall_target`.
+* **Reticles and optics**: hold points in the scope. `?reticle_catalog`, `?reticle_mil_dot`,
+  `?reticle_bdc_from_drops`, `?hold_curve` and `?plan_corrections`.
+* **Drag tables**: drag curves beyond the G models, including Doppler radar files.
+  `?drag_coefficient`, `?drag_table`, `?reference_drag_table` and `?parse_drg`.
+* **Profiles**: saved loads, and ArcherBC2 `.a7p` files. `?validate_profile`, `?import_a7p`
+  and `?export_a7p`.
+
+`?pdf_card` prints a card as a PDF, and `?solve_v1` takes one complete request in SI units.

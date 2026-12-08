@@ -290,8 +290,10 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #' [explain_difference()], [tolerance_envelope()], and `perturbation_*()`.
 #'
 #' Every number is SI (kg, m, m/s, K, Pa, radians) and every name says its unit; there is no
-#' `units` argument. The defaults describe a .308 175 gr load (G7 0.243 at 2650 fps) zeroed
-#' at 100 m in sea-level standard air.
+#' `units` argument. The defaults describe a .308 168 gr load (0.010886 kg; G7 0.243 at
+#' 2650 fps) from a 1:10 in twist with a 5 cm sight height, zeroed at 100 m in sea-level
+#' standard air. Each is a default of this function only: `solve-json` flies an omitted
+#' twist as 1:12 in.
 #'
 #' @param mass_kg Projectile mass (kg).
 #' @param diameter_m Projectile diameter (m).

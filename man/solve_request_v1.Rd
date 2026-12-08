@@ -108,6 +108,8 @@ Convenience constructor populating all required top-level v1 blocks
 }
 \details{
 Every number is SI (kg, m, m/s, K, Pa, radians) and every name says its unit; there is no
-\code{units} argument. The defaults describe a .308 175 gr load (G7 0.243 at 2650 fps) zeroed
-at 100 m in sea-level standard air.
+\code{units} argument. The defaults describe a .308 168 gr load (0.010886 kg; G7 0.243 at
+2650 fps) from a 1:10 in twist with a 5 cm sight height, zeroed at 100 m in sea-level
+standard air. Each is a default of this function only: \code{solve-json} flies an omitted
+twist as 1:12 in.
 }

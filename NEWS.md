@@ -110,6 +110,13 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
   so 10 mph left the windage at 0.000 mil at 600 yd; it is now -1.470 mil. `come_ups()`
   keeps 0, as the CLI's `come-ups`. `?card_request` now says both; it told only what
   happens when a request gives neither.
+- **changed** `solve_trajectory(auto_zero = TRUE)` solves the zero on a level range without the
+  shot's Coriolis, as the CLI's `trajectory --auto-zero` and the browser terminal: the shot's
+  `shooting_angle`, `cant_angle`, `enable_coriolis`, `latitude` and `shot_azimuth` are left
+  out of the zero solve, then flown. Only a Coriolis shot moves: zeroed at 100 yd from a 60 in
+  bore at latitude 45, bearing 90, the height at 300 yd goes from 48.659 to 48.725 in and at
+  600 yd from -31.191 to -31.059 in, the CLI's. Inclined and canted shots already zeroed as the
+  CLI.
 - **fixed** `?run_monte_carlo` said a spread left out was 0, with "Default 0" against the
   muzzle velocity SD. Left out, `params` is `list(num_simulations = 500, velocity_std_dev =
   3.0)`: 500 trials with a velocity SD of 3.0 (m/s in metric, fps in imperial) and every

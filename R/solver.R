@@ -214,7 +214,9 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #'   before integrating. The rifle is zeroed on its line of sight
 #'   (`muzzle_height + sight_height`), as the CLI and the browser terminal zero.
 #'   `inputs$target_height` does not move the zero; to zero high or low, set
-#'   `inputs$zero_poi_vertical_m`.
+#'   `inputs$zero_poi_vertical_m`. The zero is solved on a level range without the shot's
+#'   Coriolis (`shooting_angle`, `cant_angle`, `enable_coriolis`, `latitude` and
+#'   `shot_azimuth` are left out of the zero solve, then flown), as the CLI and the browser.
 #' @return A list of class `"ballistics_trajectory"`. Units are metric (m, m/s, J) unless
 #'   `units = "imperial"`, which gives yards for distances along the range, inches for
 #'   heights and drops, fps and ft-lb, and renames each converted `*_m` / `*_mps` field for its
@@ -274,7 +276,16 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
     # Zero on the line of sight (muzzle height + sight height), as the CLI and the browser
     # terminal do. `inputs$target_height` is the engine's height of the target above the
     # ground, not a zero offset, so it does not move the zero (zero_poi_vertical_m does).
-    inp_si[["muzzle_angle"]] <- rust_calculate_zero_angle(inp_si, zd, NULL, w_si, a_si, FALSE)
+    # The zero is the rifle's, solved on a level range without the shot's Coriolis, as the
+    # CLI's `trajectory --auto-zero` and the browser terminal solve it: the shot's slope, cant,
+    # latitude and bearing belong to the shot, not to the day the rifle was zeroed.
+    zero_si <- inp_si
+    zero_si[["shooting_angle"]] <- 0
+    zero_si[["cant_angle"]] <- 0
+    zero_si[["enable_coriolis"]] <- FALSE
+    zero_si[["latitude"]] <- NULL
+    zero_si[["shot_azimuth"]] <- 0
+    inp_si[["muzzle_angle"]] <- rust_calculate_zero_angle(zero_si, zd, NULL, w_si, a_si, FALSE)
     # The engine's `windage_zero_bias_rad`: a zero copied onto separate flight inputs must
     # also steer the launch by the horizontal POI offset and the lateral sight offset, as the
     # CLI and WASM auto-zero do; the elevation angle cannot carry it.

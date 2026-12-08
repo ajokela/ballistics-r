@@ -44,7 +44,9 @@ automatically solves the zero launch angle at \code{inputs$target_distance}
 before integrating. The rifle is zeroed on its line of sight
 (\code{muzzle_height + sight_height}), as the CLI and the browser terminal zero.
 \code{inputs$target_height} does not move the zero; to zero high or low, set
-\code{inputs$zero_poi_vertical_m}.}
+\code{inputs$zero_poi_vertical_m}. The zero is solved on a level range without the shot's
+Coriolis (\code{shooting_angle}, \code{cant_angle}, \code{enable_coriolis}, \code{latitude} and
+\code{shot_azimuth} are left out of the zero solve, then flown), as the CLI and the browser.}
 }
 \value{
 A list of class \code{"ballistics_trajectory"}. Units are metric (m, m/s, J) unless

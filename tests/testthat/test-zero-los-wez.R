@@ -127,3 +127,30 @@ test_that("plot draws drop below the line of sight and the solver-frame height",
   expect_invisible(plot(traj, y = "height"))
   expect_invisible(plot(traj, y = "windage", col = "red"))
 })
+
+test_that("auto_zero zeroes on a level range without the shot's Coriolis, as the CLI", {
+  # CLI: trajectory -v 2700 -b 0.475 -m 168 -d 0.308 --drag-model g1 --sight-height 2
+  #   --auto-zero 100 --max-range 700 --full --ignore-ground-impact -o json, with
+  #   --shooting-angle 20 / --cant 5 / --enable-coriolis --latitude 45 --shot-direction 90; its
+  #   60 in bore.
+  #   The zero angle is 0.071689665528 deg in every case. Heights are inches above the ground,
+  #   interpolated from the CLI's points; the paths sample differently, so 0.01 in.
+  at <- function(r, R, col) stats::approx(r$points[["x"]], r$points[[col]], xout = R)$y
+  fly <- function(...) {
+    inp <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", bullet_mass = 168,
+                            muzzle_velocity = 2700, bullet_diameter = 0.308, sight_height = 2,
+                            target_distance = 100, muzzle_height = 60, ground_threshold = -1e6,
+                            ...)
+    solve_trajectory(inp, units = "imperial", auto_zero = TRUE, max_range = 700)
+  }
+  cor <- fly(enable_coriolis = TRUE, latitude = 45, shot_azimuth = pi / 2)
+  expect_equal(at(cor, 300, "y"), 48.7252, tolerance = 0.01, scale = 1)
+  expect_equal(at(cor, 600, "y"), -31.0572, tolerance = 0.01, scale = 1)
+  expect_equal(at(cor, 600, "z"), 0.8687, tolerance = 0.01, scale = 1)
+  incl <- fly(shooting_angle = 20 * pi / 180)
+  expect_equal(at(incl, 300, "y"), 50.0126, tolerance = 0.01, scale = 1)
+  expect_equal(at(incl, 600, "y"), -24.9614, tolerance = 0.01, scale = 1)
+  cant <- fly(cant_angle = 5 * pi / 180)
+  expect_equal(at(cant, 600, "y"), -32.0212, tolerance = 0.01, scale = 1)
+  expect_equal(at(cant, 600, "z"), 2.1812, tolerance = 0.01, scale = 1)
+})

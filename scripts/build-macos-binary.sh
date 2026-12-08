@@ -44,12 +44,16 @@ case "${HOST_ARCH}" in
 esac
 
 echo "=== Building universal source tarball ==="
+# R CMD build knits the vignette (knitr, rmarkdown, pandoc); the binary is installed from the
+# tarball below, so it carries the vignette the tarball holds.
+"${ROOT_DIR}/scripts/check-vignette-build.sh" tools
 (
   cd "${ROOT_DIR}"
   rm -f "ballistics_${PKG_VER}.tar.gz"
   R CMD build --no-manual .
   mv "ballistics_${PKG_VER}.tar.gz" "${DIST_DIR}/"
 )
+"${ROOT_DIR}/scripts/check-vignette-build.sh" tarball "${DIST_DIR}/ballistics_${PKG_VER}.tar.gz"
 ls -lh "${DIST_DIR}/ballistics_${PKG_VER}.tar.gz"
 
 echo "=== Building ${ARCH_LABEL} binary for R ${R_MINOR} ==="
@@ -78,6 +82,7 @@ trap 'rm -rf "${WORKDIR}"' EXIT
     stopifnot(identical(engine_version(), Sys.getenv("PKG_VER")))
     tr <- solve_trajectory(ballistic_inputs(bc_value = 0.243, bc_type = "G7"), max_range = 500, auto_zero = TRUE)
     stopifnot(tr$max_range > 495)
+    stopifnot(nzchar(system.file("doc", "ballistics.html", package = "ballistics", lib.loc = tmplib)))
     cat("Smoke test PASSED on", R.version$platform, "\n")
   '
 )

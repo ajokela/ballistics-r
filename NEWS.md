@@ -45,6 +45,12 @@
   by value. For the 175 gr bullet, 1.24 in long, 1:10 in twist, a list with
   `temperature = -10, pressure = 850` gave Sg 2.415598 (sea-level air) and now gives 2.629706.
 
+## Release binaries
+
+- The binaries attached to a GitHub release are installed from the source tarball, so they
+  carry the vignette: `vignette("ballistics")` works after installing one. Through 0.52.0
+  they had none.
+
 # ballistics 0.52.0
 
 ## Newly erroring calls

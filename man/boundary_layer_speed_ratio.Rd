@@ -38,3 +38,10 @@ The model is fixed: the wind is read at a 10 m reference height over short grass
 the bore's height above the ground. For example, at 10 m above the launch point the
 logarithmic ratio is about 1.024 and the power-law ratio about 1.020.
 }
+\examples{
+# How much stronger the wind is 10, 50 and 100 m above the muzzle
+boundary_layer_speed_ratio(c(10, 50, 100))
+boundary_layer_speed_ratio(c(10, 50, 100), model = "power_law")
+# A 10 mph wind, 50 m above the muzzle, in mph
+10 * boundary_layer_speed_ratio(50)
+}

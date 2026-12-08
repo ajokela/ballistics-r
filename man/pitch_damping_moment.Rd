@@ -38,3 +38,10 @@ Pitch damping moment, in newton-metres.
 The twisting force of the air that opposes the bullet's nodding. Its sign is opposite to
 \code{pitch_rate_rad_s} (it opposes the motion), and it is 0 when the pitch rate or velocity is 0.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, at 2650 ft/s, nodding at 0.5 rad/s
+v <- 2650 * 0.3048                          # ft/s to m/s
+pitch_damping_moment(pitch_rate_rad_s = 0.5, velocity_mps = v, air_density_kg_m3 = 1.225,
+                     caliber_m = 0.308 * 0.0254, length_m = 1.24 * 0.0254,
+                     mach = v / 340.29)     # N*m, negative: it opposes the nod
+}

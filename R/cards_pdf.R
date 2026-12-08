@@ -133,6 +133,12 @@ hold_curve <- function(load = list(), max_range_m = 1500) {
 #'   * `$render()`: the picture as one string of `height_cells` lines, separated by newline
 #'     characters (none after the last), each `width_cells` characters wide. An empty
 #'     braille cell is the blank braille character (U+2800), not a space.
+#' @examples
+#' cv <- terminal_canvas(width_cells = 10, height_cells = 3, style = "ascii")
+#' c(cv$width_dots(), cv$height_dots())
+#' # A line sloping down to the right: y grows downward
+#' for (x in 0:19) cv$set(x, x %/% 2)
+#' cat(cv$render(), "\n")
 #' @export
 terminal_canvas <- function(width_cells = 60, height_cells = 20, style = c("braille", "ascii")) {
   style <- match.arg(style)
@@ -160,6 +166,14 @@ terminal_canvas <- function(width_cells = 60, height_cells = 20, style = c("brai
 #'   shows the series names and the y range (`y:[min, max]`); the bottom border shows the x
 #'   range (`x:[min, max]`). Larger y is nearer the top. If every point has the same x (or
 #'   the same y), that axis is widened by 0.5 each side.
+#' @examples
+#' load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5,
+#'                          target_distance = 100)
+#' traj <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+#' # The bullet's height above the line of sight (inches) against range (yards)
+#' path <- data.frame(x = traj$points$x, y = -traj$points$drop)
+#' cat(render_terminal_chart(list(path = path), width_cells = 40, height_cells = 10))
 #' @export
 render_terminal_chart <- function(series,
                                   width_cells = 60,
@@ -336,9 +350,14 @@ NULL
 #'   table, or use `as.data.frame()`.
 #' @seealso [card_request], [range_table()], [wind_card()], [pdf_card()]
 #' @examples
-#' come_ups(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-#'               mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-#'               start = 100, end = 1000, step = 100, adjustment_unit = "moa"))
+#' # Imperial is the default: yards, fps, grains, inches
+#' card <- come_ups(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'                       drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+#'                       zero_distance = 100, start = 100, end = 1000, step = 100,
+#'                       adjustment_unit = "moa"))
+#' card                      # prints the table
+#' d <- as.data.frame(card)
+#' d[d$range %in% c(500, 1000), c("range", "drop_adj")]   # MOA to dial
 #' @export
 come_ups <- function(request) {
   res <- rust_come_ups_v1(.card_request(request))
@@ -356,10 +375,15 @@ come_ups <- function(request) {
 #'   and `time`. Print it to see the table, or use `as.data.frame()`.
 #' @seealso [card_request], [come_ups()], [wind_card()]
 #' @examples
-#' range_table(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-#'                  mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-#'                  start = 100, end = 1000, step = 100,
-#'                  wind_speed = 10, wind_direction_deg = 90))
+#' # Imperial is the default: 10 mph from the right (90)
+#' card <- range_table(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'                          drag_model = "g7", mass = 175, diameter = 0.308,
+#'                          sight_height = 1.5, zero_distance = 100,
+#'                          start = 100, end = 1000, step = 100,
+#'                          wind_speed = 10, wind_direction_deg = 90))
+#' card                      # prints the table
+#' d <- as.data.frame(card)
+#' d[d$range == 600, c("range", "drop_linear", "drop_adj", "wind_adj")]  # in, mil, mil
 #' @export
 range_table <- function(request) {
   request <- .card_request(request)
@@ -388,9 +412,14 @@ range_table <- function(request) {
 #'   (negative = left). Print it to see the table, or use `as.data.frame()`.
 #' @seealso [card_request], [come_ups()], [range_table()]
 #' @examples
-#' wind_card(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-#'                mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-#'                start = 100, end = 1000, step = 100, wind_speeds = c(5, 10, 15)))
+#' # Imperial is the default: wind speeds in mph, drift in mil
+#' card <- wind_card(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'                        drag_model = "g7", mass = 175, diameter = 0.308,
+#'                        sight_height = 1.5, zero_distance = 100,
+#'                        start = 100, end = 1000, step = 100, wind_speeds = c(5, 10, 15)))
+#' card                      # prints the table
+#' d <- as.data.frame(card)
+#' d[d$range == 800, ]       # drift at 800 yd for 5, 10 and 15 mph
 #' @export
 wind_card <- function(request) {
   res <- rust_wind_card_v1(.card_request(request))
@@ -400,14 +429,46 @@ wind_card <- function(request) {
 
 #' Printable PDF dope card
 #'
+#' The CLI's `ballistics trajectory -o pdf`: solves the card's rows for the request and prints
+#' them on a Letter-size dope card, with the elevation (Drop), the wind (Wind) and the lead
+#' for a moving target (Lead) at each range. To print rows you already have, use
+#' [generate_dope_card_pdf()].
+#'
 #' @param request Named list of card settings, as for [come_ups()], plus optional `pdf`
 #'   label and font options. See [card_request]. It needs `drag_model`, also with
 #'   `stored_card`: a stored request that left it out flew G7, so give `drag_model = "g7"`
 #'   to reprint it.
-#' @param stored_card Optional `StoredCardV1` list to render pre-computed rows directly.
+#' @param stored_card Optional `StoredCardV1` list, to print rows you solved and saved
+#'   earlier instead of solving again: `list(card = , engine_version = )`, where `card` is
+#'   the list [range_table()] returned (`unclass()` it) and `engine_version` the
+#'   [engine_version()] that solved it.
 #' @param file Optional file path to write the generated PDF bytes to disk.
-#' @return Named list with `pdf_bytes` (R `raw`), `page_count`, `row_count`,
-#'   `source`, `unprintable_title_chars`, `truncation`.
+#' @return A named list with:
+#'   * `pdf_bytes`: the PDF file's bytes, an R `raw` vector (the same bytes written to
+#'     `file`).
+#'   * `page_count`: the number of pages, an integer.
+#'   * `row_count`: the number of rows printed, an integer.
+#'   * `source`: `"solve"` when the rows were solved by this call, `"stored_rows"` when they
+#'     came from `stored_card`.
+#'   * `unprintable_title_chars`: the characters of `pdf$title` the card's font cannot draw,
+#'     as one string; `""` when the title printed in full.
+#'   * `truncation`: `NULL`, or, when the bullet fell short of `end`, a list of
+#'     `requested_end`, `last_row` and `reach` (in the distance unit), as under
+#'     [card_request].
+#' @examples
+#' req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'             drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+#'             zero_distance = 100, start = 100, end = 1000, step = 50)
+#' f <- file.path(tempdir(), "dope-card.pdf")
+#' card <- pdf_card(modifyList(req, list(pdf = list(title = ".308 175 gr",
+#'                                                  location = "Home range"))), file = f)
+#' card$page_count
+#' card$row_count
+#' file.exists(f)
+#' unlink(f)
+#' # Reprint rows solved earlier, without solving again
+#' saved <- list(card = unclass(range_table(req)), engine_version = engine_version())
+#' pdf_card(req, stored_card = saved)$source
 #' @export
 pdf_card <- function(request, stored_card = NULL, file = NULL) {
   res <- rust_pdf_card_v1(.card_request(request), stored_card)
@@ -485,6 +546,19 @@ pdf_card <- function(request, stored_card = NULL, file = NULL) {
 #' @param file Optional file path. If given, the PDF bytes are also written there.
 #' @return An R `raw` vector holding the PDF file's bytes (the same bytes written to
 #'   `file`). It is an error if `rows` is empty or has no `range`.
+#' @examples
+#' # Rows from a come-ups card: range in yards, drop_adj in mil (the default unit)
+#' req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'             drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+#'             zero_distance = 100, start = 100, end = 1000, step = 100)
+#' rows <- as.data.frame(come_ups(req))
+#' cfg <- list(rifle_name = "Rem 700 .308", bullet = "175 gr SMK", weight_gr = 175,
+#'             velocity_fps = 2650, bc = 0.262, drag_model = "G7")
+#' f <- file.path(tempdir(), "dope-card.pdf")
+#' pdf <- generate_dope_card_pdf(cfg, rows, range_unit = "yards", file = f)
+#' rawToChar(pdf[1:5])   # a PDF file
+#' file.size(f) == length(pdf)
+#' unlink(f)
 #' @export
 generate_dope_card_pdf <- function(config,
                                    rows,
@@ -511,6 +585,11 @@ generate_dope_card_pdf <- function(config,
 #' @return A named list with `rows_per_page` (an integer: how many rows fit on one page,
 #'   both columns together; 98 at `font_scale` 1) and `page_count` (an integer: the pages
 #'   `row_count` rows need; 0 for 0 rows, though the PDF functions refuse 0 rows).
+#' @examples
+#' # A card from 25 to 2500 yd every 10 yd has 248 rows
+#' str(dope_card_layout_info(row_count = 248))
+#' # The "large" font preset (1.4) fits fewer rows on a page
+#' str(dope_card_layout_info(row_count = 248, font_scale = 1.4))
 #' @export
 dope_card_layout_info <- function(row_count, font_scale = 1.0) {
   rust_dope_card_layout_info(row_count, font_scale)
@@ -533,6 +612,16 @@ dope_card_layout_info <- function(row_count, font_scale = 1.0) {
 #'   `ladder` (or `ladder+gap` if `interior_gap`), for example `"0.420-0.450 (g1 ladder)"`,
 #'   `"0.400-0.450 (g1 ladder+gap)"`, or `"0.250 (g7 ladder)"` if both ends print the same.
 #'   An empty string if there are no bands.
+#' @examples
+#' # Three G7 bands with no gap between them
+#' pdf_ladder_bc_label("G7", band_bcs = c(0.255, 0.262, 0.270), fallback_bc = 0.262)
+#' # Two G1 bands with a gap, where the card's single BC of 0.40 flies
+#' pdf_ladder_bc_label("G1", band_bcs = c(0.42, 0.45), fallback_bc = 0.40,
+#'                     interior_gap = TRUE)
+#' # Give it as the bc_label of generate_dope_card_pdf()'s config
+#' cfg <- list(bc = 0.262, drag_model = "G7",
+#'             bc_label = pdf_ladder_bc_label("G7", c(0.255, 0.270), 0.262))
+#' cfg$bc_label
 #' @export
 pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap = FALSE) {
   rust_pdf_ladder_bc_label(drag_model, as.double(band_bcs), fallback_bc, isTRUE(interior_gap))
@@ -694,6 +783,16 @@ compare_loads <- function(loads,
 #'   `bullet_diameter`, `bullet_mass`, `muzzle_velocity` (as you gave them) and `units`.
 #'   As `"csv"`, a header line and one row with `sg`, `status`, `twist_rate`,
 #'   `min_twist_sg1.5`, `min_twist_sg1.0`, `length` and `velocity`.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, 2650 fps, 1:10 in twist; leave temperature and pressure
+#' # out for standard air. Metric is the default, so say units = "imperial".
+#' cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
+#'                      velocity = 2650, units = "imperial"))
+#' # The numbers, from the csv form
+#' sg <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
+#'                                        twist_rate = 10, velocity = 2650,
+#'                                        units = "imperial", format = "csv"))
+#' sg[c("sg", "status", "min_twist_sg1.5")]
 #' @export
 stability_report <- function(mass,
                              diameter,

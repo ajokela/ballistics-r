@@ -71,3 +71,12 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+# Hold 3.3 mil over, and 0.4 mil right for a wind that pushes the bullet right
+r <- reticle_mil_dot()
+h <- hold_point_in_reticle(drop_mil = 3.3, wind_mil = 0.4, reticle = r)
+h$off_reticle
+r$marks[[h$nearest_mark + 1]]$label  # the nearest mark
+h$nearest_mark_distance_mil
+cat(hold_point_in_reticle(3.3, 0.4, reticle = r, format = "table"))
+}

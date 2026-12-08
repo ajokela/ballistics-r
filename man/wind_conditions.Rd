@@ -20,3 +20,13 @@ function you pass it to converts the speeds according to its own \code{units}.
 \description{
 Construct a \code{WindConditions} configuration list
 }
+\examples{
+# 10 mph from the right (with units = "imperial" in the function that uses it)
+wind <- wind_conditions(speed = 10, direction = pi / 2)
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+                         target_distance = 100, enable_trajectory_sampling = TRUE,
+                         sample_interval = 100)
+tr <- solve_trajectory(load, wind = wind, max_range = 600, units = "imperial", auto_zero = TRUE)
+tr$sampled_points[c("distance_yd", "wind_drift_in")]  # negative: pushed left
+}

@@ -44,3 +44,8 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+tree <- reticle_tree(rows = 5, row_spacing_mil = 1, spread_step_mil = 0.5)
+m <- reticle_scaled_marks(tree)
+m[m$down_mil == 3, ]  # row 3: a hash and 3 dots each side, 0.5 mil apart
+}

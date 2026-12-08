@@ -25,3 +25,23 @@ with the bullet length estimated from the mass and caliber (inches).
 \description{
 An older table of BC correction factors by BC, bullet mass, bullet length and velocity.
 }
+\examples{
+# A tiny table so the example runs: one BC (0.262), mass (175 gr) and length (1.24 in),
+# two velocities (1000 and 3000 ft/s) and both drag types. A checksum of 0 is not checked.
+path <- file.path(tempdir(), "bc_corrections.bin")
+con <- file(path, "wb")
+writeBin(charToRaw("BCCR"), con)
+writeBin(c(1L, 0L, 1L, 1L, 1L, 2L, 2L), con, size = 4, endian = "little")  # version, flags, bins
+writeBin(raw(28), con)                                # timestamp, checksum, reserved
+writeBin(c(0.262, 175, 1.24, 1000, 3000,              # bins: BC, mass, length, velocities
+           0.95, 1, 0.90, 1),                         # factors: G1, then G7
+         con, size = 4, endian = "little")
+close(con)
+
+tab <- bc_table_load(path)
+tab$info()$dimensions
+tab$lookup(bc = 0.262, bc_type = "G7", mass = 175, length = 1.24, velocity = 2000)
+tab$lookup_with_caliber(bc = 0.262, bc_type = "G7", mass_grains = 175,
+                        caliber_inches = 0.308, velocity_fps = 2000)
+unlink(path)
+}

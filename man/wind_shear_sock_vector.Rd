@@ -12,24 +12,49 @@ wind_shear_sock_vector(
 )
 }
 \arguments{
-\item{segments_mps}{\code{data.frame(speed_mps, angle_deg, until_m)}: like \link{wind_segments}
-but with the speed in m/s (\code{speed_mps}): \code{angle_deg} is the direction the wind blows
-FROM (0 = headwind, 90 = from the right) and \code{until_m} the metres downrange where each
+\item{segments_mps}{A \code{data.frame} with the columns \code{speed_mps}, \code{angle_deg} and
+\code{until_m} (a list of rows is refused), or \code{NULL} for none: like \link{wind_segments} but
+with the speed in m/s (\code{speed_mps}): \code{angle_deg} is the direction the wind blows FROM
+(0 = headwind, 90 = from the right) and \code{until_m} the metres downrange where each
 segment ends.}
 
 \item{shear_profile}{Optional \code{WindShearProfile} list, as for \code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}}.
+\code{NULL} (the default) gives the segment's wind unchanged at every height.
+A \code{"logarithmic"} or \code{"power_law"} profile scales the segment's wind by the profile's
+speed ratio at that height (never below 1). The ratio comes from the profile's own
+\code{surface_wind}, so give it one with a speed above 0: without it the ratio is 1 and the
+wind is not scaled.
 An \code{"ekman_spiral"} profile scales and turns the segment's wind (or \code{surface_wind}, where
 no segment blows) as the solvers do, and needs its \code{latitude_deg} (or a
 \code{geostrophic_wind}); a \code{"custom_layers"} profile replaces the horizontal wind with its
 layers. Either one without them is an error.}
 
-\item{shooter_altitude_m}{Site altitude (m).}
+\item{shooter_altitude_m}{Site altitude above sea level, in metres. It is accepted but
+not used: the shear depends on the height above the ground, not above sea level.}
 
-\item{position}{Length-3 position vector \code{c(x, y, z)} (m).}
+\item{position}{A numeric vector \code{c(x, y, z)} in metres: \code{x} the distance downrange (it
+picks the segment), \code{y} the height above the muzzle (the profile adds an assumed 1.5 m
+for the bore's height above the ground) and \code{z} the sideways position (not used).}
 }
 \value{
-Length-3 numeric wind vector (m/s).
+A numeric vector \code{c(x, y, z)}, the velocity of the air in m/s: \code{x} downrange
+(negative is a headwind), \code{y} up (always 0 here) and \code{z} to the right (negative is air
+moving left, a wind from the right).
 }
 \description{
-Evaluate \code{WindShearWindSock} at a 3D position
+The wind at one point of the bullet's path when wind segments are combined with a wind
+shear profile: the segment that covers the downrange distance, changed for height by the
+profile.
+}
+\examples{
+# 10 mph from the right out to 1000 m, with the speed in m/s
+segs <- data.frame(speed_mps = 10 * 0.44704, angle_deg = 90, until_m = 1000)
+round(wind_shear_sock_vector(segs, position = c(300, 0, 0)), 3)   # no profile
+# A logarithmic profile, 100 m above the muzzle: a stronger wind
+prof <- list(model = "logarithmic",
+             surface_wind = list(speed_mps = 10 * 0.44704, direction_deg = 90))
+round(wind_shear_sock_vector(segs, prof, position = c(300, 100, 0)), 3)
+# The Ekman spiral at 45 degrees north also turns it, 200 m above the muzzle
+ek <- list(model = "ekman_spiral", latitude_deg = 45)
+round(wind_shear_sock_vector(segs, ek, position = c(300, 200, 0)), 3)
 }

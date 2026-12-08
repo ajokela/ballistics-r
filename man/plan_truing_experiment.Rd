@@ -80,6 +80,20 @@ standard (ICAO) temperature for \code{altitude_ft} is used.
 }
 }
 
+\examples{
+# The reference load: 175 gr .308, G7 BC 0.262, 2650 fps, 1.5 in sight, 100 yd zero
+model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+              mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+              sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+# Pick 3 of the ranges 300 to 1200 yd, at least 200 yd apart; drops read to 0.1 mil
+plan <- plan_truing_experiment(list(model = model,
+  candidate_ranges_yd = discretize_truing_ranges(300, 1200, 100),
+  observation_count = 3, minimum_separation_yd = 200,
+  measurement_sigma_1sd = 0.1, drop_unit = "mil"))
+plan$mode
+sapply(plan$selected_stations, `[[`, "range_yd")   # shoot at these ranges, yards
+plan$information$condition_number
+}
 \seealso{
 \code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=uncertainty_truing]{uncertainty_truing()}}
 }

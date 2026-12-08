@@ -44,3 +44,14 @@ the last zone keeps applying (the air never "ends", unlike a wind segment). Each
 temperature, pressure and humidity are the weather at the station's own altitude; the engine
 lapses them up or down from there for the bullet's actual height.
 }
+\examples{
+# Cold canyon air for the first 300 m, then warmer air (metres in both unit systems)
+zones <- data.frame(temperature_c = c(5, 12), pressure_hpa = c(870, 900),
+                    humidity_percent = c(60, 40), until_m = c(300, Inf))
+sock <- atmo_sock(zones)
+str(sock$atmo_for_range(100))   # the first zone
+str(sock$atmo_for_range(500))   # the second zone
+# The air the bullet meets 100 m and 500 m downrange, for a station at 1200 m
+air_at(list(altitude_m = 1200), downrange_m = c(100, 500), altitude_m = 1200,
+       atmo_segments = zones)
+}

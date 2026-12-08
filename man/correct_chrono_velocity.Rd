@@ -84,6 +84,18 @@ Only \code{screen_distance_m} and the velocity bands in \code{bc_segments} ignor
 }
 }
 
+\examples{
+# The chronograph, 15 ft in front of the muzzle, read 2620 fps. Reference load:
+# 175 gr .308, G7 BC 0.262. (Metric is the default; the screen distance is in metres.)
+mv <- correct_chrono_velocity(measured_velocity = 2620, screen_distance_m = 15 * 0.3048,
+                              bc = 0.262, drag_model = "G7", mass = 175, diameter = 0.308,
+                              units = "imperial")
+mv$muzzle_velocity_fps
+# The same reading in metric units: m/s, kg and metres
+correct_chrono_velocity(2620 * 0.3048, screen_distance_m = 15 * 0.3048, bc = 0.262,
+                        drag_model = "G7", mass = 175 * 0.00006479891,
+                        diameter = 0.308 * 0.0254)$muzzle_velocity_mps
+}
 \seealso{
 \code{\link[=true_velocity]{true_velocity()}} and \code{\link[=multi_observation_truing]{multi_observation_truing()}} for velocity truing from drop.
 }

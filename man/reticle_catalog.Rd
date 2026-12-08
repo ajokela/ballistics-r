@@ -15,3 +15,8 @@ A \code{data.frame} with one row per reticle and the columns \code{id} (the name
 These are generic reticles. None copies a manufacturer's layout. Get one with
 \code{\link[=reticle_by_id]{reticle_by_id()}}.
 }
+\examples{
+catalog <- reticle_catalog()
+catalog[, c("id", "display_name")]
+reticle_by_id(catalog$id[1])$name
+}

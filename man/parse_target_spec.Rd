@@ -30,3 +30,11 @@ A list, with the sizes always in metres. For a rectangle: \code{shape} (\code{"r
 Reads a target the same way as \code{\link[=parse_target_size]{parse_target_size()}} and every other function that takes
 a target as text: a circle is given by its diameter, and a bare number is an error.
 }
+\examples{
+# An 18 x 30 inch plate; the sizes come back in metres
+str(parse_target_spec("rect:18x30", units = "imperial"))
+# A 10 inch circle, and its diameter back in inches
+parse_target_spec("circle:10", units = "imperial")$diameter_m / 0.0254
+# Metric is the default: centimetres
+str(parse_target_spec("50x50"))
+}

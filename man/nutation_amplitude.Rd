@@ -32,3 +32,13 @@ Nutation amplitude, in radians.
 The size of the fast nodding motion, which dies out exponentially. The result never exceeds 0.1
 rad, and is 0 if \code{nutation_frequency} or \code{spin_rate_rad_s} is 0.
 }
+\examples{
+# A 10 mrad tip-off on a .308 175 gr (2650 ft/s, 1:10 in twist), 5 ms after the muzzle
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+spin <- spin_rate(2650 * 0.3048, 10)$rad_s
+f <- epicyclic_frequencies(moment_of_inertia(m, d, len),
+                           transverse_moment_of_inertia(m, d, len), spin, 2.42)
+nutation_amplitude(initial_disturbance_rad = 0.01, time_s = 0.005,
+                   nutation_frequency = f$nutation_rad_s, damping_factor = 0.05,
+                   spin_rate_rad_s = spin)   # radians
+}

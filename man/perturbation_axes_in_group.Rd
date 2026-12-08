@@ -18,3 +18,7 @@ Character vector of the axis names in that group (for \code{"wind"}: \code{"wind
 \description{
 List perturbation axes belonging to a named \code{InputGroup}
 }
+\examples{
+perturbation_axes_in_group("wind")
+perturbation_axes_in_group("atmosphere")
+}

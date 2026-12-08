@@ -30,3 +30,12 @@ nose), or \code{flat} or \code{fb} (flat base). Otherwise the shape is guessed: 
 when the weight in grains divided by the caliber in inches is above 500; else \code{"spitzer"} for
 calibers under .35 inch and \code{"round_nose"} for larger.
 }
+\examples{
+# The name decides when it says the shape: "BT" is a boat tail
+resolve_projectile_shape("175gr HPBT Match", caliber_in = 0.308, weight_grains = 175,
+                         drag_model = "G7")
+resolve_projectile_shape("230gr FMJ RN", caliber_in = 0.452, weight_grains = 230,
+                         drag_model = "G1")
+# With no name it is guessed from the drag model, weight and caliber
+resolve_projectile_shape(caliber_in = 0.308, weight_grains = 110, drag_model = "G1")
+}

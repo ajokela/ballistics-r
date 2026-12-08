@@ -19,6 +19,15 @@ Muzzle velocity should be calibrated on shots that are not too far inside the tr
 zone. The window runs from 90 percent of the distance at which the bullet slows to Mach 1.2,
 up to that distance.
 }
+\examples{
+# Fit the reference load (175 gr .308, G7 BC 0.262) to drops measured in mil
+obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.40, 4.58, 9.10))
+fit <- multi_observation_truing(obs, bc_input = 0.262, drag_model = "G7", mass_gr = 175,
+                                sight_in = 1.5)
+w <- mv_calibration_window(fit$mach_1_2_distance_m)
+unlist(w)            # metres
+unlist(w) / 0.9144   # yards
+}
 \seealso{
 \code{\link[=dsf_window_start]{dsf_window_start()}}
 }

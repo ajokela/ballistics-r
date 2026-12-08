@@ -94,6 +94,22 @@ standard (ICAO) temperature for \code{altitude_ft} is used.
 }
 }
 
+\examples{
+model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+              mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+              sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+# Drops in mil at three ranges, a chronograph prior on MV (2650 +/- 25 fps), none on BC
+r <- uncertainty_truing(list(model = model, drop_unit = "mil",
+  observations = list(list(range_yd = 700, drop = 5.9, sigma = 0.1),
+                      list(range_yd = 900, drop = 9.1, sigma = 0.1),
+                      list(range_yd = 1200, drop = 15.8, sigma = 0.15)),
+  priors = list(muzzle_velocity_fps = list(mean = 2650, sigma = 25),
+                ballistic_coefficient = NULL),
+  predictions = list(list(range_yd = 1000, future_observation_sigma = 0.1))))
+c(mv_fps = r$map_muzzle_velocity_fps, bc = r$map_ballistic_coefficient)
+unlist(r$approximation$details$muzzle_velocity_interval_95[c("lower", "upper")])  # fps
+unlist(r$predictive_bands[[1]]$latent_interval_95[c("lower", "upper")])  # mil, 1000 yd
+}
 \seealso{
 \code{\link[=multi_observation_truing]{multi_observation_truing()}}, \code{\link[=plan_truing_experiment]{plan_truing_experiment()}}
 }

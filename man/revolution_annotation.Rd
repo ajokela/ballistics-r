@@ -20,3 +20,9 @@ into the current turn (both whole numbers). \code{NULL} when \code{clicks_from_z
 Splits a number of clicks from zero into full turret turns and the clicks left over, as in
 "1 turn and 50 clicks".
 }
+\examples{
+# 150 clicks up on a 100-click turret: one full turn and 50 clicks
+revolution_annotation(clicks_from_zero = 150, clicks_per_rev = 100)
+# Below the zero there is no turn count
+revolution_annotation(clicks_from_zero = -5, clicks_per_rev = 100)
+}

@@ -54,3 +54,13 @@ The wind at one point of the bullet's path: the segment that covers the downrang
 distance \code{x}, optionally strengthened for height by the boundary-layer ratio of
 \code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}. Beyond the last segment the wind is \code{c(0, 0, 0)}.
 }
+\examples{
+# 10 mph from the right out to 500 yd, then 5 mph from the left out to 1100 yd
+segs <- data.frame(speed_kmh = c(10, 5) * 1.609344, angle_deg = c(90, 270),
+                   until_m = c(500, 1100) * 0.9144)
+round(wind_at_position(c(300, 0, 0), segs), 3)    # 300 m: from the right
+round(wind_at_position(c(600, 0, 0), segs), 3)    # 600 m: from the left
+round(wind_at_position(c(1200, 0, 0), segs), 3)   # past the last segment: calm
+# 10 m above the muzzle, with the logarithmic shear
+round(wind_at_position(c(300, 10, 0), segs, enable_wind_shear = TRUE), 3)
+}

@@ -40,3 +40,13 @@ Named list with the near and far zero crossings: \code{near_m} and \code{far_m} 
 \description{
 Find near and far zero crossing distances from a launch angle
 }
+\examples{
+# .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5)
+a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")  # radians
+# The near crossing, and the far one at 100 yd
+calculate_zero_range(load, zero_angle_rad = a, units = "imperial")
+# A 2 mrad bore angle
+calculate_zero_range(load, zero_angle_rad = 2 / 1000, units = "imperial")
+}

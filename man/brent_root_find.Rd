@@ -27,3 +27,9 @@ Finds \code{x} between \code{a} and \code{b} where \code{f(x)} is 0. \code{f(a)}
 (the root must be "bracketed"), or an error is raised. An error inside \code{f}, or a result that is
 not a single number, also raises an error.
 }
+\examples{
+# What flight time gives 10 cm of spin drift at Sg 2.42?
+r <- brent_root_find(function(t) litz_spin_drift(2.42, t) - 0.10, a = 0.1, b = 3)
+r$angle_rad   # the root, here in seconds (the unit of the x that f takes)
+r$success
+}

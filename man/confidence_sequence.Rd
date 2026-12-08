@@ -36,3 +36,13 @@ plus or minus 5 percentage points).
 
 With no trials the interval is \code{c(0, 1)} and the half-width is 0.5.
 }
+\examples{
+# First-round hits on a 600 yd plate, logged string by string
+cs <- confidence_sequence("p95")
+cs$update_batch(hits = 8, trials = 10)
+cs$update_batch(hits = 7, trials = 10)
+cs$update(c(TRUE, TRUE, FALSE, TRUE, TRUE))   # five more shots, TRUE = hit
+cs$bounds()       # hit probability, valid however often you look
+cs$half_width()   # keep shooting until this is small enough
+wilson_interval(cs$successes(), cs$trials())   # narrower, valid for a fixed count only
+}

@@ -40,3 +40,10 @@ A named list with:
 \description{
 Identify bullet type classification, sectional density, and degradation factors
 }
+\examples{
+b <- identify_bullet_type("SMK", weight_grains = 175, caliber_in = 0.308,
+                          bc_value = 0.262, drag_model = "G7")
+b$bullet_type
+b$sectional_density   # lb/in^2
+b$drop                # BC fraction it may lose as it slows
+}

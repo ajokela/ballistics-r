@@ -39,3 +39,13 @@ above sea level, using the standard fall of temperature and pressure with height
 the older "give me a base density ratio" interface. Prefer \code{\link[=station_air]{station_air()}} and
 \verb{$air_at()}, or \code{\link[=air_at]{air_at()}}, for new code.
 }
+\examples{
+# Base station at 1500 m: 10 C, 850 hPa, 40 \% humidity. The air 300 m higher:
+base <- station_air(altitude_m = 1500, temperature_c = 10, pressure_hpa = 850,
+                    humidity_percent = 40)
+str(local_atmosphere(altitude_m = 1800, base_alt_m = 1500, base_temp_c = 10,
+                     base_press_hpa = 850, base_ratio = base$density_ratio(),
+                     humidity_percent = 40))
+# The newer interface gives the same air
+str(base$air_at(downrange_m = 0, altitude_m = 1800))
+}

@@ -16,3 +16,21 @@ A handle of class \code{"Bc5dTableHandle"}, with the same methods as the one fro
 \description{
 Parse a 5D ML BC table (\code{Bc5dTable}) from raw bytes
 }
+\examples{
+# The bytes of a tiny .308 table: 175 gr, BC 0.262, 2650 ft/s, its BC falling to
+# 96 percent (G1) or 92 percent (G7) of the published value by 1000 ft/s.
+f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+          f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+bytes <- c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+           raw(8), crc, raw(28), body)
+
+tab <- bc5d_table_from_bytes(bytes)
+tab$info()[c("caliber", "dimensions")]
+tab$lookup(weight_grains = 175, base_bc = 0.262, muzzle_velocity_fps = 2650,
+           current_velocity_fps = 1800, drag_type = "G7")
+}

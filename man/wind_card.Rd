@@ -21,9 +21,14 @@ A \code{"ballistics_card"} list (described under \link{card_request}) whose rows
 The CLI's \verb{ballistics wind-card}.
 }
 \examples{
-wind_card(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-               mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-               start = 100, end = 1000, step = 100, wind_speeds = c(5, 10, 15)))
+# Imperial is the default: wind speeds in mph, drift in mil
+card <- wind_card(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+                       drag_model = "g7", mass = 175, diameter = 0.308,
+                       sight_height = 1.5, zero_distance = 100,
+                       start = 100, end = 1000, step = 100, wind_speeds = c(5, 10, 15)))
+card                      # prints the table
+d <- as.data.frame(card)
+d[d$range == 800, ]       # drift at 800 yd for 5, 10 and 15 mph
 }
 \seealso{
 \link{card_request}, \code{\link[=come_ups]{come_ups()}}, \code{\link[=range_table]{range_table()}}

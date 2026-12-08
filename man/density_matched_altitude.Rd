@@ -26,3 +26,12 @@ The height in the standard atmosphere that has the same actual air density as yo
 humidity included. It is the physically exact way to state density altitude, and it differs
 a little from the FAA rule of thumb (\code{\link[=faa_density_altitude]{faa_density_altitude()}}).
 }
+\examples{
+# 10 C, 850 hPa, 40 \% humidity
+da <- density_matched_altitude(temperature_c = 10, station_pressure_hpa = 850,
+                               humidity_percent = 40)
+da            # metres
+da / 0.3048   # feet
+# The FAA rule of thumb for the same air, in feet (it ignores humidity)
+faa_density_altitude(850, temperature_f = 10 * 9 / 5 + 32)
+}

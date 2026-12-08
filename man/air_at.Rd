@@ -66,3 +66,14 @@ Gives the air density and speed of sound at a given downrange distance and altit
 "station" is where you stand; the function lapses the air up or down from it, and (when you
 pass \code{atmo_segments}) switches to a different zone's weather at the right distance.
 }
+\examples{
+# A station at 1500 m: 10 C, 850 hPa, 40 \% humidity. The air at the muzzle and 100 m
+# higher (altitudes above sea level, not above the station):
+stn <- list(altitude_m = 1500, temperature_c = 10, pressure_hpa = 850,
+            humidity_percent = 40)
+air_at(stn, downrange_m = 0, altitude_m = c(1500, 1600))
+# Standard sea-level air
+air_at()
+# Uniform air, the same everywhere
+air_at(list(density_kg_m3 = 1.1, speed_of_sound_mps = 340))
+}

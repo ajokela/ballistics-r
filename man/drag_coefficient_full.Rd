@@ -52,3 +52,15 @@ number below 10,000). For the normal speeds of a bullet it leaves the table valu
 It is only tried when \code{mach} is below 1 and ALL of \code{caliber_in}, \code{velocity_mps},
 \code{air_density_kg_m3} and \code{temperature_c} are given.
 }
+\examples{
+mach <- c(0.8, 1.0, 2.0)
+# At a bullet's speeds both corrections leave the G7 table unchanged
+drag_coefficient_full(mach, drag_model = "G7", apply_transonic_correction = TRUE,
+                      projectile_shape = "boat_tail")
+drag_coefficient(mach, drag_model = "G7")
+
+# The Reynolds correction only acts on very slow flow: here 1 m/s
+drag_coefficient_full(0.003, drag_model = "G7", apply_reynolds_correction = TRUE,
+                      caliber_in = 0.308, velocity_mps = 1,
+                      air_density_kg_m3 = 1.225, temperature_c = 15)
+}

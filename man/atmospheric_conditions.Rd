@@ -28,3 +28,15 @@ The function you pass it to converts them according to its own \code{units}.
 Omitted (\code{NULL}) \code{temperature} or \code{pressure} preserves \code{StationAtmospherePresence}
 semantics so ICAO standard air at \code{altitude} is resolved automatically.
 }
+\examples{
+# 40 F, 25.0 inHg station pressure, 30 \% humidity, 5000 ft (with units = "imperial")
+air <- atmospheric_conditions(temperature = 40, pressure = 25.0, humidity = 30, altitude = 5000)
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+                         target_distance = 100)
+tr <- solve_trajectory(load, atmosphere = air, max_range = 500, units = "imperial",
+                       auto_zero = TRUE)
+tr$impact_velocity  # fps at 500 yd
+# Only an altitude: standard (ICAO) temperature and pressure at 1500 m
+atmospheric_conditions(altitude = 1500)
+}

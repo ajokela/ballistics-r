@@ -36,3 +36,9 @@ gyroscopic drift. \code{velocity_mps} and \code{twist_rate} do not change the re
 intermediate steps that do not reach it), except that a \code{twist_rate} of 0 or less gives 0. The
 drift is also 0 when \code{stability} is 1 or below.
 }
+\examples{
+# Sg 2.42, 1:10 in twist, 1.68 s of flight
+enhanced_spin_drift_simple(time_s = 1.68, stability = 2.42,
+                           velocity_mps = 2650 * 0.3048, twist_rate = 10)  # metres
+gyroscopic_drift(2.42, 0, 0, 1.68)                                         # the same
+}

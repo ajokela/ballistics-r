@@ -20,3 +20,9 @@ air you are in. The FAA rule of thumb takes the NWS pressure altitude and adds 1
 every degree Celsius the temperature is above standard. It ignores humidity. For a figure
 that includes humidity use \code{\link[=density_matched_altitude]{density_matched_altitude()}}.
 }
+\examples{
+# Station pressure 25.0 inHg on an 85 F day (feet)
+faa_density_altitude(station_pressure_hpa = 25.0 * 33.8639, temperature_f = 85)
+# Standard sea-level air
+faa_density_altitude(1013.25, 59)
+}

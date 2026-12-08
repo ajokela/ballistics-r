@@ -35,3 +35,10 @@ fixed reference projectile (a 175 grain .308 style bullet), worked out from \cod
 \code{spin_rate_rad_s} and \code{stability_factor}. \code{crosswind_mps}, \code{air_density_kg_m3} and \code{caliber_m}
 are ignored. For a projectile of your own use \code{\link[=limit_cycle_yaw]{limit_cycle_yaw()}} with its inertias.
 }
+\examples{
+# Sg 2.42 at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+advanced_yaw_of_repose(stability_factor = 2.42, velocity_mps = v, crosswind_mps = 0,
+                       spin_rate_rad_s = spin_rate(v, 10)$rad_s)   # radians
+limit_cycle_yaw(v, spin_rate(v, 10)$rad_s, 2.42)                   # the same
+}

@@ -90,3 +90,17 @@ prints as a dash. The rows fill the left half of each page first, then the right
 The header shows the rifle, location, density altitude, pressure, temperature, altitude,
 wind and target speed; the footer shows the load.
 }
+\examples{
+# Rows from a come-ups card: range in yards, drop_adj in mil (the default unit)
+req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+            drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+            zero_distance = 100, start = 100, end = 1000, step = 100)
+rows <- as.data.frame(come_ups(req))
+cfg <- list(rifle_name = "Rem 700 .308", bullet = "175 gr SMK", weight_gr = 175,
+            velocity_fps = 2650, bc = 0.262, drag_model = "G7")
+f <- file.path(tempdir(), "dope-card.pdf")
+pdf <- generate_dope_card_pdf(cfg, rows, range_unit = "yards", file = f)
+rawToChar(pdf[1:5])   # a PDF file
+file.size(f) == length(pdf)
+unlink(f)
+}

@@ -7,7 +7,7 @@
 bc5d_caliber_to_key(caliber_in)
 }
 \arguments{
-\item{caliber_in}{Caliber in inches (e.g. \code{0.308}).}
+\item{caliber_in}{Caliber in inches, one number (e.g. \code{0.308}).}
 }
 \value{
 Integer caliber key: the caliber in thousandths of an inch, rounded (\code{0.308} gives
@@ -15,4 +15,9 @@ Integer caliber key: the caliber in thousandths of an inch, rounded (\code{0.308
 }
 \description{
 Convert a caliber in inches to its integer 5D table key
+}
+\examples{
+bc5d_caliber_to_key(0.308)
+bc5d_caliber_to_key(6.5 / 25.4)   # 6.5 mm
+sprintf("bc5d_\%d.bin", bc5d_caliber_to_key(0.308))   # its file name in bc5d_manager()
 }

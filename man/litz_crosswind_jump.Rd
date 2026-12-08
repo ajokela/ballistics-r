@@ -30,3 +30,9 @@ Aerodynamic jump is the small up-or-down shift in impact a crosswind causes. Thi
 Litz's fit, \code{jump = (0.01 * Sg - 0.0024 * length_calibers + 0.032) * crosswind_mph} in MOA,
 and it is the model the trajectory solver uses. It is accurate mainly near Sg of 1.75.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, Sg 2.42, right-hand twist
+litz_crosswind_jump(sg = 2.42, length_calibers = 1.24 / 0.308,
+                    crosswind_from_right_mph = 10)    # 10 mph from the right: up, MOA
+litz_crosswind_jump(2.42, 1.24 / 0.308, -10)          # from the left: down
+}

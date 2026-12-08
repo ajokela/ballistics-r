@@ -18,7 +18,8 @@ recommend_bc_family(
 \item{source_model}{The drag model the \code{bc_value}s were published for. Required: BC
 segments without their drag model are an error.}
 
-\item{candidates}{Character vector of candidate drag models to try.}
+\item{candidates}{Character vector of candidate drag models to try. The CLI's \code{bc-convert}
+tries G1 and G7 only.}
 
 \item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 }
@@ -38,4 +39,13 @@ root-mean-square relative retardation error; 0 is perfect) and \code{integration
 For each candidate drag model, finds the single constant BC that best matches your banded
 schedule, and ranks the candidates. The best fit is the model whose curve shape is closest to
 how your bullet's BC varies with speed.
+}
+\examples{
+# A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+                    velocity_max = c(3200, 2800, 1800),
+                    bc_value     = c(0.505, 0.496, 0.485))
+rec <- recommend_bc_family(bands, source_model = "G1", candidates = c("G1", "G7"))
+rec$recommended$candidate_drag_model
+do.call(rbind, lapply(rec$fits, as.data.frame))   # best fit first
 }

@@ -26,6 +26,14 @@ as_json_array <- function(x) {
 #'
 #' @param x An R list (default `list()`).
 #' @return `x` with S3 class `"ballistics_object"` prepended. The values are unchanged.
+#' @examples
+#' # solve_v1() needs `wind` as an object; an empty one is still air. A plain list() would be
+#' # sent as [] and refused with "expected an object".
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048)
+#' req$wind <- as_json_object()
+#' solve_v1(req)$status
 #' @export
 as_json_object <- function(x = list()) {
   class(x) <- unique(c("ballistics_object", class(x)))
@@ -37,6 +45,9 @@ as_json_object <- function(x = list()) {
 #' @return Character scalar: the `ballistics-engine` version this package was built against,
 #'   as the engine itself reports it (e.g. `"0.51.0"`). The package's own version is the
 #'   engine's plus an optional fourth, package-only component (e.g. `0.51.0.1`).
+#' @examples
+#' engine_version()
+#' packageVersion("ballistics")   # the engine's version, maybe with a fourth component
 #' @export
 engine_version <- function() {
   rust_engine_version()
@@ -74,6 +85,11 @@ engine_version <- function() {
 #'     Monte Carlo shot that never reached the target plane) and
 #'     `ZERO_RANGE_FROM_ANGLE_MAX_RANGE_M` (2000 m, the solve range used when working out a zero
 #'     range from a bore angle).
+#' @examples
+#' k <- ballistics_constants()
+#' k$G_ACCEL_MPS2           # m/s^2
+#' 175 * k$GRAINS_TO_KG     # 175 grains in kg
+#' 2650 * k$FPS_TO_MPS      # 2650 ft/s in m/s
 #' @export
 ballistics_constants <- function() {
   rust_ballistics_constants()
@@ -140,6 +156,10 @@ unit_convert <- function(value,
 #'     A value starting `"Browser"` means the browser terminal (ballistics.rs) also runs it;
 #'     `"Browser { feature: None }"` is always on and `"Browser { feature: Some(\"wasm-...\") }"`
 #'     names the browser-build feature it needs.
+#' @examples
+#' cmds <- cli_commands()
+#' head(cmds)
+#' cmds$name[startsWith(cmds$availability, "Browser")]   # also in the browser terminal
 #' @export
 cli_commands <- function() {
   rust_cli_commands_table()

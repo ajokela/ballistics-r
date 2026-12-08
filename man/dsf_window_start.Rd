@@ -17,6 +17,15 @@ A number: 0.9 times the input, in metres. \code{NULL} when the input is \code{NU
 Drop scale factors (\code{\link[=dsf_table]{dsf_table()}}) are meant for shots at or beyond the point where the
 bullet slows to Mach 0.9. The window starts at 90 percent of that distance.
 }
+\examples{
+# Where the reference load slows below Mach 0.9
+load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5)
+traj <- solve_trajectory(load, max_range = 1600, units = "imperial")
+m09 <- traj$mach_0_9_distance_yd * 0.9144   # yards to metres
+dsf_window_start(m09)            # metres
+dsf_window_start(m09) / 0.9144   # yards
+}
 \seealso{
 \code{\link[=mv_calibration_window]{mv_calibration_window()}}, \code{\link[=derive_dsf_point]{derive_dsf_point()}}
 }

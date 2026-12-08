@@ -34,3 +34,13 @@ The nose position at time \code{time_s} for a stable bullet that starts with a y
 no initial rate. If \code{stability_factor} is 1 or below, or the spin is 0, both values equal
 \code{initial_yaw_rad}.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, Sg 2.42, 1:10 in twist; 10 mrad of yaw at the muzzle
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+e <- epicyclic_motion(spin_inertia = moment_of_inertia(m, d, len),
+                      transverse_inertia = transverse_moment_of_inertia(m, d, len),
+                      spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+                      stability_factor = 2.42, time_s = 0.01, initial_yaw_rad = 0.01)
+e$pitch_rad   # radians, 10 ms after the muzzle
+e$yaw_rad
+}

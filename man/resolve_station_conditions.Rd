@@ -42,3 +42,15 @@ value, the engine treats it as missing and uses the standard value for the altit
 happens to equal the sea-level default. A pressure declared as a QNH is first reduced to
 station pressure (see \code{\link[=reduce_qnh]{reduce_qnh()}}).
 }
+\examples{
+# Readings you took at 1500 m fly as given, even 15 C and 1013.25 hPa
+str(resolve_station_conditions(temperature_c = 15, pressure_hpa = 1013.25,
+                               altitude_m = 1500, temperature_supplied = TRUE,
+                               pressure_supplied = TRUE))
+# Defaults you did not supply become the standard air at 1500 m
+str(resolve_station_conditions(altitude_m = 1500))
+# A QNH of 1020 hPa is reduced to the station pressure
+str(resolve_station_conditions(temperature_c = 10, pressure_hpa = 1020, altitude_m = 1500,
+                               pressure_mode = "qnh", temperature_supplied = TRUE,
+                               pressure_supplied = TRUE))
+}

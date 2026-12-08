@@ -23,3 +23,19 @@ Thins a long list of impacts so a plot stays light. If there are \code{max_point
 all points are returned. Otherwise it keeps evenly spaced points (every n-th one, in the
 original order); it does not pick at random.
 }
+\examples{
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,  # gr
+                         muzzle_velocity = 2650, bullet_diameter = 0.308,       # ft/s, in
+                         sight_height = 1.5)                                    # in
+load$muzzle_angle <- calculate_zero_angle(load, 100, units = "imperial")       # 100 yd zero
+mc <- run_monte_carlo(load, units = "imperial", seed = 1,
+                      wind = list(speed = 10, direction = pi / 2),             # mph, from right
+                      params = list(num_simulations = 2000, velocity_std_dev = 10,
+                                    angle_std_dev = 0.0002, azimuth_std_dev = 0.0002,
+                                    wind_speed_std_dev = 2, target_distance = 300))
+hit <- mc$impacts$reached_target
+pts <- sample_points_for_viz(wind_drift = mc$impacts$z[hit] / 0.0254,   # m to inches
+                             drop = mc$impacts$y[hit] / 0.0254, max_points = 200)
+nrow(pts)
+plot(pts$wind_drift, pts$drop, asp = 1, xlab = "right (in)", ylab = "up (in)")
+}

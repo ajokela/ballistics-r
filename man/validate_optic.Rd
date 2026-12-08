@@ -48,6 +48,19 @@ A missing optional field means "not known", not "unlimited": \code{\link[=plan_c
 \code{limits_hit} instead of assuming.
 }
 
+\examples{
+optic <- list(
+  elevation_click = "0.1mil", windage_click = "0.1mil", zero_stop = TRUE,
+  clicks_per_revolution = 100,
+  elevation_travel = list(down_mil = 1, up_mil = 25),  # dial mil from the zero
+  windage_travel = list(down_mil = 8, up_mil = 8),     # left, right
+  turret_state = list(elevation_mil = 3.2, windage_mil = 0)
+)
+validate_optic(optic)
+# A turret dialed past its travel is refused
+optic$turret_state$elevation_mil <- 30
+try(validate_optic(optic))
+}
 \seealso{
 \code{\link[=plan_corrections]{plan_corrections()}}, \code{\link[=dial_plan]{dial_plan()}}
 }

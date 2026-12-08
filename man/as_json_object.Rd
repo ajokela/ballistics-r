@@ -17,3 +17,12 @@ An empty \code{list()} is normally sent as an empty JSON array \verb{[]}. Some r
 object even when they have nothing in them (an "expected an object" error is the sign); wrap
 the empty list in \code{as_json_object()}. A list with names is already sent as an object.
 }
+\examples{
+# solve_v1() needs `wind` as an object; an empty one is still air. A plain list() would be
+# sent as [] and refused with "expected an object".
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048)
+req$wind <- as_json_object()
+solve_v1(req)$status
+}

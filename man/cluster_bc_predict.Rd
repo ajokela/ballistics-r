@@ -35,3 +35,10 @@ G7-derived): for any other drag model the BC comes back unchanged and \code{mult
 Puts a bullet in one of four groups by caliber, weight and BC, and (when a velocity is given)
 returns a multiplier for how much its BC has fallen at that speed.
 }
+\examples{
+cl <- cluster_bc_predict(caliber_in = 0.308, weight_grains = 175, bc = 0.262,
+                         drag_model = "G7", velocity_fps = 1800)
+cl$cluster_name
+cl$multiplier
+cl$corrected_bc   # the G7 BC at 1800 ft/s
+}

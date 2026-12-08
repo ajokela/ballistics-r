@@ -14,3 +14,7 @@ engine's plus an optional fourth, package-only component (e.g. \verb{0.51.0.1}).
 \description{
 Get the underlying ballistics-engine version
 }
+\examples{
+engine_version()
+packageVersion("ballistics")   # the engine's version, maybe with a fourth component
+}

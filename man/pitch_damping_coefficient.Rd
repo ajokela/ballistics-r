@@ -22,3 +22,9 @@ How strongly the air damps the bullet's nodding motion. Negative means damping. 
 types it turns positive (destabilizing) in the transonic and low supersonic band; the \code{"vld"}
 set stays negative. Below Mach 0.8 it is a constant for the bullet type.
 }
+\examples{
+# From subsonic up to the muzzle Mach of a 2650 ft/s load
+mach <- c(0.7, 0.9, 1.0, 1.2, 1.5, 2650 * 0.3048 / 340.29)
+pitch_damping_coefficient(mach)                       # positive at Mach 1.2
+pitch_damping_coefficient(mach, bullet_type = "vld")  # stays negative
+}

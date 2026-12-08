@@ -30,7 +30,10 @@ SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.71)
 Imports:
     graphics
 Suggests:
+    knitr,
+    rmarkdown,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.2

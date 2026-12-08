@@ -15,3 +15,7 @@ Logical scalar: \code{TRUE} when the text parses as a \code{.drg} drag curve (se
 \description{
 Detect whether text looks like a \code{.drg} Doppler drag file
 }
+\examples{
+looks_like_drg("Doppler drag\n0.50 0.125\n1.00 0.375\n2.00 0.305")
+looks_like_drg("this is not a drag curve")
+}

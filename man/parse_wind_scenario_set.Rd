@@ -38,3 +38,14 @@ A scenario set is a few named guesses at the wind, such as a low call and a high
 \code{\link[=solve_robust_hold]{solve_robust_hold()}} flies each one and shows the range of holds they span. This reads
 the JSON text form and returns the same set as an R list.
 }
+\examples{
+# A low and a high wind call, written in mph and yards
+txt <- '{"version": 1, "nominal": "low", "scenarios": [
+  {"name": "low", "segments": ["5:90:400", "3:90:800"]},
+  {"name": "high", "segments": ["12:90:400", "9:270:800"]}]}'
+sc <- parse_wind_scenario_set(txt, units = "imperial")   # metric is the default
+sc$nominal
+high <- sc$scenarios[[2]]$segments
+high                                               # km/h and metres
+data.frame(mph = high$speed_kmh / 1.609344, until_yd = high$until_m / 0.9144)
+}

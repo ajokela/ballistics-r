@@ -63,3 +63,14 @@ pressure and altitude; humidity is not used.
 \details{
 All numbers are in the unit system chosen by \code{units}; each argument gives both.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, 2650 fps, 1:10 in twist; leave temperature and pressure
+# out for standard air. Metric is the default, so say units = "imperial".
+cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
+                     velocity = 2650, units = "imperial"))
+# The numbers, from the csv form
+sg <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
+                                       twist_rate = 10, velocity = 2650,
+                                       units = "imperial", format = "csv"))
+sg[c("sg", "status", "min_twist_sg1.5")]
+}

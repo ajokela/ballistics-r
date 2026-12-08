@@ -53,3 +53,12 @@ Errors if the table already holds 6 points.
 }
 }
 
+\examples{
+tab <- dsf_table(data.frame(mach = c(0.9, 1.0), dsf = c(1.04, 1.02)))
+tab$points()
+# Below the lowest point, between the two, above the highest, and at Mach 1.2
+tab$factor_at(c(0.8, 0.95, 1.1, 1.2))
+# A new point within 0.05 Mach of an existing one replaces it
+tab$upsert(mach = 0.92, dsf = 1.05)
+tab$points()
+}

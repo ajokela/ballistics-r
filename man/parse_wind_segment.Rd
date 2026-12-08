@@ -24,3 +24,12 @@ angle was written as a clock position).
 \description{
 Parse a CLI-style wind segment specification string
 }
+\examples{
+# The CLI's --wind-segment 10:90:500 with --units imperial: 10 mph from the right
+# out to 500 yd. The result is in km/h and metres.
+s <- parse_wind_segment("10:90:500", imperial = TRUE)
+s$speed_kmh / 1.609344   # back to mph
+s$until_m / 0.9144       # back to yards
+# Metric (m/s and metres), a clock-position angle and a 1 m/s updraft
+str(parse_wind_segment("4:3oc:400:1"))
+}

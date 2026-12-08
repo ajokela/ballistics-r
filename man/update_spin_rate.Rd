@@ -40,3 +40,13 @@ Updated spin rate, in radians per second.
 Applies an empirical exponential decay to the spin. The bullet never keeps less than 50
 percent of its spin, however long the time. A match bullet decays more slowly than the others.
 }
+\examples{
+# A .308 175 gr match bullet from a 1:10 in barrel at 2650 ft/s, after 1.68 s
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin0 <- spin_rate(v, 10)$rad_s
+spin <- update_spin_rate(spin0, time_elapsed_s = 1.68, velocity_mps = v,
+                         air_density_kg_m3 = 1.225, mass_grains = 175,
+                         caliber_inches = 0.308, length_inches = 1.24, bullet_type = "match")
+spin / (2 * pi)   # revolutions per second
+spin / spin0      # the fraction kept, as spin_decay_correction_factor()
+}

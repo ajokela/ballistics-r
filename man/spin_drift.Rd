@@ -33,3 +33,9 @@ Litz spin drift (see \code{\link[=litz_spin_drift]{litz_spin_drift()}}). \code{t
 or \code{stability_sg} of 0 gives 0, and so does a \code{time_s} of 0 or below); its value does not change
 the drift.
 }
+\examples{
+# Sg 2.42, 1:10 in twist, 1.68 s of flight (a .308 175 gr at 2650 ft/s, to 1000 yd)
+spin_drift(time_s = 1.68, stability_sg = 2.42, twist_rate_in = 10)   # metres, + is right
+spin_drift(1.68, 2.42, 10, decay_factor = 0.96)                      # 96 percent of it
+spin_drift(1.68, 2.42, 10, is_twist_right = FALSE)                   # left-hand twist
+}

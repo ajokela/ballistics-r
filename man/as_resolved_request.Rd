@@ -25,3 +25,17 @@ returned by \code{\link[=solve_v1]{solve_v1()}} (\verb{$resolved_request}) alrea
 some other way (e.g. from JSON). Anything untagged is read as a \code{SolveRequestV1} and
 resolved first.
 }
+\examples{
+# A load fired at 5000 ft, with the altimeter setting (QNH) as the pressure
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,
+                        sight_height_m = 1.5 * 0.0254, zero_distance_m = 100 * 0.9144,
+                        atmosphere = list(pressure_pa = 29.92 * 3386.389,   # 29.92 inHg
+                                          pressure_reference = "qnh",
+                                          altitude_m = 5000 * 0.3048))
+resolved <- solve_v1(req)$resolved_request   # already tagged
+plain <- unclass(resolved)                   # as if read back from a saved JSON file
+perturbation_read_axis(plain, "pressure")    # wrong: read as a new request, reduced twice
+perturbation_read_axis(as_resolved_request(plain), "pressure")   # station pressure, Pa
+}

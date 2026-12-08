@@ -34,3 +34,10 @@ same bullet has a different number in each. This gives the BC in the target mode
 the source one at ONE Mach number (it is not exact at other speeds; for a velocity-banded
 schedule use \code{\link[=convert_bc_segments]{convert_bc_segments()}}).
 }
+\examples{
+# A G7 BC of 0.262 in G1 terms, at the muzzle (2650 ft/s in standard air) and at Mach 1.2
+r <- convert_bc_at_mach(0.262, source_model = "G7", target_model = "G1",
+                        mach = 2650 / 1116.437)
+r$target_bc
+convert_bc_at_mach(0.262, source_model = "G7", target_model = "G1", mach = 1.2)$target_bc
+}

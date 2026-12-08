@@ -33,3 +33,12 @@ is the angle between the bore line and the line of sight. The setting is the tru
 divided by the elevation tracking correction factor (CF), so a scope that under-tracks (CF
 below 1) needs more dial.
 }
+\examples{
+# The zero angle of a .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height) at 100 yd
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5)
+a <- calculate_zero_angle(load, target_distance = 100, units = "imperial")  # radians
+zero_banner_dial_values(angle_deg = a * 180 / pi, angle_rad = a)
+# On a scope that moves 3 \% less than dialed
+zero_banner_dial_values(angle_deg = a * 180 / pi, angle_rad = a, elevation_cf = 0.97)
+}

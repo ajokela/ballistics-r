@@ -17,3 +17,11 @@ Angular acceleration, in rad/s^2 (the sign of \code{moment}).
 \description{
 Angular acceleration \code{moment / moment_of_inertia} (rad/s^2)
 }
+\examples{
+# The pitch-damping moment on a .308 175 gr at 2650 ft/s, over its transverse inertia
+v <- 2650 * 0.3048
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+moment <- pitch_damping_moment(0.5, v, 1.225, d, len, mach = v / 340.29)
+angular_acceleration(moment = moment,
+                     moment_of_inertia = transverse_moment_of_inertia(m, d, len))  # rad/s^2
+}

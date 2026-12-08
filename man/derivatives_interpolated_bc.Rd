@@ -9,13 +9,22 @@ derivatives_interpolated_bc(mach, segments, inputs = NULL)
 \arguments{
 \item{mach}{Numeric vector of Mach numbers.}
 
-\item{segments}{2-column \code{data.frame} or matrix of \verb{(mach, bc)}.}
+\item{segments}{2-column \code{data.frame} or matrix of \verb{(mach, bc)}, in any order.}
 
-\item{inputs}{Optional \code{BallisticInputs} list.}
+\item{inputs}{Optional \code{BallisticInputs} list. Read only when \code{segments} has no rows: the
+BC is then its \code{bc_value}.}
 }
 \value{
-Numeric vector of interpolated BCs.
+Numeric vector of BCs, linear in Mach between the segments' points. Below the
+lowest and above the highest Mach the BC at that end is returned.
 }
 \description{
 Interpolate Mach-keyed BC segments
+}
+\examples{
+# A G7 BC that changes with the Mach number
+segments <- data.frame(mach = c(1.0, 2.0, 3.0), bc = c(0.240, 0.262, 0.270))
+derivatives_interpolated_bc(mach = c(1.5, 2.37), segments = segments)
+# Outside the table the end BCs are held
+derivatives_interpolated_bc(mach = c(0.8, 3.5), segments = segments)
 }

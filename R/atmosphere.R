@@ -36,6 +36,17 @@
 #'     lone station has no downrange variation, so it does not change the answer. Returns a
 #'     named list of `density_kg_m3` (kg/m^3), `speed_of_sound_mps` (m/s), `temperature_k`
 #'     (kelvin) and `pressure_pa` (pascals).
+#' @examples
+#' # A range at 5000 ft: 50 F, station pressure 25.0 inHg, 40 % humidity.
+#' # The atmosphere functions are metric, so convert first.
+#' s <- station_air(altitude_m = 5000 * 0.3048, temperature_c = (50 - 32) * 5 / 9,
+#'                  pressure_hpa = 25.0 * 33.8639, humidity_percent = 40)
+#' s$density_kg_m3()        # kg/m^3
+#' s$density_ratio()        # 1 is standard sea-level air
+#' s$speed_of_sound_mps()   # m/s
+#' str(s$as_list())
+#' # The air 300 m above the station
+#' s$air_at(downrange_m = 0, altitude_m = 5000 * 0.3048 + 300)
 #' @export
 station_air <- function(altitude_m = 0,
                         temperature_c = 15,
@@ -81,6 +92,16 @@ station_air <- function(altitude_m = 0,
 #'     (15 C, 1013.25 hPa, 50 percent).
 #'
 #'   Pass the handle's zones to [air_at()] through its `atmo_segments` argument.
+#' @examples
+#' # Cold canyon air for the first 300 m, then warmer air (metres in both unit systems)
+#' zones <- data.frame(temperature_c = c(5, 12), pressure_hpa = c(870, 900),
+#'                     humidity_percent = c(60, 40), until_m = c(300, Inf))
+#' sock <- atmo_sock(zones)
+#' str(sock$atmo_for_range(100))   # the first zone
+#' str(sock$atmo_for_range(500))   # the second zone
+#' # The air the bullet meets 100 m and 500 m downrange, for a station at 1200 m
+#' air_at(list(altitude_m = 1200), downrange_m = c(100, 500), altitude_m = 1200,
+#'        atmo_segments = zones)
 #' @export
 atmo_sock <- function(segments) {
   AtmoSockHandle$new(segments)
@@ -105,6 +126,12 @@ atmo_sock <- function(segments) {
 #'   * `altitude_m`: the altitude you passed, m.
 #'   * `density_kg_m3`: moist-air density, kg/m^3.
 #'   * `speed_of_sound_mps`: speed of sound in moist air, m/s.
+#' @examples
+#' # Standard air at sea level, 5000 ft and 10000 ft
+#' calculate_atmosphere(altitude_m = c(0, 5000, 10000) * 0.3048)
+#' # The same heights on a 30 C day at 80 % humidity
+#' calculate_atmosphere(c(0, 5000, 10000) * 0.3048, temp_override_c = 30,
+#'                      humidity_percent = 80)
 #' @export
 calculate_atmosphere <- function(altitude_m = 0,
                                  temp_override_c = NULL,
@@ -126,6 +153,12 @@ calculate_atmosphere <- function(altitude_m = 0,
 #'   outside `0..100` is clamped, not refused.
 #' @return Numeric vector of air densities in kg/m^3. The three inputs are recycled when one of
 #'   them has length 1; any other length mismatch is an error. An `NA` input gives `NA`.
+#' @examples
+#' # 59 F and 90 F at a station pressure of 29.92 inHg, 50 % humidity (kg/m^3)
+#' air_density_cipm(temp_c = (c(59, 90) - 32) * 5 / 9, pressure_hpa = 29.92 * 33.8639,
+#'                  humidity_percent = 50)
+#' # Damp air is lighter than dry air
+#' air_density_cipm(temp_c = 25, pressure_hpa = 1013.25, humidity_percent = c(0, 100))
 #' @export
 air_density_cipm <- function(temp_c = 15, pressure_hpa = 1013.25, humidity_percent = 50) {
   rust_air_density_cipm(as.double(temp_c), as.double(pressure_hpa), as.double(humidity_percent))
@@ -142,6 +175,12 @@ air_density_cipm <- function(temp_c = 15, pressure_hpa = 1013.25, humidity_perce
 #'   outside `0..100` is clamped, not refused.
 #' @return Numeric vector of speeds of sound in m/s. The three inputs are recycled when one of
 #'   them has length 1; any other length mismatch is an error. An `NA` input gives `NA`.
+#' @examples
+#' # 0 C and 30 C, at 850 hPa (85000 Pa) and 50 % humidity (m/s)
+#' moist_speed_of_sound(temp_k = c(0, 30) + 273.15, pressure_pa = 850 * 100,
+#'                      humidity_percent = 50)
+#' # A 90 F day at standard pressure, in ft/s
+#' moist_speed_of_sound(temp_k = (90 - 32) * 5 / 9 + 273.15) / 0.3048
 #' @export
 moist_speed_of_sound <- function(temp_k = 288.15, pressure_pa = 101325, humidity_percent = 50) {
   rust_moist_speed_of_sound(as.double(temp_k), as.double(pressure_pa), as.double(humidity_percent))
@@ -165,6 +204,15 @@ moist_speed_of_sound <- function(temp_k = 288.15, pressure_pa = 101325, humidity
 #'   `50`). Pass `NULL` for the older dry-air calculation.
 #' @return A named list with `density_kg_m3` (air density at `altitude_m`, kg/m^3) and
 #'   `speed_of_sound_mps` (m/s).
+#' @examples
+#' # Base station at 1500 m: 10 C, 850 hPa, 40 % humidity. The air 300 m higher:
+#' base <- station_air(altitude_m = 1500, temperature_c = 10, pressure_hpa = 850,
+#'                     humidity_percent = 40)
+#' str(local_atmosphere(altitude_m = 1800, base_alt_m = 1500, base_temp_c = 10,
+#'                      base_press_hpa = 850, base_ratio = base$density_ratio(),
+#'                      humidity_percent = 40))
+#' # The newer interface gives the same air
+#' str(base$air_at(downrange_m = 0, altitude_m = 1800))
 #' @export
 local_atmosphere <- function(altitude_m,
                              base_alt_m = 0,
@@ -220,6 +268,16 @@ local_atmosphere <- function(altitude_m,
 #'
 #'   For uniform air, `pressure_pa` is `NA` (uniform air has no pressure) and `temperature_k`
 #'   is the dry-air temperature that gives its speed of sound.
+#' @examples
+#' # A station at 1500 m: 10 C, 850 hPa, 40 % humidity. The air at the muzzle and 100 m
+#' # higher (altitudes above sea level, not above the station):
+#' stn <- list(altitude_m = 1500, temperature_c = 10, pressure_hpa = 850,
+#'             humidity_percent = 40)
+#' air_at(stn, downrange_m = 0, altitude_m = c(1500, 1600))
+#' # Standard sea-level air
+#' air_at()
+#' # Uniform air, the same everywhere
+#' air_at(list(density_kg_m3 = 1.1, speed_of_sound_mps = 340))
 #' @export
 air_at <- function(atmosphere = NULL,
                    downrange_m = 0,
@@ -240,6 +298,13 @@ air_at <- function(atmosphere = NULL,
 #' @param altitude_m Station altitude above mean sea level, in metres (numeric vector).
 #' @return Numeric vector of absolute station pressures in hPa. Length 1 inputs are recycled;
 #'   any other length mismatch is an error. An `NA` input gives `NA`.
+#' @examples
+#' # The airport reports a QNH (altimeter setting) of 30.12 inHg; you shoot at 5000 ft.
+#' p <- reduce_qnh(qnh_hpa = 30.12 * 33.8639, altitude_m = 5000 * 0.3048)
+#' p             # station pressure, hPa
+#' p / 33.8639   # the same in inHg
+#' # A QNH of 1013.25 hPa gives the standard station pressure at each altitude
+#' reduce_qnh(1013.25, altitude_m = c(0, 1000, 2000))
 #' @export
 reduce_qnh <- function(qnh_hpa, altitude_m) {
   rust_reduce_qnh_to_station_pressure(as.double(qnh_hpa), as.double(altitude_m))
@@ -266,6 +331,17 @@ reduce_qnh <- function(qnh_hpa, altitude_m) {
 #'   altitude above 1 m is replaced by the standard pressure for the altitude.
 #' @return A named list with the resolved `temperature_c` (degrees Celsius) and `pressure_hpa`
 #'   (absolute station pressure, hPa).
+#' @examples
+#' # Readings you took at 1500 m fly as given, even 15 C and 1013.25 hPa
+#' str(resolve_station_conditions(temperature_c = 15, pressure_hpa = 1013.25,
+#'                                altitude_m = 1500, temperature_supplied = TRUE,
+#'                                pressure_supplied = TRUE))
+#' # Defaults you did not supply become the standard air at 1500 m
+#' str(resolve_station_conditions(altitude_m = 1500))
+#' # A QNH of 1020 hPa is reduced to the station pressure
+#' str(resolve_station_conditions(temperature_c = 10, pressure_hpa = 1020, altitude_m = 1500,
+#'                                pressure_mode = "qnh", temperature_supplied = TRUE,
+#'                                pressure_supplied = TRUE))
 #' @export
 resolve_station_conditions <- function(temperature_c = 15,
                                        pressure_hpa = 1013.25,
@@ -294,6 +370,11 @@ resolve_station_conditions <- function(temperature_c = 15,
 #'   * `implausible`: `TRUE` when `ratio` is below 0.85 or above 1.08, or is not finite.
 #'     Recorded weather stays inside that band, so `TRUE` means the pressure probably belongs
 #'     to a different altitude. It is a coarse check: 101325 Pa passes up to about 645 m.
+#' @examples
+#' # A sea-level pressure entered as the station pressure at 1500 m is flagged
+#' str(station_pressure_plausibility(station_pressure_pa = 1013.25 * 100, altitude_m = 1500))
+#' # A real station reading there passes
+#' station_pressure_plausibility(850 * 100, altitude_m = 1500)$implausible
 #' @export
 station_pressure_plausibility <- function(station_pressure_pa, altitude_m) {
   rust_station_pressure_plausibility(station_pressure_pa, altitude_m)
@@ -310,6 +391,11 @@ station_pressure_plausibility <- function(station_pressure_pa, altitude_m) {
 #'   agree to within rounding for ordinary pressures once the units are converted.
 #' @return Numeric vector of pressure altitudes: metres for `"icao"`, feet for `"nws_ft"`.
 #'   An `NA` input gives `NA`.
+#' @examples
+#' pressure_altitude(c(1013.25, 850))                     # metres
+#' pressure_altitude(c(1013.25, 850), method = "nws_ft")  # feet
+#' # From a station pressure read in inHg
+#' pressure_altitude(25.0 * 33.8639, method = "nws_ft")
 #' @export
 pressure_altitude <- function(station_pressure_hpa, method = c("icao", "nws_ft")) {
   method <- match.arg(method)
@@ -330,6 +416,11 @@ pressure_altitude <- function(station_pressure_hpa, method = c("icao", "nws_ft")
 #' @param station_pressure_hpa Absolute station pressure in hPa (a single number).
 #' @param temperature_f Ambient temperature in degrees FAHRENHEIT (a single number).
 #' @return Density altitude in feet (a single number).
+#' @examples
+#' # Station pressure 25.0 inHg on an 85 F day (feet)
+#' faa_density_altitude(station_pressure_hpa = 25.0 * 33.8639, temperature_f = 85)
+#' # Standard sea-level air
+#' faa_density_altitude(1013.25, 59)
 #' @export
 faa_density_altitude <- function(station_pressure_hpa, temperature_f) {
   rust_faa_rule_density_altitude_ft(station_pressure_hpa, temperature_f)
@@ -346,6 +437,14 @@ faa_density_altitude <- function(station_pressure_hpa, temperature_f) {
 #' @param humidity_percent Relative humidity in percent, `0..100` (default `50`). A value
 #'   outside `0..100` is clamped, not refused.
 #' @return Density-matched standard altitude, in metres (a single number).
+#' @examples
+#' # 10 C, 850 hPa, 40 % humidity
+#' da <- density_matched_altitude(temperature_c = 10, station_pressure_hpa = 850,
+#'                                humidity_percent = 40)
+#' da            # metres
+#' da / 0.3048   # feet
+#' # The FAA rule of thumb for the same air, in feet (it ignores humidity)
+#' faa_density_altitude(850, temperature_f = 10 * 9 / 5 + 32)
 #' @export
 density_matched_altitude <- function(temperature_c, station_pressure_hpa, humidity_percent = 50) {
   rust_density_matched_altitude_m(temperature_c, station_pressure_hpa, humidity_percent)
@@ -365,6 +464,15 @@ density_matched_altitude <- function(temperature_c, station_pressure_hpa, humidi
 #'   temperature.
 #' @return A named list with `altitude_m` (station altitude, m), `temperature_c` (degrees
 #'   Celsius) and `pressure_hpa` (absolute station pressure, hPa).
+#' @examples
+#' # A density altitude of 1500 m at the standard temperature
+#' str(station_for_density_altitude(1500))
+#' # 8000 ft density altitude on a 95 F day
+#' st <- station_for_density_altitude(8000 * 0.3048, explicit_temperature_c = (95 - 32) * 5 / 9)
+#' st$altitude_m / 0.3048     # station altitude, feet
+#' st$pressure_hpa / 33.8639  # station pressure, inHg
+#' # The FAA rule gives the 8000 ft back
+#' faa_density_altitude(st$pressure_hpa, temperature_f = 95)
 #' @export
 station_for_density_altitude <- function(density_altitude_m, explicit_temperature_c = NULL) {
   rust_station_for_density_altitude(density_altitude_m, explicit_temperature_c)
@@ -382,6 +490,12 @@ station_for_density_altitude <- function(density_altitude_m, explicit_temperatur
 #' @param is_fraction Logical; `TRUE` when `value` is a `0..1` fraction instead of a percent.
 #' @return A named list with `percent` (`0..100`) and `fraction` (`0..1`), both clamped into
 #'   range, so a reading of `103` percent returns `percent = 100`, `fraction = 1`.
+#' @examples
+#' str(validate_relative_humidity(45))                        # a percent
+#' str(validate_relative_humidity(0.45, is_fraction = TRUE))  # a fraction
+#' str(validate_relative_humidity(103))                       # fog: read as 100
+#' # Too far out to be a sensor reading
+#' try(validate_relative_humidity(120))
 #' @export
 validate_relative_humidity <- function(value, is_fraction = FALSE) {
   rust_validate_relative_humidity(value, isTRUE(is_fraction))
@@ -404,6 +518,15 @@ validate_relative_humidity <- function(value, is_fraction = FALSE) {
 #'   * `speed_of_sound_mps`: speed of sound, m/s.
 #'   * `density_ratio`: density divided by 1.225 kg/m^3 (`1` is standard sea-level air).
 #'   * `flown_humidity_percent`: the humidity actually used, percent, after clamping.
+#' @examples
+#' # 50 F, station pressure 25.0 inHg, 40 % humidity, at 5000 ft
+#' a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.8639,
+#'                        humidity_percent = 40, altitude_m = 5000 * 0.3048)
+#' a$density_kg_m3        # kg/m^3
+#' a$speed_of_sound_mps   # m/s
+#' a$density_ratio
+#' # Air that cannot exist is an error
+#' try(check_station_air(pressure_hpa = 0))
 #' @export
 check_station_air <- function(temperature_c = 15,
                               pressure_hpa = 1013.25,
@@ -430,9 +553,10 @@ check_station_air <- function(temperature_c = 15,
 #'     `"qnh"` (`pressure_pa` is a sea-level altimeter setting, reduced to station pressure
 #'     before use).
 #'
-#'   Unknown field names (for example `temperature_c`) are refused. An empty `list()` (for the
-#'   request or for `atmosphere`) is refused with "expected an object", so give `atmosphere`
-#'   at least one field.
+#'   Unknown field names (for example `temperature_c`) are refused. An empty `atmosphere`
+#'   (`list(atmosphere = list())`, which is also the default request) fills in every field:
+#'   standard sea-level air. A request without `atmosphere`, such as a plain `list()`, is
+#'   refused.
 #' @return A named list (`DensityAltitudeResponseV1`) with:
 #'   * `atmosphere`: the air after resolution, a list of `altitude_m` (m), `temperature_k` (K),
 #'     `pressure_pa` (Pa, station pressure, already reduced if a QNH was sent),
@@ -458,6 +582,10 @@ check_station_air <- function(temperature_c = 15,
 #' r$density_altitude$faa_rule$ft
 #' r$density_altitude$density_matched$m
 #' r$air_density_kg_m3
+#' # With every field left out: standard sea-level air, and what was filled in
+#' d <- density_altitude(list(atmosphere = list()))
+#' d$density_altitude$faa_rule$ft
+#' vapply(d$assumptions, `[[`, "", "path")
 #' @export
 density_altitude <- function(request = list(atmosphere = as_json_object())) {
   # An empty R list() has no names, so it would travel as a JSON array; the request and its

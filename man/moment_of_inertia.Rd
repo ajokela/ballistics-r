@@ -24,3 +24,9 @@ How hard the bullet is to spin about its own long axis. It is a simple shape mod
 \code{Ix = k * mass * (caliber / 2)^2} with \code{k} = 0.5 (cylinder), 0.4 (ogive) or 0.35
 (boat tail). The length does not enter.
 }
+\examples{
+# .308, 175 gr, 1.24 in long (inches and grains to SI)
+moment_of_inertia(mass_kg = 175 * 0.00006479891, caliber_m = 0.308 * 0.0254,
+                  length_m = 1.24 * 0.0254)                      # boat tail, kg*m^2
+moment_of_inertia(175 * 0.00006479891, 0.308 * 0.0254, 1.24 * 0.0254, shape = "cylinder")
+}

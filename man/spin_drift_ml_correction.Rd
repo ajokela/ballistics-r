@@ -41,3 +41,12 @@ rule-of-thumb factors, and leaves it unchanged when none apply:
 \details{
 More than one can apply. The solver does not use this.
 }
+\examples{
+base <- litz_spin_drift(2.42, 1.68)         # metres
+# A .308 175 gr still supersonic at 1000 yd (1202 ft/s): no rule applies
+spin_drift_ml_correction(base, stability = 2.42, mach = 1202 * 0.3048 / 340.29,
+                         time_s = 1.68, caliber_inches = 0.308, mass_grains = 175)
+# Sg 2.6, subsonic, 2.2 s: the first two rules apply
+spin_drift_ml_correction(base, stability = 2.6, mach = 0.85, time_s = 2.2,
+                         caliber_inches = 0.308, mass_grains = 175) / base  # 0.92 * 1.08
+}

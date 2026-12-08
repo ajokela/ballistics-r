@@ -29,3 +29,10 @@ adds length but almost no weight. The Sg is multiplied by \code{(1 + L^2) / (1 +
 \code{L} the total length and \code{Lm} the length without the tip, both in calibers. The Sg is returned
 unchanged when the tip length is not between 0 and the total length.
 }
+\examples{
+# A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in
+sg <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
+                         bullet_type = "hunting")
+courtney_miller_plastic_tip(uncorrected_sg = sg, caliber_inches = 0.308,
+                            total_length_inches = 1.40, tip_length_inches = 0.12)
+}

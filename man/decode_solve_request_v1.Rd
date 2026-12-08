@@ -15,3 +15,13 @@ Validated request list, or a \code{SolveErrorEnvelopeV1} list on error.
 \description{
 Decode and validate a \code{solve-json} v1 request
 }
+\examples{
+req <- decode_solve_request_v1(solve_request_v1())
+req$rifle$twist_rate_m_per_turn
+# A request that is not valid gives an error list, not an R error
+bad <- solve_request_v1()
+bad$projectile <- NULL
+err <- decode_solve_request_v1(bad)
+err$status
+err$error$message
+}

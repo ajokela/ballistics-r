@@ -21,3 +21,9 @@ A numeric vector of candidate ranges in yards, from \code{start_yd} in steps of
 Turns a range interval into evenly spaced candidate ranges, the first step of
 \code{\link[=plan_truing_experiment]{plan_truing_experiment()}}.
 }
+\examples{
+# Every 100 yd from 300 to 1200 yd
+discretize_truing_ranges(start_yd = 300, end_yd = 1200, step_yd = 100)
+# A step that does not divide the interval stops short of the end
+discretize_truing_ranges(300, 1050, 100)
+}

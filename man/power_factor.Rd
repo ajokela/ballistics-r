@@ -22,3 +22,9 @@ either input gives \code{NA}. Vectors of other lengths are an error.
 Power factor is a number handgun and action-shooting competitions use to rank how hard a
 load hits. Give vectors of the same length, or one of length 1 to repeat it.
 }
+\examples{
+# Three 9 mm loads: grains and fps
+power_factor(weight_gr = c(115, 124, 147), velocity_fps = c(1150, 1100, 870))
+# Scored as the rule books do, rounded down
+power_factor(weight_gr = 124, velocity_fps = c(1050, 1100, 1150), scored = TRUE)
+}

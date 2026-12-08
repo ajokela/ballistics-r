@@ -8,11 +8,17 @@ parse_powder_sweep(spec)
 }
 \arguments{
 \item{spec}{Sweep string \code{"START:END:STEP"} (e.g. \code{"0:100:10"}), as the CLI's
-\code{--powder-sweep}.}
+\code{powder --sweep}. \code{STEP} must be positive.}
 }
 \value{
-Numeric vector of temperatures.
+Numeric vector of temperatures from \code{START} in steps of \code{STEP}, up to \code{END} (\code{END}
+itself only when a whole number of steps reaches it). They are the numbers as given, in
+whichever temperature unit you use.
 }
 \description{
 Parse a powder temperature sweep specification
+}
+\examples{
+parse_powder_sweep("20:110:10")
+parse_powder_sweep("0:100:30")  # stops at the last step not past 100
 }

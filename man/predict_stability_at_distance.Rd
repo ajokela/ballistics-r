@@ -28,3 +28,8 @@ Predicted Sg downrange (no unit).
 Stability goes UP as the bullet slows, because the spin lasts longer than the speed:
 \code{Sg * (spin_decay_factor / (current_velocity / initial_velocity))^2}.
 }
+\examples{
+# Sg 2.42 at 2650 ft/s, slowed to 1202 ft/s at 1000 yd (a .308 175 gr, G7 0.262)
+predict_stability_at_distance(initial_stability = 2.42, initial_velocity_fps = 2650,
+                              current_velocity_fps = 1202, spin_decay_factor = 0.96)
+}

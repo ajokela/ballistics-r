@@ -23,3 +23,14 @@ separated by whitespace, a comma or a semicolon. The columns may be in either or
 that always increases is Mach). The decimal separator must be a point. It needs 2 to 4096
 rows.
 }
+\examples{
+drg <- c("175 gr .308 match bullet, Doppler drag",   # a title line, skipped
+         "0.50 0.125", "0.90 0.150", "1.00 0.375",     # Mach, Cd
+         "1.20 0.395", "2.00 0.305", "2.50 0.275")
+f <- file.path(tempdir(), "bullet.drg")
+writeLines(drg, f)
+curve <- parse_drg(file = f)
+curve$name
+curve$points   # pass as custom_drag_table in ballistic_inputs() to fly it
+unlink(f)
+}

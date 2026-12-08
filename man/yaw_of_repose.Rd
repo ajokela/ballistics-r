@@ -60,3 +60,13 @@ of travel, caused by gravity bending the flight path down. It is what makes spin
 The value is the flat-fire size of that angle (a magnitude, always positive). Wind does not
 change it: crosswind yaw is a short transient that this model leaves out.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+y <- yaw_of_repose(stability_factor = 2.42, velocity_mps = v,
+                   spin_rate_rad_s = spin_rate(v, 10)$rad_s, pitch_rate_rad_s = 0.5,
+                   caliber_inches = 0.308, length_inches = 1.24, mass_grains = 175,
+                   mach = v / 340.29)       # 340.29 m/s: the speed of sound at 15 C
+y$yaw_rad           # radians
+y$convergence_rate  # 1/s; positive, so a disturbance dies out
+}

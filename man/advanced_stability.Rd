@@ -33,8 +33,8 @@ density for your temperature and pressure.}
 
 \item{temperature_k}{Ignored by the engine's model; kept for compatibility.}
 
-\item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}), \code{"vld"}, \code{"hybrid"} or
-\code{"hunting"}. Any other name is an error.}
+\item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}), \code{"vld"} (or \code{"very_low_drag"}),
+\code{"hybrid"} or \code{"hunting"}. Any other name is an error.}
 
 \item{has_boat_tail}{Logical; the bullet has a boat tail.}
 
@@ -46,4 +46,10 @@ Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
 Miller stability with a nose-shape factor, the velocity correction and a density correction.
+}
+\examples{
+# .308, 175 gr match boat tail, 1.24 in long, 2650 ft/s, 1:10 in twist
+advanced_stability(mass_grains = 175, velocity_fps = 2650, twist_rate_inches = 10,
+                   caliber_inches = 0.308, length_inches = 1.24)
+advanced_stability(175, 2650, 10, 0.308, 1.24, air_density_kg_m3 = 1.0)   # thinner air
 }

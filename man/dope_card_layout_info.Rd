@@ -22,3 +22,9 @@ both columns together; 98 at \code{font_scale} 1) and \code{page_count} (an inte
 How many rows fit on a dope card page, and so how many pages a card needs. Use it
 before \code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}} or \code{\link[=pdf_card]{pdf_card()}} if you want to know the page count.
 }
+\examples{
+# A card from 25 to 2500 yd every 10 yd has 248 rows
+str(dope_card_layout_info(row_count = 248))
+# The "large" font preset (1.4) fits fewer rows on a page
+str(dope_card_layout_info(row_count = 248, font_scale = 1.4))
+}

@@ -20,3 +20,8 @@ Twist rate, in inches per turn.
 The twist that would give the bullet a Miller stability of 2.0 in standard air. It returns 12
 (a 1:12 twist) when the diameter, mass or velocity is 0 or below.
 }
+\examples{
+# .308, 175 gr at 2650 ft/s
+default_twist_inches(diameter_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+                     muzzle_velocity_mps = 2650 * 0.3048)   # about 11.2: a 1:11.2 in twist
+}

@@ -30,3 +30,9 @@ A named list with \code{degrees} (the direction in degrees, wind FROM) and \code
 Turns what a shooter might write into degrees, wind FROM: 0 = headwind, 90 = from the
 right, 180 = tailwind, 270 = from the left.
 }
+\examples{
+parse_wind_direction("3oc")$degrees     # from the right
+parse_wind_direction("10h30")$degrees   # from the front left
+str(parse_wind_direction("270"))        # plain degrees
+parse_wind_direction("10:30", standalone = TRUE)$degrees
+}

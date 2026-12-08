@@ -26,3 +26,10 @@ them has length 1; any other length mismatch is an error. An \code{NA} input giv
 \description{
 Speed of sound in humid air. It rises with temperature and, slightly, with humidity.
 }
+\examples{
+# 0 C and 30 C, at 850 hPa (85000 Pa) and 50 \% humidity (m/s)
+moist_speed_of_sound(temp_k = c(0, 30) + 273.15, pressure_pa = 850 * 100,
+                     humidity_percent = 50)
+# A 90 F day at standard pressure, in ft/s
+moist_speed_of_sound(temp_k = (90 - 32) * 5 / 9 + 273.15) / 0.3048
+}

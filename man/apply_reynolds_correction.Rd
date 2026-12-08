@@ -33,3 +33,18 @@ Corrected drag coefficient (no unit).
 Returns \code{base_cd} unchanged for ordinary bullet speeds (Reynolds number 10,000 or more, and
 always above 1000 m/s or Mach 3).
 }
+\examples{
+# A .308 bullet at 2650 ft/s in standard air (340.29 m/s speed of sound): unchanged
+v <- 2650 * 0.3048                                    # m/s
+cd <- drag_coefficient(v / 340.29, drag_model = "G7")
+apply_reynolds_correction(cd, velocity_mps = v, diameter_inches = 0.308,
+                          air_density_kg_m3 = 1.225, temperature_c = 15,
+                          mach = v / 340.29)
+cd
+# A .177 pellet crawling at 1 m/s: low Reynolds number, more drag
+cd <- drag_coefficient(1 / 340.29, drag_model = "G1")
+apply_reynolds_correction(cd, velocity_mps = 1, diameter_inches = 0.177,
+                          air_density_kg_m3 = 1.225, temperature_c = 15,
+                          mach = 1 / 340.29)
+cd
+}

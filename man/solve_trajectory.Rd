@@ -85,3 +85,15 @@ rad/s; \code{precession_angle}, \code{nutation_phase}, accumulated, in rad); \co
 Runs \code{ballistics_engine::TrajectorySolver} and returns summary metrics plus
 a \code{points} \code{data.frame} (and \code{sampled_points} when sampling is enabled).
 }
+\examples{
+# .308 175 gr, G7 BC 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd,
+# with a row every 100 yd
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+                         muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5,
+                         target_distance = 100, enable_trajectory_sampling = TRUE,
+                         sample_interval = 100)
+tr <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+tr$sampled_points[c("distance_yd", "drop_in", "velocity_fps", "energy_ftlb")]
+tr$time_of_flight  # seconds to 1000 yd
+tr$termination
+}

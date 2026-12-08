@@ -52,3 +52,20 @@ distance or where no such range exists.
 at that Mach number and speed, or \code{NULL} without the bullet's mass and diameter.
 }
 }
+\examples{
+# Everything is SI. The .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height):
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891,   # kg
+                         muzzle_velocity = 2650 * 0.3048,     # m/s
+                         bullet_diameter = 0.308 * 0.0254,    # m
+                         sight_height = 1.5 * 0.0254)         # m
+# Zero it at 100 yd (91.44 m): the handle flies the muzzle_angle it is given
+load$muzzle_angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)
+s <- ballistics_solver(load)
+s$set_max_range(1000 * 0.9144)
+invisible(s$solve())
+s$observation_at_range(500 * 0.9144)$drop_m / 0.0254  # inches below the line of sight
+obs <- s$sample_observations(100 * 0.9144, 11)          # every 100 yd
+data.frame(yd = obs$distance_m / 0.9144, drop_in = obs$drop_m / 0.0254,
+           fps = obs$speed_mps / 0.3048)
+}

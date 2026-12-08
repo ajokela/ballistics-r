@@ -52,3 +52,12 @@ Takes a BC that changes with velocity (a list of velocity bands, each with its o
 drag model, and gives each band a constant BC in another model that behaves the same over the
 band.
 }
+\examples{
+# A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+                    velocity_max = c(3200, 2800, 1800),
+                    bc_value     = c(0.505, 0.496, 0.485))
+g7 <- convert_bc_segments(bands, source_model = "G1", target_model = "G7")
+out <- do.call(rbind, lapply(g7$segments, as.data.frame))   # one row per band
+out[c("velocity_min_fps", "velocity_max_fps", "source_bc", "target_bc", "relative_rms")]
+}

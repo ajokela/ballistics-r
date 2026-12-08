@@ -16,3 +16,8 @@ Numeric vector, the same length as \code{x}.
 The natural log of the gamma function. For a whole number n it is the log of
 (n - 1) factorial. \code{NA} stays \code{NA}.
 }
+\examples{
+special_ln_gamma(c(0.5, 5, 10.5))
+lgamma(c(0.5, 5, 10.5))        # the same, from base R
+exp(special_ln_gamma(5))       # 4 factorial
+}

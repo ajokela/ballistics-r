@@ -22,7 +22,8 @@ segments without their drag model are an error.}
 
 \item{target_model}{Target drag model for the conversion. Default \code{"G7"}.}
 
-\item{candidates}{Character vector of candidate drag models for the recommendation.}
+\item{candidates}{Character vector of candidate drag models for the recommendation. The
+CLI's \code{bc-convert} tries G1 and G7 only.}
 
 \item{speed_of_sound_fps}{Speed of sound, in feet per second.}
 
@@ -36,4 +37,15 @@ With \code{format = NULL}, a named list (\code{BcSegmentAnalysisV1}) of two part
 }
 \description{
 Does \code{\link[=convert_bc_segments]{convert_bc_segments()}} and \code{\link[=recommend_bc_family]{recommend_bc_family()}} in one call.
+}
+\examples{
+# A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+                    velocity_max = c(3200, 2800, 1800),
+                    bc_value     = c(0.505, 0.496, 0.485))
+# The CLI's bc-convert --bc-segment report
+cat(analyze_bc_segments(bands, source_model = "G1", target_model = "G7",
+                        candidates = c("G1", "G7"), format = "table"))
+a <- analyze_bc_segments(bands, source_model = "G1")
+a$recommendation$recommended$candidate_drag_model
 }

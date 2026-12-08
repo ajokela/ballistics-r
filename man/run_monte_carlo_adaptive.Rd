@@ -98,3 +98,20 @@ direction is not spread (there is no \code{wind_direction_std_dev}); and the run
 seeded. The rifle is not zeroed and the launch geometry is the same as in
 \code{\link[=run_monte_carlo]{run_monte_carlo()}}, so read its details first.
 }
+\examples{
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891,   # 175 gr, in kg
+                         muzzle_velocity = 2650 * 0.3048,     # 2650 ft/s, in m/s
+                         bullet_diameter = 0.308 * 0.0254,    # .308 in, in m
+                         sight_height = 1.5 * 0.0254)         # 1.5 in, in m
+load$muzzle_angle <- calculate_zero_angle(load, 100 * 0.9144)   # 100 yd zero
+r <- run_monte_carlo_adaptive(load, seed = 1, hit_radius_m = 4 * 0.0254,  # 8 in circle
+       params = list(velocity_std_dev = 10 * 0.3048,          # 10 ft/s SD
+                     angle_std_dev = 0.0003,                  # 0.3 mrad SD
+                     target_distance = 400 * 0.9144),         # 400 yd
+       convergence = list(target_half_width = 0.05, min_samples = 200, batch_size = 100))
+unlist(r[c("hit_probability", "ci_low", "ci_high")])
+r$samples
+r$stop_reason
+r$std_drop_at_target_m / 0.0254   # vertical spread, inches
+}

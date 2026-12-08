@@ -17,3 +17,9 @@ unit), one row per table point, in increasing Mach order.
 \description{
 Retrieve a built-in reference \verb{(mach, cd)} drag table as a \code{data.frame}
 }
+\examples{
+g7 <- reference_drag_table("G7")
+nrow(g7)
+g7[g7$mach >= 0.9 & g7$mach <= 1.2, ]   # the transonic rise
+plot(g7$mach, g7$cd, type = "l", xlab = "Mach", ylab = "Cd")
+}

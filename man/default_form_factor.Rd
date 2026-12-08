@@ -20,3 +20,8 @@ A rough shape multiplier guessed from the bullet's name (for example \code{"SMK"
 solvers do not use it. For a name it does not know the factor is 1.00 with G1 and 1.05 with G7,
 and it is always 1.00 for drag models other than G1 and G7.
 }
+\examples{
+default_form_factor("175gr SMK", drag_model = "G1")   # a match bullet
+default_form_factor("150gr FMJ", drag_model = "G1")
+default_form_factor("Some new bullet", drag_model = "G7")   # name not known
+}

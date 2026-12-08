@@ -7,11 +7,11 @@
 confidence_ellipse(wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts (the first axis of
-the ellipse). Any length unit, but use the same unit as \code{drop}.}
+\item{wind_drift}{Numeric vector of sideways positions of the impacts, one per shot (the
+first axis of the ellipse). Any length unit, but use the same unit as \code{drop}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts (the second axis), the
-same length as \code{wind_drift} and in the same unit.}
+\item{drop}{Numeric vector of vertical positions of the impacts, one per shot (the second
+axis), the same length as \code{wind_drift} and in the same unit.}
 }
 \value{
 A named list, in the unit you passed in except for the angle:
@@ -31,4 +31,26 @@ All five are 0 if there are fewer than 2 points or the vectors differ in length.
 Fits an ellipse to a group of impacts. The ellipse is centred on the mean impact. Its
 axes follow the directions in which the group is widest and narrowest. It is sized so
 that about 95 percent of impacts from a normal (bell-curve) group fall inside.
+}
+\details{
+The inputs are the positions of the individual shots of ONE group on the target, one
+element per shot: holes measured on paper, or the \code{impacts} of \code{\link[=run_monte_carlo]{run_monte_carlo()}}. They
+are not a trajectory's drop and wind drift at a series of ranges.
+}
+\examples{
+# A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
+# point of aim (right and up are positive)
+right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
+up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
+e <- confidence_ellipse(wind_drift = right, drop = up)
+c(e$center_x, e$center_y)                     # group centre, inches
+c(long_axis = 2 * e$semi_major, short_axis = 2 * e$semi_minor)   # inches
+e$angle_rad * 180 / pi                        # tilt of the long axis, degrees from level
+
+# Draw it over the group
+a <- seq(0, 2 * pi, length.out = 100)
+x <- e$semi_major * cos(a); y <- e$semi_minor * sin(a)
+plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
+lines(e$center_x + x * cos(e$angle_rad) - y * sin(e$angle_rad),
+      e$center_y + x * sin(e$angle_rad) + y * cos(e$angle_rad))
 }

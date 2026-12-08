@@ -19,3 +19,8 @@ Numeric vector of transonic drag rise factors (no unit, 1 or more), one per \cod
 How much extra drag the shock waves add near the speed of sound, as a multiplier on Cd. It is
 1 below a critical Mach number and above the transonic band, and peaks near Mach 1.
 }
+\examples{
+mach <- c(0.7, 0.9, 1.0, 1.1, 1.3)
+transonic_drag_rise(mach, shape = "boat_tail")
+transonic_drag_rise(mach, shape = "round_nose")
+}

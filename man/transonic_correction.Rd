@@ -25,8 +25,15 @@ from a reference G table (e.g. \code{\link[=drag_coefficient]{drag_coefficient()
 adding wave drag to it counts it twice. With \code{FALSE}, \code{base_cd} is returned unchanged.}
 }
 \value{
-Numeric vector of corrected drag coefficients (no unit).
+Numeric vector of corrected drag coefficients (no unit). With
+\code{include_wave_drag = TRUE} that is \code{base_cd} times \code{\link[=transonic_drag_rise]{transonic_drag_rise()}}, plus a
+separate wave-drag term that is 0 below Mach 0.8 and 0.1 at Mach 1.
 }
 \description{
 Apply transonic wave-drag correction to base Cd (vectorized)
+}
+\examples{
+# A Cd of 0.125 measured only at subsonic speed, carried through the transonic band
+mach <- c(0.7, 0.9, 1.0, 1.2, 2.0)
+transonic_correction(mach, base_cd = 0.125, shape = "boat_tail")
 }

@@ -15,3 +15,9 @@ Numeric vector, the same length as \code{x}, with values between 0 and 2.
 \description{
 Equals 1 minus \code{\link[=special_erf]{special_erf()}}. \code{NA} stays \code{NA}.
 }
+\examples{
+special_erfc(c(0.5, 1, 2))
+1 - special_erf(c(0.5, 1, 2))   # the same
+# Share of a normal group more than 2 SD from its centre, on one axis
+special_erfc(2 / sqrt(2))
+}

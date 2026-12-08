@@ -30,3 +30,12 @@ The chance that a shot lands inside a target when its miss is spread as a two-wa
 bell curve (vertical and sideways, possibly correlated). The target is centred on the
 average impact point (there is no offset).
 }
+\examples{
+# Shots spread with a 3 in vertical SD and a 2 in sideways SD, in metres
+sd_up <- 3 * 0.0254
+sd_right <- 2 * 0.0254
+p_hit_bivariate(var_drop = sd_up^2, var_wind = sd_right^2, cov = 0,
+                target = list(radius_m = 5 * 0.0254))                  # a 10 in circle
+p_hit_bivariate(var_drop = sd_up^2, var_wind = sd_right^2, cov = 0,
+                target = list(width_m = 6 * 0.0254, height_m = 11 * 0.0254))  # 6 x 11 in
+}

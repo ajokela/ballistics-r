@@ -41,3 +41,16 @@ Measures how much the impact moves when one input changes by a small amount. It 
 the shot with the input a little higher and a little lower and divides the difference
 in impact by the size of the change.
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+s <- perturbation_central_difference(req, "muzzle_velocity_mps",
+                                     ranges_m = c(300, 600) * 0.9144)
+s
+# Inches of extra drop for every 10 ft/s the muzzle velocity runs slow
+-s$d_drop_d_x * (10 * 0.3048) / 0.0254
+}

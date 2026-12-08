@@ -12,7 +12,7 @@ apply_form_factor(
 )
 }
 \arguments{
-\item{cd_base}{Base drag coefficient (no unit).}
+\item{cd_base}{Base drag coefficient (no unit), one number.}
 
 \item{bullet_name}{Optional bullet name string. With \code{NULL} no correction is made.}
 
@@ -25,4 +25,9 @@ Adjusted drag coefficient (no unit).
 }
 \description{
 Multiplies \code{cd_base} by \code{\link[=default_form_factor]{default_form_factor()}}. The solvers do not use it.
+}
+\examples{
+cd <- drag_coefficient(2.0, drag_model = "G1")   # G1 Cd at Mach 2
+apply_form_factor(cd, bullet_name = "175gr SMK", drag_model = "G1")
+cd * default_form_factor("175gr SMK", drag_model = "G1")   # the same
 }

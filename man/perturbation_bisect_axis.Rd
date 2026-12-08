@@ -47,3 +47,19 @@ Searches for the value of one input at which a yes/no test on the result changes
 true to false (or false to true). For example: how low can the muzzle velocity go before
 the drop at 500 m passes 1.5 m? It halves the search range again and again.
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+# How slow can the muzzle velocity run before a 600 yd shot, held for 2650 ft/s,
+# lands more than 4 in low?
+r <- 600 * 0.9144
+held <- perturbation_evaluate(req, r)$drop_m
+mv <- perturbation_bisect_axis(req, "muzzle_velocity_mps", range_m = r,
+                               lower = 2400 * 0.3048, upper = 2650 * 0.3048,
+                               predicate = function(obs) obs$drop_m <= held + 4 * 0.0254)
+mv / 0.3048   # ft/s
+}

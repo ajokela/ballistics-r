@@ -45,3 +45,22 @@ Says where the difference between two shots comes from. For each group of inputs
 A into B, and averages the two changes in the result. Whatever the groups do not explain
 is reported as an interaction remainder, not shared out among them.
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+# The same rifle on a hot day at 5000 ft, with a 10 mph wind from the right
+day2 <- req
+day2$atmosphere <- list(temperature_k = (95 - 32) * 5 / 9 + 273.15,  # 95 F
+                        altitude_m = 5000 * 0.3048, relative_humidity = 0.2)
+day2$wind <- list(speed_mps = 10 * 0.44704, direction_from_rad = pi / 2)
+d <- explain_difference(req, day2, ranges_m = 600 * 0.9144)   # at 600 yd
+row <- d$rows[[1]]
+data.frame(group = sapply(row$contributions, `[[`, "group"),
+           drop_in = sapply(row$contributions, function(g) g$delta$drop_m) / 0.0254,
+           windage_in = sapply(row$contributions, function(g) g$delta$windage_m) / 0.0254)
+unlist(row$total)   # B minus A, SI units
+}

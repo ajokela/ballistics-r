@@ -28,3 +28,14 @@ right gives a negative value).
 Solves the request once and reads the result at each distance you give. All results are
 in SI units.
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+yd <- c(300, 600, 800)
+ev <- perturbation_evaluate(req, ranges_m = yd * 0.9144)
+data.frame(yd, drop_in = ev$drop_m / 0.0254, velocity_fps = ev$velocity_mps / 0.3048)
+}

@@ -22,3 +22,8 @@ With no trials it is \code{c(0, 1)}.
 A confidence interval for a hit rate, from a fixed number of shots. For an interval you
 can check as the shots come in and stop whenever you like, use \code{\link[=confidence_sequence]{confidence_sequence()}}.
 }
+\examples{
+# 43 hits in 54 shots at a 600 yd plate
+wilson_interval(successes = 43, trials = 54)                 # 95 percent
+wilson_interval(successes = 43, trials = 54, level = "p90")  # 90 percent
+}

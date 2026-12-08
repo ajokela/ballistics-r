@@ -36,11 +36,12 @@ test_that("the truing functions, given a G1 BC, give the CLI's numbers", {
   expect_equal(fit[["fitted_bc"]], 0.917421147071092, tolerance = 1e-6)
   expect_true(fit[["bc_fitted"]])
 
-  # The default BCs go with G1, the CLI's model.
+  # Each default BC goes with the model it is a BC of: 0.5 is a G1 BC and 0.25 a G7 BC for the
+  # default 168 gr .308.
   expect_identical(correct_chrono_velocity(2650),
                    correct_chrono_velocity(2650, bc = 0.5, drag_model = "G1"))
   expect_identical(multi_observation_truing(obs),
-                   multi_observation_truing(obs, bc_input = 0.25, drag_model = "G1"))
+                   multi_observation_truing(obs, bc_input = 0.25, drag_model = "G7"))
 })
 
 test_that("estimate_bc_segments takes the CLI's model", {

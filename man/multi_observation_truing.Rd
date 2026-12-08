@@ -8,7 +8,7 @@ multi_observation_truing(
   observations,
   drop_unit = c("mil", "moa", "in"),
   bc_input = 0.25,
-  drag_model = "G1",
+  drag_model = "G7",
   mass_gr = 168,
   diameter_in = 0.308,
   zero_yd = 100,
@@ -43,12 +43,12 @@ sight, a linear tape measurement rather than an angle).}
 \item{bc_input}{Your nominal ballistic coefficient (no unit), the starting point of the fit
 and the value kept if BC cannot be fitted. Give \code{drag_model} with it: a BC without its
 drag model is an error, since a BC means nothing without the model it was published
-for. Left out together with \code{drag_model}, 0.25 (G1).}
+for. Left out together with \code{drag_model}, 0.25 (G7), a G7 BC for the default 168 gr .308.}
 
 \item{drag_model}{The drag model \code{bc_input} (and \code{bc_segments}) was published for: \code{"G1"}
 or \code{"G7"}, in any letter case. Required with \code{bc_input} or \code{bc_segments}; the default
-\code{"G1"} goes only with the default BC. (The CLI's \code{true-velocity} reads \code{--bc} without
-\code{--drag-model} as G1.)}
+\code{"G7"} goes only with the default BC 0.25. (The CLI's \code{true-velocity} requires \code{--bc} and
+reads it without \code{--drag-model} as G1.)}
 
 \item{mass_gr}{Bullet mass in grains (default 168).}
 

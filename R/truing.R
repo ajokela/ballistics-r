@@ -242,11 +242,11 @@ true_velocity <- function(measured_drop_mil,
 #' @param bc_input Your nominal ballistic coefficient (no unit), the starting point of the fit
 #'   and the value kept if BC cannot be fitted. Give `drag_model` with it: a BC without its
 #'   drag model is an error, since a BC means nothing without the model it was published
-#'   for. Left out together with `drag_model`, 0.25 (G1).
+#'   for. Left out together with `drag_model`, 0.25 (G7), a G7 BC for the default 168 gr .308.
 #' @param drag_model The drag model `bc_input` (and `bc_segments`) was published for: `"G1"`
 #'   or `"G7"`, in any letter case. Required with `bc_input` or `bc_segments`; the default
-#'   `"G1"` goes only with the default BC. (The CLI's `true-velocity` reads `--bc` without
-#'   `--drag-model` as G1.)
+#'   `"G7"` goes only with the default BC 0.25. (The CLI's `true-velocity` requires `--bc` and
+#'   reads it without `--drag-model` as G1.)
 #' @param mass_gr Bullet mass in grains (default 168).
 #' @param diameter_in Bullet diameter in inches (default 0.308).
 #' @param zero_yd Zero distance in yards (default 100).
@@ -300,7 +300,7 @@ true_velocity <- function(measured_drop_mil,
 multi_observation_truing <- function(observations,
                                      drop_unit = c("mil", "moa", "in"),
                                      bc_input = 0.25,
-                                     drag_model = "G1",
+                                     drag_model = "G7",
                                      mass_gr = 168,
                                      diameter_in = 0.308,
                                      zero_yd = 100,

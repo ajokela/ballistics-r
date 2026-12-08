@@ -129,9 +129,10 @@ test_that("the truing functions need drag_model with a BC; G1 goes with their de
   fit <- multi_observation_truing(obs, bc_input = 0.475, drag_model = "G1")
   expect_equal(fit[["fitted_mv_fps"]], 2654.9599019458606, tolerance = 1e-12)
   expect_equal(fit[["fitted_bc"]], 0.91742114707109201, tolerance = 1e-12)
+  # Neither given: the default pair 0.25 G7, a G7 BC for the default 168 gr .308, as 0.51.0.1.
   default <- multi_observation_truing(obs)
-  expect_equal(default[["fitted_mv_fps"]], 2654.9652859657986, tolerance = 1e-12)
-  expect_identical(default, multi_observation_truing(obs, bc_input = 0.25, drag_model = "G1"))
+  expect_equal(default[["fitted_mv_fps"]], 2655.1556708226053, tolerance = 1e-12)
+  expect_identical(default, multi_observation_truing(obs, bc_input = 0.25, drag_model = "G7"))
 })
 
 test_that("BC conversion and estimation need the BC's drag model", {

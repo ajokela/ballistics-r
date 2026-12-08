@@ -137,8 +137,8 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
   `true-velocity`, only with the default BC, where it was `"G7"`: `correct_chrono_velocity()`
   without `bc` flies 0.5 G1, so a 2650 fps chronograph reading 10 ft out corrects to
   2656.074 fps (0.5 G7 gives 2653.052), and `multi_observation_truing()` without `bc_input`
-  starts from 0.25 G1, so drops of 1.15, 3.65 and 6.7 mil at 300, 600 and 900 yd fit
-  2654.965 fps (from 0.25 G7, 2655.156). Calls that pass `drag_model` do not change.
+  keeps 0.25 G7, a G7 BC for its default 168 gr .308, as in 0.51.0.1, so its result does
+  not move. Calls that pass `drag_model` do not change.
 - **changed** `estimate_bc_segments()` defaults `model` to `""`, no model name, as the CLI's
   `generate-bc-segments`; it was `"Match"`. Its `drag_model` has no default any more: it
   must come with `base_bc` (see "Newly erroring calls"; 0.51.0.1 read the BC as G7). For a

@@ -10,7 +10,7 @@ compute_derivatives(
   inputs = ballistic_inputs(),
   wind_vector = NULL,
   atmosphere = NULL,
-  bc_used = inputs$bc_value \%||\% 0.5,
+  bc_used = inputs[["bc_value"]] \%||\% 0.5,
   omega_vector = NULL,
   time_s = 0,
   atmo_segments = NULL

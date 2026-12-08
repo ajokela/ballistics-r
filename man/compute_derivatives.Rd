@@ -24,9 +24,11 @@ compute_derivatives(
 \item{inputs}{Ballistic inputs list, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
 \item{wind_vector}{Optional length-3 air velocity \code{c(x, y, z)} in m/s (x downrange, y up,
-z right), as \code{\link[=wind_vector]{wind_vector()}} returns it.}
+z right), as \code{\link[=wind_vector]{wind_vector()}} returns it. Left out, the wind \code{inputs} names (\code{wind_speed},
+\code{wind_angle}), or no wind if it names neither.}
 
-\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}.}
+\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}: left out, the air \code{inputs} names,
+or sea-level standard air if it names none.}
 
 \item{bc_used}{Effective ballistic coefficient to apply, in the drag model
 \code{inputs[["bc_type"]]}. Left out, the BC of \code{inputs} (0.5 if it has none). Given, it

@@ -417,9 +417,9 @@ fn rust_dsf_apply_to_trajectory(
     dsf_points: Robj,
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = robj_to_wind_conditions(&wind)?;
-    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+    let w = resolve_wind(&wind, &inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
     let mut solver =
         ballistics_engine::TrajectorySolver::new_with_station_presence(inp, w, a, presence);
     solver.set_max_range(max_range_m);

@@ -9,9 +9,13 @@ ballistics_solver(inputs = ballistic_inputs(), wind = NULL, atmosphere = NULL)
 \arguments{
 \item{inputs}{List of ballistic inputs, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
-\item{wind}{Optional wind, metric: \code{\link[=wind_conditions]{wind_conditions()}} with \code{speed} in m/s.}
+\item{wind}{Optional wind, metric: \code{\link[=wind_conditions]{wind_conditions()}} with \code{speed} in m/s. Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
+neither. Given, it is flown instead of the list's.}
 
-\item{atmosphere}{Optional air, metric: \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} in °C, hPa and metres.}
+\item{atmosphere}{Optional air, metric: \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} in °C, hPa and metres.
+Left out, the air \code{inputs} names (\code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}), or standard sea-level air if it names none. Given, it is flown
+instead of the list's.}
 }
 \value{
 An external pointer handle of class \code{"BallisticsSolver"}.

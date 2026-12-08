@@ -19,9 +19,13 @@ solve_trajectory(
 \arguments{
 \item{inputs}{List of ballistic inputs (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}).}
 
-\item{wind}{Optional list of wind conditions (see \code{\link[=wind_conditions]{wind_conditions()}}).}
+\item{wind}{Optional list of wind conditions (see \code{\link[=wind_conditions]{wind_conditions()}}). Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
+neither. Given, it is flown instead of the list's.}
 
-\item{atmosphere}{Optional list of atmospheric conditions (see \code{\link[=atmospheric_conditions]{atmospheric_conditions()}}).}
+\item{atmosphere}{Optional list of atmospheric conditions (see \code{\link[=atmospheric_conditions]{atmospheric_conditions()}}).
+Left out, the air \code{inputs} names (\code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}), or standard sea-level air if it names none. Given, it is flown
+instead of the list's.}
 
 \item{max_range}{Where the solve stops (m in metric, yd in imperial). Default 1000: 1000 m
 in metric and 1000 yd in imperial, as the CLI's \code{trajectory --max-range}.}

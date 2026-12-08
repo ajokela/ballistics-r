@@ -4,7 +4,7 @@
 \alias{effective_sg}
 \title{Compute effective gyroscopic stability factor (Sg) from \code{BallisticInputs}}
 \usage{
-effective_sg(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1013.25)
+effective_sg(inputs = ballistic_inputs(), temp_c = NULL, press_hpa = NULL)
 }
 \arguments{
 \item{inputs}{A named list as built by \code{\link[=ballistic_inputs]{ballistic_inputs()}}, in SI units. Fields used:
@@ -19,9 +19,11 @@ effective_sg(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1013.25)
 The list is NOT unit-converted here: pass SI values even if you built it for imperial use. A
 twist rate of 0 gives Sg \code{0}.}
 
-\item{temp_c}{Air temperature in degrees Celsius.}
+\item{temp_c}{Air temperature in degrees Celsius. Left out, the air \code{inputs} names (its
+\code{temperature}, or the standard value at its \code{altitude}), or 15 °C if it names none.}
 
-\item{press_hpa}{Absolute station pressure in hPa.}
+\item{press_hpa}{Absolute station pressure in hPa. Left out, the air \code{inputs} names (its
+\code{pressure}, or the standard value at its \code{altitude}), or 1013.25 hPa if it names none.}
 }
 \value{
 A single number: Miller's Sg (no unit). Above 1 is stable; 1.5 or more is good.

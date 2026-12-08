@@ -29,11 +29,15 @@ toward you and 270 is crossing right to left.}
 \code{"imperial"} (default 500).}
 
 \item{wind}{Optional \code{WindConditions} list. Its \code{speed} and \code{vertical_speed} are in m/s
-(metric) or mph (imperial). See \code{\link[=wind_conditions]{wind_conditions()}} for the other fields.}
+(metric) or mph (imperial). See \code{\link[=wind_conditions]{wind_conditions()}} for the other fields. Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
+neither. Given, it is flown instead of the list's.}
 
 \item{atmosphere}{Optional \code{AtmosphericConditions} list. \code{temperature} is in degrees C
 (metric) or F (imperial), \code{pressure} in hPa (metric) or inHg (imperial), \code{altitude} in
-metres (metric) or feet (imperial) and \code{humidity} is a percent from 0 to 100 in both.}
+metres (metric) or feet (imperial) and \code{humidity} is a percent from 0 to 100 in both.
+Left out, the air \code{inputs} names (\code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}), or standard sea-level air if it names none. Given, it is flown
+instead of the list's.}
 
 \item{units}{Unit system of the inputs above: \code{"metric"} (the default) or \code{"imperial"}.
 The returned \verb{_m} and \code{time_of_flight_s} values are the same in both.}

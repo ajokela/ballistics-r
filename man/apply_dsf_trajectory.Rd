@@ -21,10 +21,13 @@ and \code{dsf}, both required and without a unit. \code{mach} must be above 0 an
 above 0.5 and below 2, and there can be at most 6 points. How they are read between
 points is described under \code{\link[=dsf_table]{dsf_table()}}.}
 
-\item{wind}{Optional wind list from \code{\link[=wind_conditions]{wind_conditions()}} (SI units), or \code{NULL}.}
+\item{wind}{Optional wind list from \code{\link[=wind_conditions]{wind_conditions()}} (SI units), or \code{NULL}. Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
+neither. Given, it is flown instead of the list's.}
 
 \item{atmosphere}{Optional atmosphere list from \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} (SI units), or
-\code{NULL}.}
+\code{NULL}. Left out, the air \code{inputs} names (\code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}), or standard sea-level air if it names none. Given, it is flown
+instead of the list's.}
 
 \item{max_range_m}{Maximum range to integrate to, in metres (default 1500).}
 }

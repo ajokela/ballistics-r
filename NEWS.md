@@ -1,3 +1,50 @@
+# ballistics (development version)
+
+## Newly erroring calls
+
+- `run_monte_carlo()` and `run_monte_carlo_adaptive()` with a base wind in `params`
+  (`base_wind_speed` / `base_wind_direction`) and an inputs list that names `wind_speed` or
+  `wind_angle` stop with "give the base wind once: either params$base_wind_speed /
+  params$base_wind_direction or the inputs' wind_speed / wind_angle, not both". In 0.52.0
+  the list's wind was dropped, so the call flew `params`' wind alone.
+
+## The inputs list's air and wind are flown
+
+- **changed** The air and wind an inputs list names (`altitude`, `temperature`, `pressure`,
+  `humidity_percent` or `humidity`, `wind_speed`, `wind_angle`) are flown when the function's
+  own `atmosphere` or `wind` argument is left out. In 0.52.0 they were dropped: the call flew
+  standard sea-level air and no wind, whatever the list said. An argument that is given is
+  still flown instead of the list's, as in the Python binding. A `temperature` or `pressure`
+  in the list is a reading and flies as given; one left out is the standard value at the
+  list's `altitude`. This changes `solve_trajectory()` (and its `auto_zero`),
+  `calculate_zero_angle()`, `calculate_zero_range()`, `calculate_lead()`,
+  `ballistics_solver()`, `apply_dsf_trajectory()`, the base wind of `run_monte_carlo()` and
+  `run_monte_carlo_adaptive()` (their air already came from the list), and the kernels
+  `fast_integrate()` (the list's wind blows over the whole flight when `wind_segments` is left
+  out), `compute_derivatives()` (when `wind_vector` is left out) and
+  `aerodynamic_jump_launch_offset()`. `solve_trajectory_mc()` and
+  `adjusted_muzzle_velocity()` already read the list and are unchanged. A list without air or
+  wind gives the same numbers as before. From a run of 0.52.0 against this version (175 gr,
+  G7 0.262, 2650 ft/s, 1.5 in sight height, `units = "imperial"`, zeroed at 100 yd):
+  - `temperature = 95, pressure = 25.5, altitude = 5000, humidity_percent = 20`: at 600 yd
+    the drop below the line of sight goes from 96.0816 to 90.7423 in and the velocity from
+    1717.70 to 1875.18 fps, the numbers `atmosphere = atmospheric_conditions(95, 25.5, 20,
+    5000)` gave in 0.52.0. The 300 yd zero goes from 2.510071 to 2.444458 mrad, and
+    `calculate_lead()`'s time of flight to 500 yd from 0.676769 to 0.652345 s.
+  - `wind_speed = 10, wind_angle = pi / 2` (10 mph from the right): the drift at 600 yd goes
+    from 0 to -28.9656 in. `wind_speed = 40, wind_angle = 0` (a 40 mph headwind) moves the
+    300 yd zero from 2.510071 to 2.520752 mrad.
+  - With the same air and wind and the CLI's 60 in muzzle height, the 500 yd point matches
+    `ballistics trajectory --temperature 95 --pressure 25.5 --altitude 5000 --humidity 20
+    --wind-speed 10 --wind-direction 90 --muzzle-height 60` to every digit it prints: 1997.335
+    fps, 0.6523309 s, 5.422 in high, 15.188 in left.
+- **changed** `effective_sg()` and `stability_coefficient()` read the list's air too: their
+  temperature and pressure arguments now default to `NULL`, which means the list's
+  `temperature` and `pressure` (or the standard values at its `altitude`), or 15 °C and
+  1013.25 hPa when the list names none. A temperature or pressure you pass still wins, value
+  by value. For the 175 gr bullet, 1.24 in long, 1:10 in twist, a list with
+  `temperature = -10, pressure = 850` gave Sg 2.415598 (sea-level air) and now gives 2.629706.
+
 # ballistics 0.52.0
 
 ## Newly erroring calls

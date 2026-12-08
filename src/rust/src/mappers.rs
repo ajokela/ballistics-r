@@ -520,12 +520,89 @@ pub fn robj_to_wind_conditions(robj: &Robj) -> Result<WindConditions> {
 /// inputs' own temperature stands.
 pub fn sync_powder_air_temperature(
     inp: &mut BallisticInputs,
-    atmosphere: &Robj,
+    air_given: bool,
     a: &AtmosphericConditions,
     presence: StationAtmospherePresence,
 ) {
-    if !atmosphere.is_null() {
+    if air_given {
         inp.temperature = a.resolved_station(presence).0;
+    }
+}
+
+/// The wind an inputs list names itself: `wind_speed` (m/s) and `wind_angle` (radians), which
+/// the R wrappers have already converted from imperial. `None` when it names neither.
+pub fn inputs_wind(inputs: &Robj) -> Result<Option<WindConditions>> {
+    let map = robj_to_named_map(inputs)?;
+    let speed = get_f64(&map, "wind_speed")?;
+    let angle = get_f64(&map, "wind_angle")?;
+    if speed.is_none() && angle.is_none() {
+        return Ok(None);
+    }
+    Ok(Some(WindConditions {
+        speed: speed.unwrap_or(0.0),
+        direction: angle.unwrap_or(0.0),
+        vertical_speed: 0.0,
+    }))
+}
+
+/// The air an inputs list names itself: `altitude` (m), `temperature` (°C), `pressure` (station
+/// hPa) and `humidity_percent` (or `humidity`), already converted from imperial. A named
+/// temperature or pressure is a reading and flies as given; one left out is the ICAO standard
+/// value at the altitude, as in `atmospheric_conditions()`. `None` when it names none of them.
+pub fn inputs_air(
+    inputs: &Robj,
+) -> Result<Option<(AtmosphericConditions, StationAtmospherePresence)>> {
+    let map = robj_to_named_map(inputs)?;
+    let temperature = get_f64(&map, "temperature")?;
+    let pressure = get_f64(&map, "pressure")?;
+    let humidity = match get_f64(&map, "humidity_percent")? {
+        Some(h) => Some(h),
+        None => get_f64(&map, "humidity")?,
+    };
+    let altitude = get_f64(&map, "altitude")?;
+    if temperature.is_none() && pressure.is_none() && humidity.is_none() && altitude.is_none() {
+        return Ok(None);
+    }
+    let d = AtmosphericConditions::default();
+    Ok(Some((
+        AtmosphericConditions {
+            temperature: temperature.unwrap_or(d.temperature),
+            pressure: pressure.unwrap_or(d.pressure),
+            humidity: humidity.unwrap_or(d.humidity),
+            altitude: altitude.unwrap_or(d.altitude),
+        },
+        StationAtmospherePresence::new(temperature.is_some(), pressure.is_some()),
+    )))
+}
+
+/// The wind a call flies, by the rule the Python binding follows since 0.52.0: the `wind`
+/// argument when it is given; otherwise the inputs list's own `wind_speed` / `wind_angle` when
+/// it names either (they used to be dropped); otherwise no wind.
+pub fn resolve_wind(wind: &Robj, inputs: &Robj) -> Result<WindConditions> {
+    if !wind.is_null() {
+        return robj_to_wind_conditions(wind);
+    }
+    Ok(inputs_wind(inputs)?.unwrap_or_default())
+}
+
+/// The air a call flies, by the same rule: the `atmosphere` argument when it is given;
+/// otherwise the air the inputs list names (see [`inputs_air`]); otherwise standard sea-level
+/// air. The flag is `true` when air was given either way, for
+/// [`sync_powder_air_temperature`].
+pub fn resolve_atmosphere(
+    atmosphere: &Robj,
+    inputs: &Robj,
+) -> Result<(AtmosphericConditions, StationAtmospherePresence, bool)> {
+    if !atmosphere.is_null() {
+        let (a, presence) = robj_to_atmosphere_with_presence(atmosphere)?;
+        return Ok((a, presence, true));
+    }
+    match inputs_air(inputs)? {
+        Some((a, presence)) => Ok((a, presence, true)),
+        None => {
+            let (a, presence) = robj_to_atmosphere_with_presence(atmosphere)?;
+            Ok((a, presence, false))
+        }
     }
 }
 

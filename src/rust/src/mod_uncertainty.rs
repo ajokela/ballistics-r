@@ -252,9 +252,15 @@ fn apply_mc_launch_geometry(inp: &mut BallisticInputs, inputs: &Robj) -> Result<
 }
 
 /// The Monte Carlo base wind: the `wind` argument, or `params$base_wind_speed` /
-/// `params$base_wind_direction` built the way the FFI builds it. The engine's sampler reads
-/// only the wind it is handed, so params-only base wind used to fly as no wind.
-fn mc_base_wind(wind: &Robj, params: &Robj, p: &MonteCarloParams) -> Result<WindConditions> {
+/// `params$base_wind_direction` built the way the FFI builds it, or the inputs list's own
+/// `wind_speed` / `wind_angle`. The engine's sampler reads only the wind it is handed, so
+/// params-only and inputs-only base wind used to fly as no wind.
+fn mc_base_wind(
+    wind: &Robj,
+    params: &Robj,
+    p: &MonteCarloParams,
+    inputs: &Robj,
+) -> Result<WindConditions> {
     let pm = robj_to_named_map(params)?;
     let in_params = pm.contains_key("base_wind_speed") || pm.contains_key("base_wind_direction");
     if !wind.is_null() {
@@ -266,11 +272,27 @@ fn mc_base_wind(wind: &Robj, params: &Robj, p: &MonteCarloParams) -> Result<Wind
         }
         return robj_to_wind_conditions(wind);
     }
-    Ok(WindConditions {
+    // Without `wind`, the inputs list's own wind_speed / wind_angle are the base wind, as in
+    // every other solve (they used to be dropped). Beside params' base wind it is given twice.
+    let from_inputs = inputs_wind(inputs)?;
+    if in_params {
+        if from_inputs.is_some() {
+            return Err(err_msg(
+                "give the base wind once: either params$base_wind_speed / \
+                 params$base_wind_direction or the inputs' wind_speed / wind_angle, not both",
+            ));
+        }
+        return Ok(WindConditions {
+            speed: p.base_wind_speed,
+            direction: p.base_wind_direction,
+            vertical_speed: 0.0,
+        });
+    }
+    Ok(from_inputs.unwrap_or(WindConditions {
         speed: p.base_wind_speed,
         direction: p.base_wind_direction,
         vertical_speed: 0.0,
-    })
+    }))
 }
 
 // --- Monte Carlo ---
@@ -295,7 +317,7 @@ fn rust_run_monte_carlo(
         inp.altitude = a.altitude;
     }
     let p = robj_to_mc_params(&params)?;
-    let w = mc_base_wind(&wind, &params, &p)?;
+    let w = mc_base_wind(&wind, &params, &p, &inputs)?;
     let seed_u64 = match opt_f64(seed) {
         Some(s) => Some(f64_to_u64(s, "seed")?),
         None => None,
@@ -332,7 +354,7 @@ fn rust_run_monte_carlo_adaptive(
         inp.altitude = a.altitude;
     }
     let p = robj_to_mc_params(&params)?;
-    let w = mc_base_wind(&wind, &params, &p)?;
+    let w = mc_base_wind(&wind, &params, &p, &inputs)?;
     let conv = robj_to_mc_convergence(&convergence)?;
     let seed_u64 = f64_to_u64(seed, "seed")?;
     let report = cli_api::run_monte_carlo_adaptive_seeded_with_station_presence(

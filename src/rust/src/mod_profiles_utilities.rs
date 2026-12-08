@@ -151,9 +151,9 @@ fn rust_calculate_lead(
     range_m: f64,
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = robj_to_wind_conditions(&wind)?;
-    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+    let w = resolve_wind(&wind, &inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
     let sol = moving_target::calculate_lead_with_station_presence(
         inp, w, a, speed_mps, angle_deg, range_m, presence,
     )

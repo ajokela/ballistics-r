@@ -33,11 +33,14 @@ horizontal target range ends the flight); kept for compatibility.}
 \code{pressure_hpa} (station pressure, hPa), \code{humidity_percent} (0 to 100, default 50) and
 \code{altitude_m} (default 0), where an omitted temperature or pressure is the standard (ICAO)
 value at that altitude; or uniform air, a list of \code{density_kg_m3} and
-\code{speed_of_sound_mps}. \code{NULL} is sea-level standard air (15 °C, 1013.25 hPa, 50 \%).}
+\code{speed_of_sound_mps}. Left out, the air \code{inputs} names (\code{altitude}, \code{temperature},
+\code{pressure}, \code{humidity_percent}, resolved the same way), or sea-level standard air (15 °C,
+1013.25 hPa, 50 \%) if it names none.}
 
 \item{wind_segments}{Optional wind segments (\code{speed_kmh}, \code{angle_deg}, \code{until_m}, optional
 \code{vertical_mps}); see \link{wind_segments}. A segment with a speed beside \code{inputs}'
-\code{wind_layers} is an error: the layers are the wind.}
+\code{wind_layers} is an error: the layers are the wind. Left out, the wind \code{inputs} names
+(\code{wind_speed}, \code{wind_angle}) blows over the whole flight, or none if it names neither.}
 
 \item{atmo_segments}{Optional air that changes with range: a \code{data.frame} of
 \code{temperature_c}, \code{pressure_hpa}, \code{humidity_percent} and \code{until_m}.}

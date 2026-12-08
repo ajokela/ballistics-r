@@ -29,7 +29,9 @@ the right, pi = tailwind, 3*pi/2 = from the left. Default 0. Not converted by \c
 \item \code{vertical_speed}: vertical wind (same unit as \code{speed}). Positive = updraft. Default 0.
 }
 
-Give the base wind here or in \code{params}, not both (that is an error).}
+Give the base wind here, in \code{params} or in \code{inputs} (\code{wind_speed}, \code{wind_angle}). Here
+and in \code{params} both is an error, and so is \code{params} and \code{inputs} both; given here, it is
+flown instead of the inputs' wind.}
 
 \item{atmosphere}{Optional base air, a list with \code{temperature} (degrees C metric, F
 imperial), \code{pressure} (station, i.e. absolute, pressure: hPa metric, inHg imperial),

@@ -7,8 +7,8 @@
 stability_coefficient(
   inputs = ballistic_inputs(),
   altitude_m = 0,
-  temperature_c = 15,
-  pressure_hpa = 1013.25,
+  temperature_c = NULL,
+  pressure_hpa = NULL,
   density_ratio = 1
 )
 }
@@ -25,9 +25,11 @@ here). Fields used:
 
 \item{altitude_m}{Altitude in metres. Ignored.}
 
-\item{temperature_c}{Temperature, degrees Celsius.}
+\item{temperature_c}{Temperature, degrees Celsius. Left out, the air \code{inputs} names (its
+\code{temperature}, or the standard value at its \code{altitude}), or 15 °C if it names none.}
 
-\item{pressure_hpa}{Absolute station pressure, in hPa.}
+\item{pressure_hpa}{Absolute station pressure, in hPa. Left out, the air \code{inputs} names (its
+\code{pressure}, or the standard value at its \code{altitude}), or 1013.25 hPa if it names none.}
 
 \item{density_ratio}{Ignored: the engine's Miller correction reads only the temperature and
 pressure. Kept for compatibility.}

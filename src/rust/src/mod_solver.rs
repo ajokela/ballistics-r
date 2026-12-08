@@ -14,7 +14,7 @@ use ballistics_engine::solve_json::{self, SolveRequestV1};
 use ballistics_engine::solve_v1;
 use ballistics_engine::trajectory_integration::{self, TrajectoryParams};
 use ballistics_engine::trajectory_sampling::{self, TrajectoryData, TrajectoryOutputs};
-use ballistics_engine::wind::WindSock;
+use ballistics_engine::wind::{self, WindSegment, WindSock};
 use ballistics_engine::DragModel;
 use extendr_api::prelude::*;
 use extendr_api::Result;
@@ -32,9 +32,9 @@ impl BallisticsSolver {
     /// Construct a `TrajectorySolver` from R named lists (`inputs`, `wind`, `atmosphere`).
     pub fn new(inputs: Robj, wind: Robj, atmosphere: Robj) -> Result<Self> {
         let mut inp = robj_to_ballistic_inputs(&inputs)?;
-        let w = robj_to_wind_conditions(&wind)?;
-        let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-        sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+        let w = resolve_wind(&wind, &inputs)?;
+        let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+        sync_powder_air_temperature(&mut inp, air_given, &a, presence);
         let solver = TrajectorySolver::new_with_station_presence(inp, w, a, presence);
         Ok(Self {
             inner: solver,
@@ -139,9 +139,9 @@ fn rust_solve_trajectory(
     atmo_segments: Robj,
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = robj_to_wind_conditions(&wind)?;
-    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+    let w = resolve_wind(&wind, &inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
     let mut solver = TrajectorySolver::new_with_station_presence(inp, w, a, presence);
     if let Some(r) = opt_f64(max_range_m) {
         solver.set_max_range(r);
@@ -246,9 +246,9 @@ fn rust_calculate_zero_angle(
 ) -> Result<f64> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
     let target_height_m = zero_target_height_m(&inp, target_height_m);
-    let w = robj_to_wind_conditions(&wind)?;
-    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+    let w = resolve_wind(&wind, &inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
     let res = if resolved {
         cli_api::calculate_zero_angle_with_resolved_conditions(
             inp,
@@ -283,9 +283,9 @@ fn rust_calculate_zero_range_from_angle(
 ) -> Result<Robj> {
     let mut inp = robj_to_ballistic_inputs(&inputs)?;
     let target_height_m = zero_target_height_m(&inp, target_height_m);
-    let w = robj_to_wind_conditions(&wind)?;
-    let (a, presence) = robj_to_atmosphere_with_presence(&atmosphere)?;
-    sync_powder_air_temperature(&mut inp, &atmosphere, &a, presence);
+    let w = resolve_wind(&wind, &inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
     let res = if resolved {
         cli_api::calculate_zero_range_from_angle_with_resolved_conditions(
             inp,
@@ -436,6 +436,20 @@ pub fn robj_to_kernel_atmosphere(robj: &Robj) -> Result<KernelAtmosphere> {
     Ok(KernelAtmosphere::Station(sa))
 }
 
+/// The kernels' air by the rule every solve follows: the `atmosphere` argument when it is
+/// given; otherwise the air the inputs list names (`altitude`, `temperature`, `pressure`,
+/// `humidity_percent`), resolved and built as `TrajectorySolver` builds it (they used to be
+/// dropped for sea-level standard air); otherwise sea-level standard air.
+pub fn resolve_kernel_atmosphere(atmosphere: &Robj, inputs: &Robj) -> Result<KernelAtmosphere> {
+    if atmosphere.is_null() {
+        if let Some((a, presence)) = inputs_air(inputs)? {
+            let sa = a.station_air(presence).map_err(|e| err_msg(e.to_string()))?;
+            return Ok(KernelAtmosphere::Station(sa));
+        }
+    }
+    robj_to_kernel_atmosphere(atmosphere)
+}
+
 /// Fast fixed-step trajectory integration (`fast_trajectory::fast_integrate_with_segments`).
 #[extendr]
 fn rust_fast_integrate(
@@ -456,8 +470,18 @@ fn rust_fast_integrate(
     // entered wind) comes back as the launch point alone. Refuse it here, in the engine's words.
     ballistics_engine::wind_shear::validate_wind_shear_inputs(&inp)
         .map_err(|e| err_msg(e.to_string()))?;
+    // Without wind segments, the inputs list's own wind_speed / wind_angle blow over the whole
+    // flight, as in every solve (they used to be dropped).
     let segments = if wind_segments.is_null() {
-        None
+        match inputs_wind(&inputs)? {
+            Some(w) if w.speed != 0.0 => Some(vec![WindSegment {
+                speed_kmh: w.speed * 3.6,
+                angle_deg: w.direction.to_degrees(),
+                until_m: f64::MAX,
+                vertical_mps: 0.0,
+            }]),
+            _ => None,
+        }
     } else {
         Some(parse_wind_segments(&wind_segments)?)
     };
@@ -473,7 +497,7 @@ fn rust_fast_integrate(
         ));
     }
     let state = get_vec6(&initial_state, "initial_state")?;
-    let ka = robj_to_kernel_atmosphere(&atmosphere)?;
+    let ka = resolve_kernel_atmosphere(&atmosphere, &inputs)?;
     let atmo_sock = if atmo_segments.is_null() {
         None
     } else {
@@ -545,7 +569,7 @@ fn rust_fast_integrate(
 #[extendr]
 fn rust_aerodynamic_jump_launch_offset_rad(inputs: Robj, atmosphere: Robj) -> Result<f64> {
     let inp = robj_to_ballistic_inputs(&inputs)?;
-    let ka = robj_to_kernel_atmosphere(&atmosphere)?;
+    let ka = resolve_kernel_atmosphere(&atmosphere, &inputs)?;
     Ok(fast_trajectory::aerodynamic_jump_launch_offset_rad(&inp, &ka))
 }
 
@@ -700,12 +724,16 @@ fn rust_compute_derivatives(
     let p = get_vec3(&pos, "pos")?;
     let v = get_vec3(&vel, "vel")?;
     let inp = robj_to_ballistic_inputs(&inputs)?;
+    // Without a wind vector, the inputs list's own wind_speed / wind_angle, as in every solve.
     let w = if wind_vector.is_null() {
-        Vector3::zeros()
+        match inputs_wind(&inputs)? {
+            Some(iw) => wind::wind_vector(iw.speed, iw.direction, 0.0),
+            None => Vector3::zeros(),
+        }
     } else {
         get_vec3(&wind_vector, "wind_vector")?
     };
-    let ka = robj_to_kernel_atmosphere(&atmosphere)?;
+    let ka = resolve_kernel_atmosphere(&atmosphere, &inputs)?;
     let omega = if omega_vector.is_null() {
         None
     } else {

@@ -835,9 +835,12 @@ dial_plan <- function(request) {
 #'   and `dsf`, both required and without a unit. `mach` must be above 0 and below 1.2, `dsf`
 #'   above 0.5 and below 2, and there can be at most 6 points. How they are read between
 #'   points is described under [dsf_table()].
-#' @param wind Optional wind list from [wind_conditions()] (SI units), or `NULL`.
+#' @param wind Optional wind list from [wind_conditions()] (SI units), or `NULL`. Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
 #' @param atmosphere Optional atmosphere list from [atmospheric_conditions()] (SI units), or
-#'   `NULL`.
+#'   `NULL`. Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @param max_range_m Maximum range to integrate to, in metres (default 1500).
 #' @return An object of class `"ballistics_trajectory"` in metric units, the same object
 #'   [solve_trajectory()] returns (see that page for its fields), with the DSF-adjusted drops.

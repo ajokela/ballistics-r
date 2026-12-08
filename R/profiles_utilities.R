@@ -319,10 +319,14 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #' @param range Distance to the target: metres when `units = "metric"`, yards when
 #'   `"imperial"` (default 500).
 #' @param wind Optional `WindConditions` list. Its `speed` and `vertical_speed` are in m/s
-#'   (metric) or mph (imperial). See [wind_conditions()] for the other fields.
+#'   (metric) or mph (imperial). See [wind_conditions()] for the other fields. Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
 #' @param atmosphere Optional `AtmosphericConditions` list. `temperature` is in degrees C
 #'   (metric) or F (imperial), `pressure` in hPa (metric) or inHg (imperial), `altitude` in
 #'   metres (metric) or feet (imperial) and `humidity` is a percent from 0 to 100 in both.
+#'   Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @param units Unit system of the inputs above: `"metric"` (the default) or `"imperial"`.
 #'   The returned `_m` and `time_of_flight_s` values are the same in both.
 #' @return A named list. Positive lead means hold in the target's direction of travel. It is

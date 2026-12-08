@@ -112,7 +112,9 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'     the right, pi = tailwind, 3*pi/2 = from the left. Default 0. Not converted by `units`.
 #'   * `vertical_speed`: vertical wind (same unit as `speed`). Positive = updraft. Default 0.
 #'
-#'   Give the base wind here or in `params`, not both (that is an error).
+#'   Give the base wind here, in `params` or in `inputs` (`wind_speed`, `wind_angle`). Here
+#'   and in `params` both is an error, and so is `params` and `inputs` both; given here, it is
+#'   flown instead of the inputs' wind.
 #' @param atmosphere Optional base air, a list with `temperature` (degrees C metric, F
 #'   imperial), `pressure` (station, i.e. absolute, pressure: hPa metric, inHg imperial),
 #'   `humidity` (relative humidity, 0 to 100 percent in both systems; `humidity_percent` is
@@ -225,7 +227,9 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
 #'   radians, degrees C, hPa). Set `muzzle_angle` yourself to aim.
 #' @param wind Optional base wind list in SI: `speed` (m/s), `direction` (radians,
 #'   wind-FROM: 0 = headwind, pi/2 = from the right) and `vertical_speed` (m/s, positive =
-#'   updraft). Give the base wind here or in `params`, not both.
+#'   updraft). Give the base wind here, in `params` or in `inputs` (`wind_speed`,
+#'   `wind_angle`). Here and in `params` both is an error, and so is `params` and `inputs`
+#'   both; given here, it is flown instead of the inputs' wind.
 #' @param atmosphere Optional base air list in SI: `temperature` (degrees C), `pressure`
 #'   (station pressure, hPa), `humidity` (0 to 100 percent) and `altitude` (m).
 #' @param params Named list of the spreads, as for [run_monte_carlo()] but all in SI:

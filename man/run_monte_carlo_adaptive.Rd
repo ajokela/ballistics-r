@@ -21,7 +21,9 @@ radians, degrees C, hPa). Set \code{muzzle_angle} yourself to aim.}
 
 \item{wind}{Optional base wind list in SI: \code{speed} (m/s), \code{direction} (radians,
 wind-FROM: 0 = headwind, pi/2 = from the right) and \code{vertical_speed} (m/s, positive =
-updraft). Give the base wind here or in \code{params}, not both.}
+updraft). Give the base wind here, in \code{params} or in \code{inputs} (\code{wind_speed},
+\code{wind_angle}). Here and in \code{params} both is an error, and so is \code{params} and \code{inputs}
+both; given here, it is flown instead of the inputs' wind.}
 
 \item{atmosphere}{Optional base air list in SI: \code{temperature} (degrees C), \code{pressure}
 (station pressure, hPa), \code{humidity} (0 to 100 percent) and \code{altitude} (m).}

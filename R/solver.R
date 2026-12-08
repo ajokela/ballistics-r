@@ -15,12 +15,13 @@
 #' is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
 #' `-b` without `--drag-model` as G1.)
 #'
-#' The air and the wind of a shot are not read from this list by [solve_trajectory()],
-#' [calculate_zero_angle()], [calculate_lead()] or [ballistics_solver()]: they fly their own
-#' `atmosphere` and `wind` arguments (standard sea-level air and no wind when left out), so an
-#' `altitude`, `temperature`, `pressure`, `humidity_percent`, `wind_speed` or `wind_angle`
-#' given here changes nothing in them. Give the air with [atmospheric_conditions()] and the
-#' wind with [wind_conditions()].
+#' The air and the wind of a shot can be given here: `altitude`, `temperature`, `pressure`,
+#' `humidity_percent`, `wind_speed` and `wind_angle`. Every function that takes this list
+#' beside an `atmosphere` or `wind` argument flies them when that argument is left out, and
+#' flies the argument instead when it is given (so [atmospheric_conditions()] and
+#' [wind_conditions()] still override the list). A `temperature` or `pressure` given here is a
+#' reading and flies as given; one left out is the standard (ICAO) value at the `altitude`, as
+#' in [atmospheric_conditions()]. In 0.52.0 and earlier the solves dropped these fields.
 #'
 #' @param bc_value Ballistic coefficient, for the drag model `bc_type`. Give `bc_type` with
 #'   it: `bc_value` without `bc_type` is an error. Left out together with `bc_type`, 0.5 (G1).
@@ -271,8 +272,12 @@ atmospheric_conditions <- function(temperature = NULL,
 #'   at that Mach number and speed, or `NULL` without the bullet's mass and diameter.
 #'
 #' @param inputs List of ballistic inputs, metric (see [ballistic_inputs()]).
-#' @param wind Optional wind, metric: [wind_conditions()] with `speed` in m/s.
+#' @param wind Optional wind, metric: [wind_conditions()] with `speed` in m/s. Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
 #' @param atmosphere Optional air, metric: [atmospheric_conditions()] in °C, hPa and metres.
+#'   Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @return An external pointer handle of class `"BallisticsSolver"`.
 #' @examples
 #' # Everything is SI. The .308 175 gr load (G7 0.262, 2650 fps, 1.5 in sight height):
@@ -303,8 +308,12 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #' a `points` `data.frame` (and `sampled_points` when sampling is enabled).
 #'
 #' @param inputs List of ballistic inputs (see [ballistic_inputs()]).
-#' @param wind Optional list of wind conditions (see [wind_conditions()]).
+#' @param wind Optional list of wind conditions (see [wind_conditions()]). Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
 #' @param atmosphere Optional list of atmospheric conditions (see [atmospheric_conditions()]).
+#'   Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @param max_range Where the solve stops (m in metric, yd in imperial). Default 1000: 1000 m
 #'   in metric and 1000 yd in imperial, as the CLI's `trajectory --max-range`.
 #' @param time_step Optional integration time step in seconds.
@@ -641,8 +650,12 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #'   `target_distance`, positive above it (m in metric, in in imperial). `0` (the default)
 #'   zeroes on the line of sight, as the CLI's `zero --target-height` does; `NULL` means `0`.
 #'   To zero high or low, give the offset here or set `inputs$zero_poi_vertical_m`.
-#' @param wind Optional wind conditions list.
-#' @param atmosphere Optional atmospheric conditions list.
+#' @param wind Optional wind conditions list (see [wind_conditions()]). Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
+#' @param atmosphere Optional atmospheric conditions list (see [atmospheric_conditions()]).
+#'   Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @param resolved Logical; if `TRUE`, treats `atmosphere` as already resolved.
 #' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Numeric scalar: the zero angle in radians. Multiply by `1000` for mrad, by
@@ -678,8 +691,12 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #' @param target_height Height relative to the line of sight whose crossings are wanted,
 #'   positive above it (m in metric, in in imperial). `0` (the default) finds the
 #'   line-of-sight crossings, as the CLI's `zero --from-angle` does; `NULL` means `0`.
-#' @param wind Optional wind conditions list.
-#' @param atmosphere Optional atmospheric conditions list.
+#' @param wind Optional wind conditions list (see [wind_conditions()]). Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
+#'   neither. Given, it is flown instead of the list's.
+#' @param atmosphere Optional atmospheric conditions list (see [atmospheric_conditions()]).
+#'   Left out, the air `inputs` names (`altitude`, `temperature`, `pressure`,
+#'   `humidity_percent`), or standard sea-level air if it names none. Given, it is flown
+#'   instead of the list's.
 #' @param resolved Logical; treat atmosphere as already resolved.
 #' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Named list with the near and far zero crossings: `near_m` and `far_m` in metric,
@@ -888,10 +905,13 @@ resolve_powder_velocity <- function(base_velocity_mps,
 #'   `pressure_hpa` (station pressure, hPa), `humidity_percent` (0 to 100, default 50) and
 #'   `altitude_m` (default 0), where an omitted temperature or pressure is the standard (ICAO)
 #'   value at that altitude; or uniform air, a list of `density_kg_m3` and
-#'   `speed_of_sound_mps`. `NULL` is sea-level standard air (15 °C, 1013.25 hPa, 50 %).
+#'   `speed_of_sound_mps`. Left out, the air `inputs` names (`altitude`, `temperature`,
+#'   `pressure`, `humidity_percent`, resolved the same way), or sea-level standard air (15 °C,
+#'   1013.25 hPa, 50 %) if it names none.
 #' @param wind_segments Optional wind segments (`speed_kmh`, `angle_deg`, `until_m`, optional
 #'   `vertical_mps`); see [wind_segments]. A segment with a speed beside `inputs`'
-#'   `wind_layers` is an error: the layers are the wind.
+#'   `wind_layers` is an error: the layers are the wind. Left out, the wind `inputs` names
+#'   (`wind_speed`, `wind_angle`) blows over the whole flight, or none if it names neither.
 #' @param atmo_segments Optional air that changes with range: a `data.frame` of
 #'   `temperature_c`, `pressure_hpa`, `humidity_percent` and `until_m`.
 #' @param query_times Optional numeric vector of times (s) at which to interpolate the state.
@@ -949,7 +969,8 @@ fast_integrate <- function(inputs = ballistic_inputs(),
 #'   (m), `twist_rate` (inches per turn) and `is_twist_right`, `bullet_mass` (kg),
 #'   `muzzle_velocity` (m/s), and the crosswind from `wind_speed` (m/s) and `wind_angle`
 #'   (radians, the direction the wind blows FROM: `pi / 2` = from the right).
-#' @param atmosphere Optional air, as in [fast_integrate()]; `NULL` is sea-level standard air.
+#' @param atmosphere Optional air, as in [fast_integrate()]: left out, the air `inputs` names,
+#'   or sea-level standard air if it names none.
 #'   Only the temperature and pressure matter (they change the stability).
 #' @return Numeric scalar: the launch angle offset in radians, positive up. Multiply by `1000`
 #'   for mil or by `180 / pi * 60` for MOA. It is 0 when `enable_aerodynamic_jump` is not
@@ -1046,8 +1067,10 @@ integrate_trajectory <- function(initial_state,
 #' @param vel Length-3 numeric vector `c(vx, vy, vz)` (m/s).
 #' @param inputs Ballistic inputs list, metric (see [ballistic_inputs()]).
 #' @param wind_vector Optional length-3 air velocity `c(x, y, z)` in m/s (x downrange, y up,
-#'   z right), as [wind_vector()] returns it.
-#' @param atmosphere Optional air, as in [fast_integrate()].
+#'   z right), as [wind_vector()] returns it. Left out, the wind `inputs` names (`wind_speed`,
+#'   `wind_angle`), or no wind if it names neither.
+#' @param atmosphere Optional air, as in [fast_integrate()]: left out, the air `inputs` names,
+#'   or sea-level standard air if it names none.
 #' @param bc_used Effective ballistic coefficient to apply, in the drag model
 #'   `inputs[["bc_type"]]`. Left out, the BC of `inputs` (0.5 if it has none). Given, it
 #'   needs an `inputs` that names its `bc_type`, or it is an error.

@@ -45,8 +45,10 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #'
 #'   The list is NOT unit-converted here: pass SI values even if you built it for imperial use. A
 #'   twist rate of 0 gives Sg `0`.
-#' @param temp_c Air temperature in degrees Celsius.
-#' @param press_hpa Absolute station pressure in hPa.
+#' @param temp_c Air temperature in degrees Celsius. Left out, the air `inputs` names (its
+#'   `temperature`, or the standard value at its `altitude`), or 15 °C if it names none.
+#' @param press_hpa Absolute station pressure in hPa. Left out, the air `inputs` names (its
+#'   `pressure`, or the standard value at its `altitude`), or 1013.25 hPa if it names none.
 #' @return A single number: Miller's Sg (no unit). Above 1 is stable; 1.5 or more is good.
 #' @examples
 #' # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
@@ -59,7 +61,7 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #' effective_sg(inp)                                  # 15 C, 1013.25 hPa: about 2.42
 #' effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
 #' @export
-effective_sg <- function(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1013.25) {
+effective_sg <- function(inputs = ballistic_inputs(), temp_c = NULL, press_hpa = NULL) {
   rust_effective_sg_from_inputs(inputs, temp_c, press_hpa)
 }
 
@@ -1099,8 +1101,10 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #'   * `twist_rate`: inches per turn (its sign is ignored).
 #'   * `muzzle_velocity`: m/s.
 #' @param altitude_m Altitude in metres. Ignored.
-#' @param temperature_c Temperature, degrees Celsius.
-#' @param pressure_hpa Absolute station pressure, in hPa.
+#' @param temperature_c Temperature, degrees Celsius. Left out, the air `inputs` names (its
+#'   `temperature`, or the standard value at its `altitude`), or 15 °C if it names none.
+#' @param pressure_hpa Absolute station pressure, in hPa. Left out, the air `inputs` names (its
+#'   `pressure`, or the standard value at its `altitude`), or 1013.25 hPa if it names none.
 #' @param density_ratio Ignored: the engine's Miller correction reads only the temperature and
 #'   pressure. Kept for compatibility.
 #' @return Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
@@ -1117,8 +1121,8 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #' @export
 stability_coefficient <- function(inputs = ballistic_inputs(),
                                   altitude_m = 0,
-                                  temperature_c = 15,
-                                  pressure_hpa = 1013.25,
+                                  temperature_c = NULL,
+                                  pressure_hpa = NULL,
                                   density_ratio = 1.0) {
   rust_compute_stability_coefficient(inputs, altitude_m, temperature_c, pressure_hpa, density_ratio)
 }

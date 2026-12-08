@@ -13,7 +13,8 @@ aerodynamic_jump_launch_offset(inputs = ballistic_inputs(), atmosphere = NULL)
 \code{muzzle_velocity} (m/s), and the crosswind from \code{wind_speed} (m/s) and \code{wind_angle}
 (radians, the direction the wind blows FROM: \code{pi / 2} = from the right).}
 
-\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}; \code{NULL} is sea-level standard air.
+\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}: left out, the air \code{inputs} names,
+or sea-level standard air if it names none.
 Only the temperature and pressure matter (they change the stability).}
 }
 \value{

@@ -26,9 +26,13 @@ line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the C
 zeroes on the line of sight, as the CLI's \code{zero --target-height} does; \code{NULL} means \code{0}.
 To zero high or low, give the offset here or set \code{inputs$zero_poi_vertical_m}.}
 
-\item{wind}{Optional wind conditions list.}
+\item{wind}{Optional wind conditions list (see \code{\link[=wind_conditions]{wind_conditions()}}). Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
+neither. Given, it is flown instead of the list's.}
 
-\item{atmosphere}{Optional atmospheric conditions list.}
+\item{atmosphere}{Optional atmospheric conditions list (see \code{\link[=atmospheric_conditions]{atmospheric_conditions()}}).
+Left out, the air \code{inputs} names (\code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}), or standard sea-level air if it names none. Given, it is flown
+instead of the list's.}
 
 \item{resolved}{Logical; if \code{TRUE}, treats \code{atmosphere} as already resolved.}
 

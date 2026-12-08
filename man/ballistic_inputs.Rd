@@ -157,12 +157,13 @@ build yourself that holds \code{bc_value}, \code{bc_segments} or \code{bc_segmen
 is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
 \code{-b} without \code{--drag-model} as G1.)
 
-The air and the wind of a shot are not read from this list by \code{\link[=solve_trajectory]{solve_trajectory()}},
-\code{\link[=calculate_zero_angle]{calculate_zero_angle()}}, \code{\link[=calculate_lead]{calculate_lead()}} or \code{\link[=ballistics_solver]{ballistics_solver()}}: they fly their own
-\code{atmosphere} and \code{wind} arguments (standard sea-level air and no wind when left out), so an
-\code{altitude}, \code{temperature}, \code{pressure}, \code{humidity_percent}, \code{wind_speed} or \code{wind_angle}
-given here changes nothing in them. Give the air with \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} and the
-wind with \code{\link[=wind_conditions]{wind_conditions()}}.
+The air and the wind of a shot can be given here: \code{altitude}, \code{temperature}, \code{pressure},
+\code{humidity_percent}, \code{wind_speed} and \code{wind_angle}. Every function that takes this list
+beside an \code{atmosphere} or \code{wind} argument flies them when that argument is left out, and
+flies the argument instead when it is given (so \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} and
+\code{\link[=wind_conditions]{wind_conditions()}} still override the list). A \code{temperature} or \code{pressure} given here is a
+reading and flies as given; one left out is the standard (ICAO) value at the \code{altitude}, as
+in \code{\link[=atmospheric_conditions]{atmospheric_conditions()}}. In 0.52.0 and earlier the solves dropped these fields.
 }
 \examples{
 # A .308 175 gr load: G7 BC 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd.

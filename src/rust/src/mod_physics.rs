@@ -169,10 +169,27 @@ fn rust_litz_drift_meters(sg: Doubles, t_s: Doubles, is_twist_right: bool) -> Re
     Ok(Doubles::from_values(out))
 }
 
+/// The air a stability call reads: a temperature (°C) or pressure (hPa) argument that is given
+/// wins; one left out (`NULL`) is the air the inputs list names, resolved as every solve
+/// resolves it (a named reading as given, an omitted one the ICAO value at its `altitude`);
+/// without either, 15 °C and 1013.25 hPa. The list's air used to be dropped here.
+fn stability_air(inputs: &Robj, temp_c: Nullable<f64>, press_hpa: Nullable<f64>) -> Result<(f64, f64)> {
+    let (t_in, p_in) = match inputs_air(inputs)? {
+        Some((a, presence)) => a.resolved_station(presence),
+        None => (15.0, 1013.25),
+    };
+    Ok((opt_f64(temp_c).unwrap_or(t_in), opt_f64(press_hpa).unwrap_or(p_in)))
+}
+
 #[extendr]
-fn rust_effective_sg_from_inputs(inputs: Robj, temp_c: f64, press_hpa: f64) -> Result<f64> {
+fn rust_effective_sg_from_inputs(
+    inputs: Robj,
+    temp_c: Nullable<f64>,
+    press_hpa: Nullable<f64>,
+) -> Result<f64> {
     let inp = robj_to_ballistic_inputs(&inputs)?;
-    Ok(spin_drift::effective_sg_from_inputs(&inp, temp_c, press_hpa))
+    let (t, p) = stability_air(&inputs, temp_c, press_hpa)?;
+    Ok(spin_drift::effective_sg_from_inputs(&inp, t, p))
 }
 
 #[extendr]
@@ -887,14 +904,15 @@ fn rust_quick_drop_estimate(
 fn rust_compute_stability_coefficient(
     inputs: Robj,
     altitude_m: f64,
-    temperature_c: f64,
-    pressure_hpa: f64,
+    temperature_c: Nullable<f64>,
+    pressure_hpa: Nullable<f64>,
     density_ratio: f64,
 ) -> Result<f64> {
     let inp = robj_to_ballistic_inputs(&inputs)?;
+    let (t, p) = stability_air(&inputs, temperature_c, pressure_hpa)?;
     Ok(stability::compute_stability_coefficient(
         &inp,
-        (altitude_m, temperature_c, pressure_hpa, density_ratio),
+        (altitude_m, t, p, density_ratio),
     ))
 }
 

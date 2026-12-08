@@ -119,7 +119,8 @@ measurement and is never scaled.
 }
 
 \examples{
-obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.15, 3.65, 6.7))  # drop in mil
+# Drops in mil from a 168 gr .308, G1 BC 0.475, that really leaves at 2680 fps
+obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.25, 4.45, 9.05))
 fit <- multi_observation_truing(obs, bc_input = 0.475)
 fit$fitted_mv_fps
 fit$observations

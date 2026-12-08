@@ -64,8 +64,8 @@ zero distance, positive up and right. Default 0, zeroed dead on.
 The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
 180 = tailwind, 270 = from the left. Default: no wind. A \code{wind_speed} given without a
 direction blows from 90, a full-value wind from the right, in \code{\link[=range_table]{range_table()}}, and from
-0, a headwind, in \code{\link[=come_ups]{come_ups()}}, so a come-ups wind column stays 0; each as the CLI's
-\code{range-table} and \code{come-ups}. Given neither, the CLI's \code{range-table} instead assumes
+0, a headwind, in \code{\link[=come_ups]{come_ups()}} and \code{\link[=pdf_card]{pdf_card()}}, so their wind column stays 0; each as
+the CLI's \code{range-table}, \code{come-ups} and \verb{trajectory -o pdf}. Given neither, the CLI's \code{range-table} instead assumes
 10 mph from 90; these functions fly no wind. \code{\link[=wind_card]{wind_card()}} ignores both.
 \item \code{wind_speeds}: \code{\link[=wind_card]{wind_card()}} only; the wind speeds to tabulate, one column each.
 \item \code{wind_angles_deg}: \code{\link[=wind_card]{wind_card()}} only; wind-from directions, default \code{90} (a full-value

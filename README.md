@@ -4,16 +4,18 @@
 [![R-CMD-check](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml)
 [![Release Binaries](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml)
 
-Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballistics-engine) Rust crate (v0.51.0) powered by [`extendr`](https://extendr.github.io/).
+Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballistics-engine) Rust crate (v0.52.0) powered by [`extendr`](https://extendr.github.io/).
 
 Runs natively in R and RStudio on **macOS (Apple Silicon & Intel)**, **Linux (`x86_64` & `aarch64`)**, and **Windows (`x86_64`, Rtools / UCRT)** with zero Python or CLI subprocess dependencies.
 
-> **If you installed 0.51.0, update to 0.51.0.1.** In 0.51.0, `solve_trajectory(auto_zero = TRUE)` and the zero solvers zeroed on the bore line instead of the line of sight, so auto-zeroed trajectories shot low by the sight height at the zero range and more with distance (with a 1.5 in sight height and a 100 yd zero: 1.5 in low at 100 yd, 15 in at 1000 yd). 0.51.0.1 fixes that and dozens of other bugs, so expect more to change than the zero:
+> **If you installed 0.51.0 or 0.51.0.1, update to 0.52.0.** It fixes results that disagreed with the CLI for the same load, so some numbers move, and some calls that ran now stop with an error:
 >
-> - **Some results move even without `auto_zero`.** Several functions now default to the CLI's 2 in sight height instead of 1.5 in, and Monte Carlo now fires from 1.5 m above the ground.
-> - **Some scripts that ran on 0.51.0 now stop with an error,** for example wind segments with unitless keys such as `speed`, unknown bullet types, and percentiles given as 50 instead of 0.5.
+> - **Zeroing.** `calculate_zero_angle()` and `calculate_zero_range()` read `target_height = 0` as the line of sight, as the CLI's `zero` does; in 0.51.0.1 an explicit `0` still meant the bore line (175 gr .308 at 2650 fps, G7 0.262, 1.5 in sight, 100 yd zero: 0.720 mrad, now the CLI's 1.137 mrad). A zero with Coriolis on leaves it out of the zero, as the CLI's does: in `solve_v1()`, shooting East at 45° N with a 100 yd zero, the 600 yd drop moves from 93.193 to 93.061 in.
+> - **Defaults give the CLI's answer.** In imperial a sight height left out is exactly 2 in (a 100 yd zero moves from 1.242065 to 1.251221 mrad); `solve_trajectory()` without `max_range` stops at 1000 yd in imperial instead of 1000 m; `enable_wind_shear = TRUE` alone flies the power law (a 10 mph crosswind at 1200 yd: -158.68 in, now -167.26 in); `use_powder_sensitivity = TRUE` alone applies 1 fps/°F from 70 °F; `range_table()` blows a wind given without a direction from the right.
+> - **Engine 0.52.0.** An uphill or downhill `solve_v1()` request zeroes on a level range, as the CLI does; a card's `zero_set_windage_bias_mil` dials the way its help says; `derive_dsf_point()` reaches the transonic ranges it refused. The wind shear models `"ekman_spiral"` and `"custom_layers"` now apply, as on the CLI, where they flew with no shear at all: a .308 launched at 10° to 2500 yd into a 10 mph headwind drifted 0 yd and now drifts -1.2951 yd at latitude 45 and +1.2951 yd at -45 (the wind aloft turns), and at 2° in a 10 mph crosswind its 1200 yd drift moves from -4.4077 to -4.6824 yd under `"ekman_spiral"` at either latitude. The new `wind_layers` input gives `"custom_layers"` its winds by height, as the CLI's `--wind-layer` (10 mph at the ground and 20 mph at 100 ft: -6.4038 yd at 1200 yd); the layers are the wind, so they are refused beside a wind speed or wind segments.
+> - **Newly erroring:** a ballistic coefficient given without its drag model, in every function that takes one (`bc_value` without `bc_type`, `bc` without `drag_model`); `"ekman_spiral"` without a `latitude` at least 5° from the equator, and `"custom_layers"` without `wind_layers`, with `enable_wind_shear = TRUE` (and such a profile in `wind_shear_at_altitude()`); a bare number as a target size (`"5"`; write `"circle:10"`). Unknown shear model names were already refused.
 >
-> [NEWS.md](NEWS.md) marks every such change **changed**; read it before rerunning old scripts. To update, run the install line below again in a fresh R session (one that has not loaded `ballistics`).
+> [NEWS.md](NEWS.md) lists every change with its numbers, marked **changed**, and starts with the calls that now error; read it before rerunning old scripts. To update, run the install line below again in a fresh R session (one that has not loaded `ballistics`).
 
 ## Features
 
@@ -47,11 +49,11 @@ Download the package archive matching your **OS**, **CPU architecture**, and **R
 
 | Platform | Architecture | File Format | Install Command in R / RStudio |
 | --- | --- | --- | --- |
-| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.51.0.1_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
-| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.51.0.1_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.51.0.1_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.51.0.1_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
-| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.51.0.1_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.52.0_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
+| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.52.0_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.52.0_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.52.0_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.52.0_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
 
 > **RStudio GUI:** You can also click **Tools → Install Packages… → Install from: Package Archive File (.zip; .tar.gz)** and browse to the downloaded file. (Note: on Linux, R's `type = "source"` invokes `R CMD INSTALL`, which automatically detects the precompiled binary tarball and unpacks it without compiling.)
 
@@ -64,7 +66,7 @@ Requires a C compiler (Xcode CLT on macOS, `build-essential` on Linux, Rtools on
 pak::pak("ajokela/ballistics-r")
 
 # From a downloaded source tarball:
-install.packages("ballistics_0.51.0.1.tar.gz", repos = NULL, type = "source")
+install.packages("ballistics_0.52.0.tar.gz", repos = NULL, type = "source")
 
 # Or from a local checkout:
 install.packages(".", repos = NULL, type = "source")
@@ -72,7 +74,7 @@ install.packages(".", repos = NULL, type = "source")
 
 ### Release & Local Build Scripts
 
-- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.51.0.1 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
+- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.52.0 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
 - **R-universe Registry:** Tracked via [`ajokela/ajokela.r-universe.dev`](https://github.com/ajokela/ajokela.r-universe.dev) and published at [https://ajokela.r-universe.dev](https://ajokela.r-universe.dev).
 - **Local package build scripts:**
   - `./scripts/build-macos-binary.sh` — builds and verifies the universal source tarball and host macOS `.tgz`.

@@ -1,4 +1,4 @@
-# ballistics (development version)
+# ballistics 0.52.0
 
 ## Newly erroring calls
 

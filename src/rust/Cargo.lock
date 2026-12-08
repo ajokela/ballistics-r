@@ -89,7 +89,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "ballistics"
-version = "0.51.0"
+version = "0.52.0"
 dependencies = [
  "ballistics-engine",
  "extendr-api",
@@ -100,9 +100,9 @@ dependencies = [
 
 [[package]]
 name = "ballistics-engine"
-version = "0.51.0"
+version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3f2b07e8c79841f0105304b1495c7c21a58f48438b54a99561aff124725825f"
+checksum = "09852d7b1020993e0f64d5d393f9d62b43a73c7ce48462219f4ad2e9a2cf5892"
 dependencies = [
  "dirs",
  "getrandom",

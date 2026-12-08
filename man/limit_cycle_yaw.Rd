@@ -31,3 +31,13 @@ The steady (equilibrium) yaw angle of a stable bullet, a magnitude. Crosswind do
 With both inertias it is \code{4 * Iy * Sg * g / (Ix * spin * velocity)}. Without them it uses a
 reference 175 grain .308 style projectile's inertias. It is 0 when \code{stability_factor} is below 1.
 }
+\examples{
+# Sg 2.42 at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin <- spin_rate(v, 10)$rad_s
+limit_cycle_yaw(velocity_mps = v, spin_rate_rad_s = spin, stability_factor = 2.42)
+# With this bullet's own inertias (.308, 175 gr, 1.24 in long)
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+limit_cycle_yaw(v, spin, 2.42, spin_inertia = moment_of_inertia(m, d, len),
+                transverse_inertia = transverse_moment_of_inertia(m, d, len))   # radians
+}

@@ -18,7 +18,7 @@ here). Fields used:
 \itemize{
 \item \code{bullet_mass}: kg.
 \item \code{bullet_diameter}: m.
-\item \code{bullet_length}: m.
+\item \code{bullet_length}: m (estimated when left out, as described above; 0 gives Sg \code{0}).
 \item \code{twist_rate}: inches per turn (its sign is ignored).
 \item \code{muzzle_velocity}: m/s.
 }}
@@ -37,6 +37,19 @@ Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good
 }
 \description{
 Miller stability at the muzzle, with the engine's muzzle-velocity correction and a dry-air
-temperature and pressure correction. Unlike \code{\link[=effective_sg]{effective_sg()}}, it does NOT estimate a missing
-bullet length: it returns 0 when the bullet length, diameter or twist rate is 0.
+temperature and pressure correction. A \code{bullet_length} left out of a list that gives
+\code{bullet_mass} or \code{bullet_diameter} is estimated from them when the list is read, as for
+\code{\link[=effective_sg]{effective_sg()}}. Unlike \code{\link[=effective_sg]{effective_sg()}}, it does NOT estimate a length you give as 0: it
+returns 0 when the bullet length, diameter or twist rate is 0.
+}
+\examples{
+# .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
+inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                        bullet_mass = 175 * 0.00006479891, # grains to kg
+                        muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+                        bullet_diameter = 0.308 * 0.0254,  # inches to m
+                        bullet_length = 1.24 * 0.0254,     # inches to m
+                        twist_rate = 10)                   # inches per turn (not converted)
+stability_coefficient(inp)                                           # about 2.42
+stability_coefficient(inp, temperature_c = -10, pressure_hpa = 850)  # cold, high: about 2.63
 }

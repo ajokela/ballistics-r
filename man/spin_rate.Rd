@@ -18,3 +18,9 @@ A named list with \code{rps} (revolutions per second) and \code{rad_s} (radians 
 \description{
 Compute bullet spin rate from velocity and barrel twist
 }
+\examples{
+# 2650 ft/s from a 1:10 in barrel
+s <- spin_rate(velocity_mps = 2650 * 0.3048, twist_rate_inches = 10)
+s$rps    # revolutions per second
+s$rad_s  # radians per second
+}

@@ -48,3 +48,13 @@ Despite the name, this is the Litz fit (see \code{\link[=litz_spin_drift]{litz_s
 compatibility. \code{muzzle_velocity_mps} and \code{air_density_kg_m3} must be above 0, or the result
 is 0, and the result is also 0 when \code{stability_factor} is 1 or below or the time is 0 or below.
 }
+\examples{
+# .308, 175 gr, 2650 ft/s, 1:10 in twist, Sg 2.42; at 1000 yd: 1.68 s and 1202 ft/s
+v0 <- 2650 * 0.3048                         # ft/s to m/s
+advanced_spin_drift(stability_factor = 2.42, time_of_flight_s = 1.68,
+                    velocity_mps = 1202 * 0.3048, muzzle_velocity_mps = v0,
+                    spin_rate_rad_s = spin_rate(v0, 10)$rad_s,
+                    caliber_m = 0.308 * 0.0254,           # inches to m
+                    mass_kg = 175 * 0.00006479891)        # grains to kg; result in metres
+litz_spin_drift(2.42, 1.68)                               # the same
+}

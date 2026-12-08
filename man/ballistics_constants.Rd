@@ -41,3 +41,9 @@ range from a bore angle).
 These are the fixed numbers the engine itself uses. They are for reference; changing nothing
 here changes the engine.
 }
+\examples{
+k <- ballistics_constants()
+k$G_ACCEL_MPS2           # m/s^2
+175 * k$GRAINS_TO_KG     # 175 grains in kg
+2650 * k$FPS_TO_MPS      # 2650 ft/s in m/s
+}

@@ -22,3 +22,15 @@ data frame, one row per range, in the CLI's column order. A wind card gets one
 \verb{wind_<speed>} column per wind speed and, when it has more than one wind angle, an
 \code{angle_deg} column. Units are in \code{x$units} (see \link{card_request}).
 }
+\examples{
+# .308, 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, 100 yd zero
+req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+            drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+            zero_distance = 100, start = 100, end = 1000, step = 100)
+card <- come_ups(req)
+df <- as.data.frame(card)
+df[c("range", "drop_adj", "velocity")]    # yd, MIL, fps
+card$units$elevation_adjustment            # the unit of drop_adj
+# A wind card: one wind_<speed> column per wind speed (mph)
+as.data.frame(wind_card(modifyList(req, list(wind_speeds = c(5, 10, 15)))))
+}

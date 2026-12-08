@@ -32,3 +32,14 @@ velocity and for temperature and pressure (a dry-air rule; humidity does not cha
 bullet length is missing or not above 0, it is estimated from the diameter and mass. This is the
 Sg the engine feeds to Litz spin drift.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
+inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                        bullet_mass = 175 * 0.00006479891, # grains to kg
+                        muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+                        bullet_diameter = 0.308 * 0.0254,  # inches to m
+                        bullet_length = 1.24 * 0.0254,     # inches to m
+                        twist_rate = 10)                   # inches per turn (not converted)
+effective_sg(inp)                                  # 15 C, 1013.25 hPa: about 2.42
+effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
+}

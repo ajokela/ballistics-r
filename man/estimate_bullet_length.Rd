@@ -18,3 +18,9 @@ Estimated bullet length, in metres.
 Assumes a bullet of constant density (7600 kg/m^3), and keeps the result between 1.2 and 6.5
 calibers long. It returns 0 for a diameter or mass of 0 or below.
 }
+\examples{
+# .308, 175 gr
+len <- estimate_bullet_length(diameter_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891)
+len            # metres
+len / 0.0254   # inches
+}

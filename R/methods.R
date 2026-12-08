@@ -21,6 +21,16 @@ print.ballistics_trajectory <- function(x, ...) {
 #'   the axis running downward so the curve falls as the bullet does), `"height"` (the
 #'   solver-frame height `y`), `"velocity"`, `"energy"` or `"windage"`.
 #' @param ... Passed to [graphics::plot()].
+#' @examples
+#' # .308, 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd
+#' inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                         muzzle_velocity = 2650, bullet_diameter = 0.308,
+#'                         sight_height = 1.5, target_distance = 100)
+#' # solve_trajectory() is metric by default; ask for imperial to plot in yd and in
+#' tr <- solve_trajectory(inp, max_range = 1000, units = "imperial", auto_zero = TRUE)
+#' plot(tr)                                  # drop below the line of sight (in) against yd
+#' plot(tr, y = "velocity")                  # fps
+#' plot(tr, y = "energy", col = "red", lwd = 2)
 #' @export
 plot.ballistics_trajectory <- function(x,
                                        y = c("drop", "height", "velocity", "energy", "windage"),
@@ -187,6 +197,17 @@ print.ballistics_wez <- function(x, ...) {
 #' @param row.names,optional Ignored; present for compatibility with [as.data.frame()].
 #' @param ... Ignored.
 #' @return A `data.frame`.
+#' @examples
+#' # .308, 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, 100 yd zero
+#' req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+#'             drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+#'             zero_distance = 100, start = 100, end = 1000, step = 100)
+#' card <- come_ups(req)
+#' df <- as.data.frame(card)
+#' df[c("range", "drop_adj", "velocity")]    # yd, MIL, fps
+#' card$units$elevation_adjustment            # the unit of drop_adj
+#' # A wind card: one wind_<speed> column per wind speed (mph)
+#' as.data.frame(wind_card(modifyList(req, list(wind_speeds = c(5, 10, 15)))))
 #' @export
 as.data.frame.ballistics_card <- function(x, row.names = NULL, optional = FALSE, ...) {
   speeds <- x[["wind_speeds"]]

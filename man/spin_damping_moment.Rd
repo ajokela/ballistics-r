@@ -33,3 +33,10 @@ Spin-damping moment, in newton-metres (zero or positive).
 \description{
 The twisting force of the air that slows a bullet's spin. It is a size (never negative).
 }
+\examples{
+# .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin_damping_moment(spin_rate_rad_s = spin_rate(v, 10)$rad_s, velocity_mps = v,
+                    air_density_kg_m3 = 1.225,
+                    caliber_m = 0.308 * 0.0254, length_m = 1.24 * 0.0254)  # N*m
+}

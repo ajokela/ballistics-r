@@ -40,3 +40,10 @@ Spin decay rate, in rad/s^2 (negative for a positive spin).
 How fast the air is slowing the spin right now. The sign is opposite to the spin, so a
 positive (right-hand) spin gives a negative rate.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin_decay_rate(spin_rate_rad_s = spin_rate(v, 10)$rad_s, velocity_mps = v,
+                air_density_kg_m3 = 1.225, mass_grains = 175,
+                caliber_inches = 0.308, length_inches = 1.24)  # rad/s^2, negative: slowing
+}

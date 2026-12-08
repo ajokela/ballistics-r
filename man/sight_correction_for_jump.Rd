@@ -19,11 +19,22 @@ and \code{horizontal_jump_moa} are used; a missing field counts as 0).}
 \item{sight_height_m}{Sight height, in metres. Not used; kept for compatibility.}
 }
 \value{
-A named list with \code{elevation_rad} (equal to \code{-vertical_jump_moa}, so a jump up gives a
-negative correction, meaning aim lower) and \code{windage_rad} (equal to \code{-horizontal_jump_moa}).
-Both are in RADIANS (the engine works in MOA; 1 MOA = pi / 10800 rad).
+A named list with \code{elevation_rad} (\code{-vertical_jump_moa} converted to radians, so a
+jump up gives a negative correction, meaning aim lower) and \code{windage_rad}
+(\code{-horizontal_jump_moa} converted to radians). Both are in RADIANS: 1 MOA = pi / 10800 rad,
+so multiply by \code{10800 / pi} for MOA.
 }
 \description{
 The aim change that cancels a jump: the opposite of the jump. It does not depend on the zero
 range or the sight height (both only need to be valid; a \code{zero_range_m} of 0 or below gives 0).
+}
+\examples{
+# The jump of a .308 175 gr at 2650 ft/s (1:10 in twist) in a 10 mph wind from the right
+v <- 2650 * 0.3048                                    # ft/s to m/s
+j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
+                      caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+                      twist_rate_calibers = 10 / 0.308)
+corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
+corr$elevation_rad                  # radians, negative: aim lower
+corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa
 }

@@ -27,3 +27,12 @@ Muzzle velocity corrected for how hot or cold the powder is. The result is
 \code{muzzle_velocity + powder_temp_sensitivity * (temperature - powder_temp)} when
 \code{use_powder_sensitivity} is \code{TRUE}, and the plain \code{muzzle_velocity} otherwise.
 }
+\examples{
+# 2650 ft/s measured at 70 F (the default), fired on a 20 F day, 1 fps per F (the default)
+inp <- ballistic_inputs(muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+                        temperature = (20 - 32) * 5 / 9,   # F to C
+                        use_powder_sensitivity = TRUE)
+adjusted_muzzle_velocity(inp) / 0.3048     # ft/s: 2600, as the CLI's `powder`
+inp$powder_temp_sensitivity <- 1.5 * 0.3048 * 9 / 5        # 1.5 fps per F, in m/s per C
+adjusted_muzzle_velocity(inp) / 0.3048     # 2575
+}

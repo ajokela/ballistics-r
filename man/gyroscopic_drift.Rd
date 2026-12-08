@@ -33,3 +33,9 @@ depends only on \code{stability_factor}, \code{time_s} and the twist hand. \code
 are accepted for compatibility and do not change the result. It is 0 when \code{stability_factor} is
 1 or below, or \code{time_s} is 0 or below.
 }
+\examples{
+# Sg 2.42 after 1.68 s of flight (a .308 175 gr at 2650 ft/s, to 1000 yd)
+gyroscopic_drift(stability_factor = 2.42, yaw_rad = 0, velocity_mps = 0, time_s = 1.68)
+gyroscopic_drift(2.42, 0, 0, 1.68, is_right_twist = FALSE)  # left-hand twist: to the left
+litz_spin_drift(2.42, 1.68)                                 # the same number
+}

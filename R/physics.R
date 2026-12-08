@@ -48,6 +48,16 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #' @param temp_c Air temperature in degrees Celsius.
 #' @param press_hpa Absolute station pressure in hPa.
 #' @return A single number: Miller's Sg (no unit). Above 1 is stable; 1.5 or more is good.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
+#' inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                         bullet_mass = 175 * 0.00006479891, # grains to kg
+#'                         muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+#'                         bullet_diameter = 0.308 * 0.0254,  # inches to m
+#'                         bullet_length = 1.24 * 0.0254,     # inches to m
+#'                         twist_rate = 10)                   # inches per turn (not converted)
+#' effective_sg(inp)                                  # 15 C, 1013.25 hPa: about 2.42
+#' effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
 #' @export
 effective_sg <- function(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1013.25) {
   rust_effective_sg_from_inputs(inputs, temp_c, press_hpa)
@@ -59,6 +69,11 @@ effective_sg <- function(inputs = ballistic_inputs(), temp_c = 15, press_hpa = 1
 #' @param twist_rate_inches Barrel twist in inches per turn (for a 1:10 barrel, `10`). A twist of 0
 #'   or less gives a spin rate of 0.
 #' @return A named list with `rps` (revolutions per second) and `rad_s` (radians per second).
+#' @examples
+#' # 2650 ft/s from a 1:10 in barrel
+#' s <- spin_rate(velocity_mps = 2650 * 0.3048, twist_rate_inches = 10)
+#' s$rps    # revolutions per second
+#' s$rad_s  # radians per second
 #' @export
 spin_rate <- function(velocity_mps, twist_rate_inches) {
   rust_calculate_spin_rate(velocity_mps, twist_rate_inches)
@@ -78,6 +93,14 @@ spin_rate <- function(velocity_mps, twist_rate_inches) {
 #' @param length_inches Bullet length, in inches.
 #' @param air_density_kg_m3 Air density, in kg/m^3 (default 1.225, standard sea-level air).
 #' @return A single number: the stability factor Sg (no unit). Above 1 is stable.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin <- spin_rate(v, 10)$rad_s
+#' dynamic_stability_spin(bullet_mass_grains = 175, velocity_mps = v, spin_rate_rad_s = spin,
+#'                        caliber_inches = 0.308, length_inches = 1.24)
+#' # Thinner air is more stable
+#' dynamic_stability_spin(175, v, spin, 0.308, 1.24, air_density_kg_m3 = 1.0)
 #' @export
 dynamic_stability_spin <- function(bullet_mass_grains, velocity_mps, spin_rate_rad_s,
                                    caliber_inches, length_inches, air_density_kg_m3 = 1.225) {
@@ -114,6 +137,15 @@ dynamic_stability_spin <- function(bullet_mass_grains, velocity_mps, spin_rate_r
 #' @return A named list with `yaw_rad` (the yaw of repose, radians, a magnitude) and
 #'   `convergence_rate` (1/s: positive means a disturbance dies out, negative means it grows; `0.1`
 #'   is returned when `pitch_rate_rad_s` is 0).
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' y <- yaw_of_repose(stability_factor = 2.42, velocity_mps = v,
+#'                    spin_rate_rad_s = spin_rate(v, 10)$rad_s, pitch_rate_rad_s = 0.5,
+#'                    caliber_inches = 0.308, length_inches = 1.24, mass_grains = 175,
+#'                    mach = v / 340.29)       # 340.29 m/s: the speed of sound at 15 C
+#' y$yaw_rad           # radians
+#' y$convergence_rate  # 1/s; positive, so a disturbance dies out
 #' @export
 yaw_of_repose <- function(stability_factor, velocity_mps, spin_rate_rad_s,
                           wind_velocity_mps = 0, pitch_rate_rad_s = 0,
@@ -141,6 +173,15 @@ yaw_of_repose <- function(stability_factor, velocity_mps, spin_rate_rad_s,
 #' @param time_s Time of flight, in seconds.
 #' @param mass_grains Bullet weight, in grains.
 #' @return Magnus drift component, in metres (not signed).
+#' @examples
+#' # .308, 175 gr at 2650 ft/s, 1:10 in twist, Sg 2.42, after 1.68 s (its flight to 1000 yd)
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin <- spin_rate(v, 10)$rad_s
+#' yaw <- yaw_of_repose(2.42, v, spin, caliber_inches = 0.308, length_inches = 1.24,
+#'                      mass_grains = 175)$yaw_rad
+#' magnus_drift(velocity_mps = v, spin_rate_rad_s = spin, yaw_rad = yaw,
+#'              air_density_kg_m3 = 1.225, caliber_inches = 0.308, time_s = 1.68,
+#'              mass_grains = 175)             # metres
 #' @export
 magnus_drift <- function(velocity_mps, spin_rate_rad_s, yaw_rad,
                          air_density_kg_m3, caliber_inches, time_s, mass_grains) {
@@ -164,6 +205,11 @@ magnus_drift <- function(velocity_mps, spin_rate_rad_s, yaw_rad,
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
 #' @return Gyroscopic drift in metres, positive to the right for a right-hand twist and negative
 #'   (left) for a left-hand twist.
+#' @examples
+#' # Sg 2.42 after 1.68 s of flight (a .308 175 gr at 2650 ft/s, to 1000 yd)
+#' gyroscopic_drift(stability_factor = 2.42, yaw_rad = 0, velocity_mps = 0, time_s = 1.68)
+#' gyroscopic_drift(2.42, 0, 0, 1.68, is_right_twist = FALSE)  # left-hand twist: to the left
+#' litz_spin_drift(2.42, 1.68)                                 # the same number
 #' @export
 gyroscopic_drift <- function(stability_factor, yaw_rad, velocity_mps, time_s, is_right_twist = TRUE) {
   rust_calculate_gyroscopic_drift(stability_factor, yaw_rad, velocity_mps, time_s, isTRUE(is_right_twist))
@@ -201,6 +247,14 @@ gyroscopic_drift <- function(stability_factor, yaw_rad, velocity_mps, time_s, is
 #'   * `yaw_convergence_rate`: 1/s; positive means a disturbance dies out, negative means it
 #'     grows.
 #'   * `pitch_rate_rad_s`: the `pitch_rate_rad_s` you passed in, rad/s.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist, after 1.68 s of flight
+#' d <- enhanced_spin_drift(bullet_mass_grains = 175, velocity_mps = 2650 * 0.3048,
+#'                          twist_rate_in = 10, bullet_diameter_in = 0.308,
+#'                          bullet_length_in = 1.24, time_s = 1.68)
+#' d$total_drift_m                                       # metres, + is right
+#' d[c("gyroscopic_component_m", "magnus_component_m")]
+#' d$stability_factor
 #' @export
 enhanced_spin_drift <- function(bullet_mass_grains, velocity_mps, twist_rate_in,
                                 bullet_diameter_in, bullet_length_in,
@@ -229,6 +283,11 @@ enhanced_spin_drift <- function(bullet_mass_grains, velocity_mps, twist_rate_in,
 #' @param caliber Ignored: the engine's simple model does not use the caliber. Kept for
 #'   compatibility.
 #' @return Spin drift in metres, positive to the right for a right-hand twist, negative for left.
+#' @examples
+#' # Sg 2.42, 1:10 in twist, 1.68 s of flight
+#' enhanced_spin_drift_simple(time_s = 1.68, stability = 2.42,
+#'                            velocity_mps = 2650 * 0.3048, twist_rate = 10)  # metres
+#' gyroscopic_drift(2.42, 0, 0, 1.68)                                         # the same
 #' @export
 enhanced_spin_drift_simple <- function(time_s, stability, velocity_mps, twist_rate,
                                        is_twist_right = TRUE, caliber = 0.00782) {
@@ -256,6 +315,15 @@ enhanced_spin_drift_simple <- function(time_s, stability, velocity_mps, twist_ra
 #' @param bullet_type Bullet type: `"match"` (or `"bthp"`, `"boat_tail"`), `"vld"`,
 #'   `"hybrid"` or `"flat_base"`. Any other name is an error. It does not change the result.
 #' @return Spin drift in metres, positive to the right for a right-hand twist, negative for left.
+#' @examples
+#' # .308, 175 gr, 2650 ft/s, 1:10 in twist, Sg 2.42; at 1000 yd: 1.68 s and 1202 ft/s
+#' v0 <- 2650 * 0.3048                         # ft/s to m/s
+#' advanced_spin_drift(stability_factor = 2.42, time_of_flight_s = 1.68,
+#'                     velocity_mps = 1202 * 0.3048, muzzle_velocity_mps = v0,
+#'                     spin_rate_rad_s = spin_rate(v0, 10)$rad_s,
+#'                     caliber_m = 0.308 * 0.0254,           # inches to m
+#'                     mass_kg = 175 * 0.00006479891)        # grains to kg; result in metres
+#' litz_spin_drift(2.42, 1.68)                               # the same
 #' @export
 advanced_spin_drift <- function(stability_factor, time_of_flight_s, velocity_mps,
                                 muzzle_velocity_mps, spin_rate_rad_s, caliber_m,
@@ -282,6 +350,12 @@ advanced_spin_drift <- function(stability_factor, time_of_flight_s, velocity_mps
 #' @param air_density_kg_m3 Air density, in kg/m^3. Ignored.
 #' @param caliber_m Bullet diameter, in metres. Ignored.
 #' @return Yaw of repose, in radians (a magnitude).
+#' @examples
+#' # Sg 2.42 at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' advanced_yaw_of_repose(stability_factor = 2.42, velocity_mps = v, crosswind_mps = 0,
+#'                        spin_rate_rad_s = spin_rate(v, 10)$rad_s)   # radians
+#' limit_cycle_yaw(v, spin_rate(v, 10)$rad_s, 2.42)                   # the same
 #' @export
 advanced_yaw_of_repose <- function(stability_factor, velocity_mps, crosswind_mps,
                                    spin_rate_rad_s, air_density_kg_m3 = 1.225, caliber_m = 0.00782) {
@@ -307,6 +381,14 @@ advanced_yaw_of_repose <- function(stability_factor, velocity_mps, crosswind_mps
 #' @param caliber_inches Bullet diameter, in inches.
 #' @param mass_grains Bullet weight, in grains.
 #' @return Corrected spin drift, in metres (the same sign as `base_drift`).
+#' @examples
+#' base <- litz_spin_drift(2.42, 1.68)         # metres
+#' # A .308 175 gr still supersonic at 1000 yd (1202 ft/s): no rule applies
+#' spin_drift_ml_correction(base, stability = 2.42, mach = 1202 * 0.3048 / 340.29,
+#'                          time_s = 1.68, caliber_inches = 0.308, mass_grains = 175)
+#' # Sg 2.6, subsonic, 2.2 s: the first two rules apply
+#' spin_drift_ml_correction(base, stability = 2.6, mach = 0.85, time_s = 2.2,
+#'                          caliber_inches = 0.308, mass_grains = 175) / base  # 0.92 * 1.08
 #' @export
 spin_drift_ml_correction <- function(base_drift, stability, mach, time_s,
                                      caliber_inches, mass_grains) {
@@ -325,6 +407,12 @@ spin_drift_ml_correction <- function(base_drift, stability, mach, time_s,
 #' @param bullet_type Spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or `"cast"`. Any
 #'   other name is an error.
 #' @return Spin-damping moment, in newton-metres (zero or positive).
+#' @examples
+#' # .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin_damping_moment(spin_rate_rad_s = spin_rate(v, 10)$rad_s, velocity_mps = v,
+#'                     air_density_kg_m3 = 1.225,
+#'                     caliber_m = 0.308 * 0.0254, length_m = 1.24 * 0.0254)  # N*m
 #' @export
 spin_damping_moment <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
                                 caliber_m, length_m, bullet_type = "match") {
@@ -345,6 +433,11 @@ spin_damping_moment <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3
 #' @param shape Shape for the moment of inertia: `"cylinder"`, `"ogive"` or `"boat_tail"`.
 #'   Any other name is an error.
 #' @return Axial moment of inertia, in kg*m^2.
+#' @examples
+#' # .308, 175 gr, 1.24 in long (inches and grains to SI)
+#' moment_of_inertia(mass_kg = 175 * 0.00006479891, caliber_m = 0.308 * 0.0254,
+#'                   length_m = 1.24 * 0.0254)                      # boat tail, kg*m^2
+#' moment_of_inertia(175 * 0.00006479891, 0.308 * 0.0254, 1.24 * 0.0254, shape = "cylinder")
 #' @export
 moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "boat_tail") {
   rust_calculate_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
@@ -365,6 +458,12 @@ moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "boat_tail")
 #' @param bullet_shape Shape for the moment of inertia: `"cylinder"`, `"ogive"` or
 #'   `"boat_tail"`. Any other name is an error.
 #' @return Spin decay rate, in rad/s^2 (negative for a positive spin).
+#' @examples
+#' # .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin_decay_rate(spin_rate_rad_s = spin_rate(v, 10)$rad_s, velocity_mps = v,
+#'                 air_density_kg_m3 = 1.225, mass_grains = 175,
+#'                 caliber_inches = 0.308, length_inches = 1.24)  # rad/s^2, negative: slowing
 #' @export
 spin_decay_rate <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
                             mass_grains, caliber_inches, length_inches,
@@ -390,6 +489,15 @@ spin_decay_rate <- function(spin_rate_rad_s, velocity_mps, air_density_kg_m3,
 #' @param bullet_type Optional spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or
 #'   `"cast"`. With `NULL` the general (non-match) decay rate is used.
 #' @return Updated spin rate, in radians per second.
+#' @examples
+#' # A .308 175 gr match bullet from a 1:10 in barrel at 2650 ft/s, after 1.68 s
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin0 <- spin_rate(v, 10)$rad_s
+#' spin <- update_spin_rate(spin0, time_elapsed_s = 1.68, velocity_mps = v,
+#'                          air_density_kg_m3 = 1.225, mass_grains = 175,
+#'                          caliber_inches = 0.308, length_inches = 1.24, bullet_type = "match")
+#' spin / (2 * pi)   # revolutions per second
+#' spin / spin0      # the fraction kept, as spin_decay_correction_factor()
 #' @export
 update_spin_rate <- function(initial_spin_rad_s, time_elapsed_s, velocity_mps,
                              air_density_kg_m3, mass_grains, caliber_inches,
@@ -414,6 +522,12 @@ update_spin_rate <- function(initial_spin_rad_s, time_elapsed_s, velocity_mps,
 #' @param bullet_type Optional spin-decay bullet type: `"match"`, `"hunting"`, `"fmj"` or
 #'   `"cast"`. With `NULL` the general (non-match) decay rate is used.
 #' @return Spin retention factor in `[0.5, 1]` (no unit).
+#' @examples
+#' # A .308 175 gr match bullet at 2650 ft/s, after 1.68 s of flight
+#' spin_decay_correction_factor(time_elapsed_s = 1.68, velocity_mps = 2650 * 0.3048,
+#'                              air_density_kg_m3 = 1.225, mass_grains = 175,
+#'                              caliber_inches = 0.308, length_inches = 1.24,
+#'                              bullet_type = "match")   # about 0.96 of the muzzle spin left
 #' @export
 spin_decay_correction_factor <- function(time_elapsed_s, velocity_mps, air_density_kg_m3,
                                          mass_grains, caliber_inches, length_inches,
@@ -436,6 +550,11 @@ spin_decay_correction_factor <- function(time_elapsed_s, velocity_mps, air_densi
 #'   name is an error.
 #' @return Numeric vector of pitch damping coefficients (no unit), one per `mach`. `NA` gives
 #'   `NA`.
+#' @examples
+#' # From subsonic up to the muzzle Mach of a 2650 ft/s load
+#' mach <- c(0.7, 0.9, 1.0, 1.2, 1.5, 2650 * 0.3048 / 340.29)
+#' pitch_damping_coefficient(mach)                       # positive at Mach 1.2
+#' pitch_damping_coefficient(mach, bullet_type = "vld")  # stays negative
 #' @export
 pitch_damping_coefficient <- function(mach, bullet_type = "match") {
   rust_calculate_pitch_damping_coefficient(as.double(mach), bullet_type)
@@ -456,6 +575,12 @@ pitch_damping_coefficient <- function(mach, bullet_type = "match") {
 #'   `"match_boat_tail"`, `"match_flat_base"`, `"vld"`, `"hunting"` or `"fmj"`. Any other
 #'   name is an error.
 #' @return Pitch damping moment, in newton-metres.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, at 2650 ft/s, nodding at 0.5 rad/s
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' pitch_damping_moment(pitch_rate_rad_s = 0.5, velocity_mps = v, air_density_kg_m3 = 1.225,
+#'                      caliber_m = 0.308 * 0.0254, length_m = 1.24 * 0.0254,
+#'                      mach = v / 340.29)     # N*m, negative: it opposes the nod
 #' @export
 pitch_damping_moment <- function(pitch_rate_rad_s, velocity_mps, air_density_kg_m3,
                                  caliber_m, length_m, mach, bullet_type = "match") {
@@ -476,6 +601,12 @@ pitch_damping_moment <- function(pitch_rate_rad_s, velocity_mps, air_density_kg_
 #' @param shape Bullet shape: `"cylinder"`, `"ogive"` or `"boat_tail"`. Any other name is an
 #'   error.
 #' @return Transverse moment of inertia, in kg*m^2.
+#' @examples
+#' # .308, 175 gr, 1.24 in long boat tail (inches and grains to SI)
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+#' Iy <- transverse_moment_of_inertia(mass_kg = m, caliber_m = d, length_m = len)
+#' Iy                                  # kg*m^2
+#' Iy / moment_of_inertia(m, d, len)   # Iy over Ix
 #' @export
 transverse_moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "boat_tail") {
   rust_calculate_transverse_moment_of_inertia(mass_kg, caliber_m, length_m, shape)
@@ -486,6 +617,13 @@ transverse_moment_of_inertia <- function(mass_kg, caliber_m, length_m, shape = "
 #' @param moment Moment, in newton-metres.
 #' @param moment_of_inertia Moment of inertia, in kg*m^2. At 0 or below the result is 0.
 #' @return Angular acceleration, in rad/s^2 (the sign of `moment`).
+#' @examples
+#' # The pitch-damping moment on a .308 175 gr at 2650 ft/s, over its transverse inertia
+#' v <- 2650 * 0.3048
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+#' moment <- pitch_damping_moment(0.5, v, 1.225, d, len, mach = v / 340.29)
+#' angular_acceleration(moment = moment,
+#'                      moment_of_inertia = transverse_moment_of_inertia(m, d, len))  # rad/s^2
 #' @export
 angular_acceleration <- function(moment, moment_of_inertia) {
   rust_calculate_angular_acceleration(moment, moment_of_inertia)
@@ -514,6 +652,15 @@ angular_acceleration <- function(moment, moment_of_inertia) {
 #' @return A named list with `yaw_rad` (yaw of repose, radians, a magnitude) and
 #'   `convergence_rate` (1/s: positive means a disturbance dies out, negative means it grows; `0.1`
 #'   is returned when `pitch_rate_rad_s` is 0).
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' y <- damped_yaw_of_repose(stability_factor = 2.42, velocity_mps = v,
+#'                           spin_rate_rad_s = spin_rate(v, 10)$rad_s, pitch_rate_rad_s = 0.5,
+#'                           caliber_inches = 0.308, length_inches = 1.24, mass_grains = 175,
+#'                           mach = v / 340.29)
+#' y$yaw_rad           # radians
+#' y$convergence_rate  # 1/s
 #' @export
 damped_yaw_of_repose <- function(stability_factor, velocity_mps, spin_rate_rad_s,
                                  wind_velocity_mps = 0, pitch_rate_rad_s = 0,
@@ -540,6 +687,13 @@ damped_yaw_of_repose <- function(stability_factor, velocity_mps, spin_rate_rad_s
 #' @param stability_factor Gyroscopic stability Sg (no unit).
 #' @return Precession frequency, in radians per second. Same as `precession_rad_s` from
 #'   [epicyclic_frequencies()].
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+#' precession_with_damping(spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+#'                         spin_inertia = moment_of_inertia(m, d, len),
+#'                         transverse_inertia = transverse_moment_of_inertia(m, d, len),
+#'                         stability_factor = 2.42)   # rad/s
 #' @export
 precession_with_damping <- function(spin_rate_rad_s, spin_inertia, transverse_inertia, stability_factor) {
   rust_calculate_precession_with_damping(
@@ -559,6 +713,15 @@ precession_with_damping <- function(spin_rate_rad_s, spin_inertia, transverse_in
 #' @param stability_factor Gyroscopic stability Sg (no unit).
 #' @return A named list with `precession_rad_s` (the slow mode) and `nutation_rad_s` (the fast
 #'   mode), both in radians per second.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+#' f <- epicyclic_frequencies(spin_inertia = moment_of_inertia(m, d, len),
+#'                            transverse_inertia = transverse_moment_of_inertia(m, d, len),
+#'                            spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+#'                            stability_factor = 2.42)
+#' f$precession_rad_s / (2 * pi)   # slow mode, cycles per second
+#' f$nutation_rad_s / (2 * pi)     # fast mode, cycles per second
 #' @export
 epicyclic_frequencies <- function(spin_inertia, transverse_inertia, spin_rate_rad_s, stability_factor) {
   rust_epicyclic_frequencies(spin_inertia, transverse_inertia, spin_rate_rad_s, stability_factor)
@@ -577,6 +740,15 @@ epicyclic_frequencies <- function(spin_inertia, transverse_inertia, spin_rate_ra
 #'   `damping_factor * nutation_frequency`, per second.
 #' @param spin_rate_rad_s Spin rate, in radians per second.
 #' @return Nutation amplitude, in radians.
+#' @examples
+#' # A 10 mrad tip-off on a .308 175 gr (2650 ft/s, 1:10 in twist), 5 ms after the muzzle
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+#' spin <- spin_rate(2650 * 0.3048, 10)$rad_s
+#' f <- epicyclic_frequencies(moment_of_inertia(m, d, len),
+#'                            transverse_moment_of_inertia(m, d, len), spin, 2.42)
+#' nutation_amplitude(initial_disturbance_rad = 0.01, time_s = 0.005,
+#'                    nutation_frequency = f$nutation_rad_s, damping_factor = 0.05,
+#'                    spin_rate_rad_s = spin)   # radians
 #' @export
 nutation_amplitude <- function(initial_disturbance_rad, time_s, nutation_frequency,
                                damping_factor, spin_rate_rad_s) {
@@ -619,6 +791,15 @@ nutation_amplitude <- function(initial_disturbance_rad, time_s, nutation_frequen
 #' @param initial_disturbance Initial tip-off disturbance, in radians.
 #' @return The updated state: a named list with the same six fields as `angular_state`, in the
 #'   same units. Feed it back in as `angular_state` for the next step.
+#' @examples
+#' # The default 175 gr .308 at 2650 ft/s from a 1:10 in barrel, starting with a 1 rad/s
+#' # pitch rate, stepped 0.1 ms at a time for 1 ms
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' p <- list(velocity_mps = v, spin_rate_rad_s = spin_rate(v, 10)$rad_s, mach = v / 340.29)
+#' st <- list(pitch_rate = 1)
+#' for (i in 0:9) st <- combined_angular_motion(p, st, time_s = i * 1e-4, dt = 1e-4)
+#' st$yaw_angle    # radians
+#' st$pitch_rate   # rad/s, slowed by pitch damping
 #' @export
 combined_angular_motion <- function(params, angular_state, time_s, dt, initial_disturbance = 0.01) {
   rust_calculate_combined_angular_motion(params, angular_state, time_s, dt, initial_disturbance)
@@ -637,6 +818,15 @@ combined_angular_motion <- function(params, angular_state, time_s, dt, initial_d
 #' @param time_s Time, in seconds.
 #' @param initial_yaw_rad Initial yaw, in radians.
 #' @return A named list with `pitch_rad` and `yaw_rad`, both in radians.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, 1:10 in twist; 10 mrad of yaw at the muzzle
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+#' e <- epicyclic_motion(spin_inertia = moment_of_inertia(m, d, len),
+#'                       transverse_inertia = transverse_moment_of_inertia(m, d, len),
+#'                       spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+#'                       stability_factor = 2.42, time_s = 0.01, initial_yaw_rad = 0.01)
+#' e$pitch_rad   # radians, 10 ms after the muzzle
+#' e$yaw_rad
 #' @export
 epicyclic_motion <- function(spin_inertia, transverse_inertia, spin_rate_rad_s,
                              stability_factor, time_s, initial_yaw_rad) {
@@ -657,6 +847,15 @@ epicyclic_motion <- function(spin_inertia, transverse_inertia, spin_rate_rad_s,
 #' @param spin_inertia Optional Ix, in kg*m^2. Used only if `transverse_inertia` is also given.
 #' @param transverse_inertia Optional Iy, in kg*m^2. Used only if `spin_inertia` is also given.
 #' @return Limit-cycle yaw angle, in radians (positive).
+#' @examples
+#' # Sg 2.42 at 2650 ft/s from a 1:10 in barrel
+#' v <- 2650 * 0.3048                          # ft/s to m/s
+#' spin <- spin_rate(v, 10)$rad_s
+#' limit_cycle_yaw(velocity_mps = v, spin_rate_rad_s = spin, stability_factor = 2.42)
+#' # With this bullet's own inertias (.308, 175 gr, 1.24 in long)
+#' m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+#' limit_cycle_yaw(v, spin, 2.42, spin_inertia = moment_of_inertia(m, d, len),
+#'                 transverse_inertia = transverse_moment_of_inertia(m, d, len))   # radians
 #' @export
 limit_cycle_yaw <- function(velocity_mps, spin_rate_rad_s, stability_factor,
                             spin_inertia = NULL, transverse_inertia = NULL) {
@@ -678,6 +877,11 @@ limit_cycle_yaw <- function(velocity_mps, spin_rate_rad_s, stability_factor,
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
 #' @return Vertical aerodynamic jump in MOA, positive UP. A right-hand twist jumps up in a wind
 #'   from the right and down in a wind from the left; a left-hand twist is the reverse.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, Sg 2.42, right-hand twist
+#' litz_crosswind_jump(sg = 2.42, length_calibers = 1.24 / 0.308,
+#'                     crosswind_from_right_mph = 10)    # 10 mph from the right: up, MOA
+#' litz_crosswind_jump(2.42, 1.24 / 0.308, -10)          # from the left: down
 #' @export
 litz_crosswind_jump <- function(sg, length_calibers, crosswind_from_right_mph, is_right_twist = TRUE) {
   rust_litz_crosswind_jump_moa(sg, length_calibers, crosswind_from_right_mph, isTRUE(is_right_twist))
@@ -739,9 +943,19 @@ aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps
 #'   and `horizontal_jump_moa` are used; a missing field counts as 0).
 #' @param zero_range_m Zero range, in metres. Must be above 0, otherwise the correction is 0.
 #' @param sight_height_m Sight height, in metres. Not used; kept for compatibility.
-#' @return A named list with `elevation_rad` (equal to `-vertical_jump_moa`, so a jump up gives a
-#'   negative correction, meaning aim lower) and `windage_rad` (equal to `-horizontal_jump_moa`).
-#'   Both are in RADIANS (the engine works in MOA; 1 MOA = pi / 10800 rad).
+#' @return A named list with `elevation_rad` (`-vertical_jump_moa` converted to radians, so a
+#'   jump up gives a negative correction, meaning aim lower) and `windage_rad`
+#'   (`-horizontal_jump_moa` converted to radians). Both are in RADIANS: 1 MOA = pi / 10800 rad,
+#'   so multiply by `10800 / pi` for MOA.
+#' @examples
+#' # The jump of a .308 175 gr at 2650 ft/s (1:10 in twist) in a 10 mph wind from the right
+#' v <- 2650 * 0.3048                                    # ft/s to m/s
+#' j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
+#'                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+#'                       twist_rate_calibers = 10 / 0.308)
+#' corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
+#' corr$elevation_rad                  # radians, negative: aim lower
+#' corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa
 #' @export
 sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight_height_m = 0.05) {
   rust_calculate_sight_correction_for_jump(jump_components, zero_range_m, sight_height_m)
@@ -761,6 +975,18 @@ sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
 #' @return Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
 #'   jump is linear in the crosswind). Never negative.
+#' @examples
+#' # .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every input is SI and the twist is in
+#' # calibers per turn, so convert from ft/s, inches and grains.
+#' v <- 2650 * 0.3048                                    # ft/s to m/s
+#' s <- crosswind_jump_sensitivity(
+#'   muzzle_velocity_mps = v,
+#'   spin_rate_rad_s = spin_rate(v, 10)$rad_s,           # 1:10 in twist, in rad/s
+#'   caliber_m = 0.308 * 0.0254,                         # inches to m
+#'   mass_kg = 175 * 0.00006479891,                      # grains to kg
+#'   twist_rate_calibers = 10 / 0.308)                   # 10 in per turn / 0.308 in bullet
+#' s                    # MOA per m/s of crosswind
+#' s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind
 #' @export
 crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, caliber_m,
                                        mass_kg, twist_rate_calibers, is_right_twist = TRUE) {
@@ -784,6 +1010,11 @@ crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, cal
 #' @return A named list with `angle_rad` (the root, in the unit of `x`; the name is historical),
 #'   `iterations_used` (integer), `final_error` (`abs(f(angle_rad))`, in the unit of `f`'s
 #'   result) and `success` (`TRUE` when it converged).
+#' @examples
+#' # What flight time gives 10 cm of spin drift at Sg 2.42?
+#' r <- brent_root_find(function(t) litz_spin_drift(2.42, t) - 0.10, a = 0.1, b = 3)
+#' r$angle_rad   # the root, here in seconds (the unit of the x that f takes)
+#' r$success
 #' @export
 brent_root_find <- function(f, a, b, x_tolerance = 1e-8, max_iterations = 100) {
   rust_brent_root_find(f, a, b, x_tolerance, max_iterations)
@@ -805,6 +1036,14 @@ brent_root_find <- function(f, a, b, x_tolerance = 1e-8, max_iterations = 100) {
 #'     Left out: 21.1111 (70 F), as the CLI.
 #'   * `temperature`: the current temperature, degrees Celsius.
 #' @return Adjusted muzzle velocity, in m/s.
+#' @examples
+#' # 2650 ft/s measured at 70 F (the default), fired on a 20 F day, 1 fps per F (the default)
+#' inp <- ballistic_inputs(muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+#'                         temperature = (20 - 32) * 5 / 9,   # F to C
+#'                         use_powder_sensitivity = TRUE)
+#' adjusted_muzzle_velocity(inp) / 0.3048     # ft/s: 2600, as the CLI's `powder`
+#' inp$powder_temp_sensitivity <- 1.5 * 0.3048 * 9 / 5        # 1.5 fps per F, in m/s per C
+#' adjusted_muzzle_velocity(inp) / 0.3048     # 2575
 #' @export
 adjusted_muzzle_velocity <- function(inputs = ballistic_inputs()) {
   rust_adjusted_muzzle_velocity(inputs)
@@ -824,6 +1063,11 @@ adjusted_muzzle_velocity <- function(inputs = ballistic_inputs()) {
 #'   error, and so is a BC in another model. Convert one with [convert_bc_at_velocity()].
 #' @return Estimated drop below the bore line, in INCHES (the engine gives metres and this
 #'   function converts).
+#' @examples
+#' # .308, 175 gr, G7 0.262 at 2650 ft/s: this needs the G1 equivalent of the BC
+#' bc_g1 <- convert_bc_at_velocity(0.262, "G7", "G1", velocity_fps = 2650)$target_bc
+#' quick_drop_estimate(muzzle_velocity_fps = 2650, distance_yards = 500,
+#'                     bullet_mass_grains = 175, bc = bc_g1, drag_model = "G1")  # inches
 #' @export
 quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass_grains, bc,
                                 drag_model) {
@@ -842,14 +1086,16 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #' Miller gyroscopic stability coefficient Sg
 #'
 #' Miller stability at the muzzle, with the engine's muzzle-velocity correction and a dry-air
-#' temperature and pressure correction. Unlike [effective_sg()], it does NOT estimate a missing
-#' bullet length: it returns 0 when the bullet length, diameter or twist rate is 0.
+#' temperature and pressure correction. A `bullet_length` left out of a list that gives
+#' `bullet_mass` or `bullet_diameter` is estimated from them when the list is read, as for
+#' [effective_sg()]. Unlike [effective_sg()], it does NOT estimate a length you give as 0: it
+#' returns 0 when the bullet length, diameter or twist rate is 0.
 #'
 #' @param inputs A named list as built by [ballistic_inputs()], in SI units (not unit-converted
 #'   here). Fields used:
 #'   * `bullet_mass`: kg.
 #'   * `bullet_diameter`: m.
-#'   * `bullet_length`: m.
+#'   * `bullet_length`: m (estimated when left out, as described above; 0 gives Sg `0`).
 #'   * `twist_rate`: inches per turn (its sign is ignored).
 #'   * `muzzle_velocity`: m/s.
 #' @param altitude_m Altitude in metres. Ignored.
@@ -858,6 +1104,16 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #' @param density_ratio Ignored: the engine's Miller correction reads only the temperature and
 #'   pressure. Kept for compatibility.
 #' @return Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
+#' @examples
+#' # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
+#' inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                         bullet_mass = 175 * 0.00006479891, # grains to kg
+#'                         muzzle_velocity = 2650 * 0.3048,   # ft/s to m/s
+#'                         bullet_diameter = 0.308 * 0.0254,  # inches to m
+#'                         bullet_length = 1.24 * 0.0254,     # inches to m
+#'                         twist_rate = 10)                   # inches per turn (not converted)
+#' stability_coefficient(inp)                                           # about 2.42
+#' stability_coefficient(inp, temperature_c = -10, pressure_hpa = 850)  # cold, high: about 2.63
 #' @export
 stability_coefficient <- function(inputs = ballistic_inputs(),
                                   altitude_m = 0,
@@ -875,6 +1131,11 @@ stability_coefficient <- function(inputs = ballistic_inputs(),
 #' @param diameter_m Bullet diameter, in metres.
 #' @param mass_kg Bullet mass, in kilograms.
 #' @return Estimated bullet length, in metres.
+#' @examples
+#' # .308, 175 gr
+#' len <- estimate_bullet_length(diameter_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891)
+#' len            # metres
+#' len / 0.0254   # inches
 #' @export
 estimate_bullet_length <- function(diameter_m, mass_kg) {
   rust_estimate_bullet_length_m(diameter_m, mass_kg)
@@ -889,6 +1150,10 @@ estimate_bullet_length <- function(diameter_m, mass_kg) {
 #' @param mass_kg Bullet mass, in kilograms.
 #' @param muzzle_velocity_mps Muzzle velocity, in m/s.
 #' @return Twist rate, in inches per turn.
+#' @examples
+#' # .308, 175 gr at 2650 ft/s
+#' default_twist_inches(diameter_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+#'                      muzzle_velocity_mps = 2650 * 0.3048)   # about 11.2: a 1:11.2 in twist
 #' @export
 default_twist_inches <- function(diameter_m, mass_kg, muzzle_velocity_mps) {
   rust_default_twist_inches(diameter_m, mass_kg, muzzle_velocity_mps)
@@ -908,6 +1173,11 @@ default_twist_inches <- function(diameter_m, mass_kg, muzzle_velocity_mps) {
 #'   drift. Leave it `NULL` for the standard model (the solver never applies one).
 #' @return Spin drift in metres, positive to the right for a right-hand twist and negative (left)
 #'   for a left-hand twist.
+#' @examples
+#' # Sg 2.42, 1:10 in twist, 1.68 s of flight (a .308 175 gr at 2650 ft/s, to 1000 yd)
+#' spin_drift(time_s = 1.68, stability_sg = 2.42, twist_rate_in = 10)   # metres, + is right
+#' spin_drift(1.68, 2.42, 10, decay_factor = 0.96)                      # 96 percent of it
+#' spin_drift(1.68, 2.42, 10, is_twist_right = FALSE)                   # left-hand twist
 #' @export
 spin_drift <- function(time_s, stability_sg, twist_rate_in,
                        is_twist_right = TRUE, decay_factor = NULL) {
@@ -926,12 +1196,17 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
 #' @param air_density_kg_m3 Air density, in kg/m^3. It carries all the weather effect, so pass the
 #'   density for your temperature and pressure.
 #' @param temperature_k Ignored by the engine's model; kept for compatibility.
-#' @param bullet_type Bullet type: `"match"` (or `"bthp"`), `"vld"`, `"hybrid"` or
-#'   `"hunting"`. Any other name is an error.
+#' @param bullet_type Bullet type: `"match"` (or `"bthp"`), `"vld"` (or `"very_low_drag"`),
+#'   `"hybrid"` or `"hunting"`. Any other name is an error.
 #' @param has_boat_tail Logical; the bullet has a boat tail.
 #' @param has_plastic_tip Ignored by the engine's model; kept for compatibility. See
 #'   [courtney_miller_plastic_tip()] for a plastic-tip correction.
 #' @return Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
+#' @examples
+#' # .308, 175 gr match boat tail, 1.24 in long, 2650 ft/s, 1:10 in twist
+#' advanced_stability(mass_grains = 175, velocity_fps = 2650, twist_rate_inches = 10,
+#'                    caliber_inches = 0.308, length_inches = 1.24)
+#' advanced_stability(175, 2650, 10, 0.308, 1.24, air_density_kg_m3 = 1.0)   # thinner air
 #' @export
 advanced_stability <- function(mass_grains, velocity_fps, twist_rate_inches,
                                caliber_inches, length_inches,
@@ -957,6 +1232,12 @@ advanced_stability <- function(mass_grains, velocity_fps, twist_rate_inches,
 #' @param total_length_inches Total length including tip, in inches.
 #' @param tip_length_inches Plastic tip length, in inches.
 #' @return Corrected Sg (no unit).
+#' @examples
+#' # A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in
+#' sg <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
+#'                          bullet_type = "hunting")
+#' courtney_miller_plastic_tip(uncorrected_sg = sg, caliber_inches = 0.308,
+#'                             total_length_inches = 1.40, tip_length_inches = 0.12)
 #' @export
 courtney_miller_plastic_tip <- function(uncorrected_sg, caliber_inches,
                                         total_length_inches, tip_length_inches) {
@@ -976,6 +1257,10 @@ courtney_miller_plastic_tip <- function(uncorrected_sg, caliber_inches,
 #' @param spin_decay_factor Spin retention factor (`0..1`, no unit): the current spin divided by
 #'   the muzzle spin, typically 0.95 to 0.98.
 #' @return Predicted Sg downrange (no unit).
+#' @examples
+#' # Sg 2.42 at 2650 ft/s, slowed to 1202 ft/s at 1000 yd (a .308 175 gr, G7 0.262)
+#' predict_stability_at_distance(initial_stability = 2.42, initial_velocity_fps = 2650,
+#'                               current_velocity_fps = 1202, spin_decay_factor = 0.96)
 #' @export
 predict_stability_at_distance <- function(initial_stability, initial_velocity_fps,
                                           current_velocity_fps, spin_decay_factor = 0.95) {
@@ -997,6 +1282,14 @@ predict_stability_at_distance <- function(initial_stability, initial_velocity_fp
 #'   * `assessment`: a one-line verdict: "UNSTABLE" (below 1.0), "MARGINAL" (1.0 to 1.3),
 #'     "ADEQUATE" (1.3 to 1.5), "GOOD" (1.5 to 2.5) or "OVER-STABILIZED" (2.5 or more), followed by
 #'     a short explanation.
+#' @examples
+#' # Sg 2.42 at 2650 ft/s, slowed to 1202 ft/s at 1000 yd (a .308 175 gr, G7 0.262)
+#' s <- check_trajectory_stability(muzzle_stability = 2.42, muzzle_velocity_fps = 2650,
+#'                                 terminal_velocity_fps = 1202)
+#' s$is_stable
+#' s$terminal_stability
+#' s$assessment
+#' check_trajectory_stability(1.1, 2650, 2500)$assessment   # Sg 1.1 at the muzzle: MARGINAL
 #' @export
 check_trajectory_stability <- function(muzzle_stability, muzzle_velocity_fps,
                                        terminal_velocity_fps, spin_decay_factor = 0.95) {

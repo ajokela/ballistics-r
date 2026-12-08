@@ -33,3 +33,9 @@ function converts).
 A rough bore-line drop for a horizontal shot in standard sea-level air, using a G1 ballistic
 coefficient. The bullet mass does not change the result.
 }
+\examples{
+# .308, 175 gr, G7 0.262 at 2650 ft/s: this needs the G1 equivalent of the BC
+bc_g1 <- convert_bc_at_velocity(0.262, "G7", "G1", velocity_fps = 2650)$target_bc
+quick_drop_estimate(muzzle_velocity_fps = 2650, distance_yards = 500,
+                    bullet_mass_grains = 175, bc = bc_g1, drag_model = "G1")  # inches
+}

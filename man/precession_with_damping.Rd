@@ -30,3 +30,11 @@ A legacy name for the slow-mode precession frequency: the rate at which the bull
 circles slowly around its path. Damping does not change it. Returns 0 when \code{stability_factor}
 is 1 or below.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+precession_with_damping(spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+                        spin_inertia = moment_of_inertia(m, d, len),
+                        transverse_inertia = transverse_moment_of_inertia(m, d, len),
+                        stability_factor = 2.42)   # rad/s
+}

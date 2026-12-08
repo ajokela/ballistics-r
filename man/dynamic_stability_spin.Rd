@@ -35,3 +35,12 @@ Miller stability at the CURRENT speed, using the spin rate you give (the twist i
 from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps)
 and a correction for air density (relative to 1.225 kg/m^3).
 }
+\examples{
+# .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin <- spin_rate(v, 10)$rad_s
+dynamic_stability_spin(bullet_mass_grains = 175, velocity_mps = v, spin_rate_rad_s = spin,
+                       caliber_inches = 0.308, length_inches = 1.24)
+# Thinner air is more stable
+dynamic_stability_spin(175, v, spin, 0.308, 1.24, air_density_kg_m3 = 1.0)
+}

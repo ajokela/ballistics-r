@@ -57,3 +57,13 @@ same units. Feed it back in as \code{angular_state} for the next step.
 \description{
 Moves the bullet's angular state forward by one small time step.
 }
+\examples{
+# The default 175 gr .308 at 2650 ft/s from a 1:10 in barrel, starting with a 1 rad/s
+# pitch rate, stepped 0.1 ms at a time for 1 ms
+v <- 2650 * 0.3048                          # ft/s to m/s
+p <- list(velocity_mps = v, spin_rate_rad_s = spin_rate(v, 10)$rad_s, mach = v / 340.29)
+st <- list(pitch_rate = 1)
+for (i in 0:9) st <- combined_angular_motion(p, st, time_s = i * 1e-4, dt = 1e-4)
+st$yaw_angle    # radians
+st$pitch_rate   # rad/s, slowed by pitch damping
+}

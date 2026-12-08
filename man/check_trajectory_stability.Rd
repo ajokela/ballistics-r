@@ -34,3 +34,12 @@ a short explanation.
 \description{
 Assess whether a bullet stays gyroscopically stable through terminal range
 }
+\examples{
+# Sg 2.42 at 2650 ft/s, slowed to 1202 ft/s at 1000 yd (a .308 175 gr, G7 0.262)
+s <- check_trajectory_stability(muzzle_stability = 2.42, muzzle_velocity_fps = 2650,
+                                terminal_velocity_fps = 1202)
+s$is_stable
+s$terminal_stability
+s$assessment
+check_trajectory_stability(1.1, 2650, 2500)$assessment   # Sg 1.1 at the muzzle: MARGINAL
+}

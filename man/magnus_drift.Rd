@@ -37,3 +37,13 @@ The part of spin drift that comes from the Magnus force (the sideways force on a
 in a crossflow). It is an unsigned size; apply the twist direction yourself (right-hand twist
 drifts right).
 }
+\examples{
+# .308, 175 gr at 2650 ft/s, 1:10 in twist, Sg 2.42, after 1.68 s (its flight to 1000 yd)
+v <- 2650 * 0.3048                          # ft/s to m/s
+spin <- spin_rate(v, 10)$rad_s
+yaw <- yaw_of_repose(2.42, v, spin, caliber_inches = 0.308, length_inches = 1.24,
+                     mass_grains = 175)$yaw_rad
+magnus_drift(velocity_mps = v, spin_rate_rad_s = spin, yaw_rad = yaw,
+             air_density_kg_m3 = 1.225, caliber_inches = 0.308, time_s = 1.68,
+             mass_grains = 175)             # metres
+}

@@ -65,3 +65,12 @@ Litz fit, \code{\link[=litz_spin_drift]{litz_spin_drift()}}, so using both would
 and compatibility. It treats \code{velocity_mps} as the muzzle velocity, applies spin decay for
 a match bullet, and then works out each part.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist, after 1.68 s of flight
+d <- enhanced_spin_drift(bullet_mass_grains = 175, velocity_mps = 2650 * 0.3048,
+                         twist_rate_in = 10, bullet_diameter_in = 0.308,
+                         bullet_length_in = 1.24, time_s = 1.68)
+d$total_drift_m                                       # metres, + is right
+d[c("gyroscopic_component_m", "magnus_component_m")]
+d$stability_factor
+}

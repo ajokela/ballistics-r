@@ -24,3 +24,10 @@ How hard the bullet is to tumble end over end. For a cylinder
 \code{Iy = mass * (3 * (caliber / 2)^2 + length^2) / 12}. An ogive is 0.85 of that and a boat tail
 is 0.80 of that.
 }
+\examples{
+# .308, 175 gr, 1.24 in long boat tail (inches and grains to SI)
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254
+Iy <- transverse_moment_of_inertia(mass_kg = m, caliber_m = d, length_m = len)
+Iy                                  # kg*m^2
+Iy / moment_of_inertia(m, d, len)   # Iy over Ix
+}

@@ -37,3 +37,10 @@ Spin retention factor in \verb{[0.5, 1]} (no unit).
 The fraction of the muzzle spin left after the elapsed time (1 means none lost). It is
 \code{\link[=update_spin_rate]{update_spin_rate()}} divided by the starting spin, so it is never below 0.5.
 }
+\examples{
+# A .308 175 gr match bullet at 2650 ft/s, after 1.68 s of flight
+spin_decay_correction_factor(time_elapsed_s = 1.68, velocity_mps = 2650 * 0.3048,
+                             air_density_kg_m3 = 1.225, mass_grains = 175,
+                             caliber_inches = 0.308, length_inches = 1.24,
+                             bullet_type = "match")   # about 0.96 of the muzzle spin left
+}

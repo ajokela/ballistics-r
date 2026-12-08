@@ -29,3 +29,13 @@ A spinning bullet's nose moves in two circles at once: a slow one (precession) a
 small one (nutation). Both are zero when \code{stability_factor} is 1 or below (the bullet is not
 gyroscopically stable) or \code{transverse_inertia} is 0.
 }
+\examples{
+# .308, 175 gr, 1.24 in long, Sg 2.42, at 2650 ft/s from a 1:10 in barrel
+m <- 175 * 0.00006479891; d <- 0.308 * 0.0254; len <- 1.24 * 0.0254  # to SI
+f <- epicyclic_frequencies(spin_inertia = moment_of_inertia(m, d, len),
+                           transverse_inertia = transverse_moment_of_inertia(m, d, len),
+                           spin_rate_rad_s = spin_rate(2650 * 0.3048, 10)$rad_s,
+                           stability_factor = 2.42)
+f$precession_rad_s / (2 * pi)   # slow mode, cycles per second
+f$nutation_rad_s / (2 * pi)     # fast mode, cycles per second
+}

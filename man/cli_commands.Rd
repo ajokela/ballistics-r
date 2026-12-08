@@ -19,3 +19,8 @@ names the browser-build feature it needs.
 \description{
 List all \code{ballistics-engine} CLI commands and surface availability
 }
+\examples{
+cmds <- cli_commands()
+head(cmds)
+cmds$name[startsWith(cmds$availability, "Browser")]   # also in the browser terminal
+}

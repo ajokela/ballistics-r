@@ -23,3 +23,9 @@ Character scalar holding the formatted curve.
 \description{
 Format a built-in reference drag curve as table, CSV, or JSON text
 }
+\examples{
+cat(format_reference_drag_curve("G1", format = "table"))   # as the CLI's drag-curve
+
+csv <- format_reference_drag_curve("G7", format = "csv")   # writeLines() it to save it
+head(read.csv(text = csv))
+}

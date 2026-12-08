@@ -28,12 +28,31 @@ A handle of class \code{"DragTableHandle"}. Call its methods with \code{$}:
 (no unit). It interpolates in a straight line between points and holds the first or last
 value outside the table's Mach range. \code{NA} gives \code{NA}.
 \item \code{as_data_frame()}: the table as a \code{data.frame} with columns \code{mach} and \code{cd}.
-Pass the handle (or its data frame) wherever a custom drag table is accepted, for example
-\code{custom_drag_table} in \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
+Pass that data frame (not the handle, which is refused) wherever a custom drag table is
+accepted, for example \code{custom_drag_table} in \code{\link[=ballistic_inputs]{ballistic_inputs()}} or \code{\link[=compute_wez]{compute_wez()}}. A
+custom table replaces the drag model and the BC: its Cd is your bullet's own drag.
 }
 }
 \description{
 A drag table is a curve of drag coefficient (Cd, no unit; lower means less air drag) against
 Mach number (speed divided by the speed of sound). Give ONE source. If several are given the
 first that applies is used, in this order: \code{reference}, \code{file}, \code{csv}, then \code{mach} with \code{cd}.
+}
+\examples{
+# A built-in reference curve
+g7 <- drag_table(reference = "G7")
+g7$interpolate(c(0.9, 1.0, 2.0))   # Cd at Mach 0.9, 1 and 2
+
+# Your bullet's own curve, e.g. measured by Doppler radar: Cd at each Mach number
+mine <- drag_table(mach = c(0.5, 0.9, 1.0, 1.2, 2.0, 2.5, 3.0),
+                   cd   = c(0.125, 0.150, 0.375, 0.395, 0.305, 0.275, 0.250))
+mine$interpolate(2650 / 1116.437)  # Cd at the muzzle, 2650 ft/s in standard air
+
+# Fly it: pass the data frame as custom_drag_table (no BC is needed)
+load <- ballistic_inputs(bullet_mass = 175, muzzle_velocity = 2650,      # gr, ft/s
+                         bullet_diameter = 0.308, sight_height = 1.5,    # in, in
+                         target_distance = 100,                          # zero, yd
+                         custom_drag_table = mine$as_data_frame())
+tr <- solve_trajectory(load, max_range = 600, units = "imperial", auto_zero = TRUE)
+tail(tr$points[, c("x", "drop", "velocity_magnitude")], 1)  # yd, in, ft/s
 }

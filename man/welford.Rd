@@ -29,3 +29,12 @@ The handle has these methods, called with \code{$} (for example \code{h$push(x)}
 
 With no values, every statistic is 0. With one value, both variances are 0.
 }
+\examples{
+# Chronograph readings (ft/s), added one string at a time
+w <- welford()
+w$push(c(2648, 2655, 2641, 2652, 2660))
+w$push(c(2645, 2657, NA))   # a missed reading (NA) is skipped
+w$count()
+w$mean()
+w$sample_std()              # the SD a chronograph reports
+}

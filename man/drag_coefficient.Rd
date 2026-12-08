@@ -19,3 +19,8 @@ Numeric vector of drag coefficients (no unit), one per \code{mach}. \code{NA} gi
 \description{
 Evaluate standard reference drag coefficient Cd(Mach) (vectorized)
 }
+\examples{
+mach <- c(0.8, 1.0, 1.2, 2650 / 1116.437)   # the last is 2650 ft/s in standard air
+drag_coefficient(mach, drag_model = "G7")
+drag_coefficient(mach, drag_model = "G1")
+}

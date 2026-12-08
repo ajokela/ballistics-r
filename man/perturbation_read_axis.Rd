@@ -23,3 +23,16 @@ optional field you did not set, or a wind axis when the wind is given in segment
 \description{
 Read the value of a single \code{InputAxis} from a solve request
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+perturbation_read_axis(req, "muzzle_velocity_mps") / 0.3048   # ft/s
+perturbation_read_axis(req, "temperature")   # kelvin: the 15 C standard day
+perturbation_read_axis(req, "pressure")      # pascals
+perturbation_read_axis(req, "drag_model")
+perturbation_read_axis(req, "length")        # NULL: not set in this request
+}

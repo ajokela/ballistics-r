@@ -25,3 +25,8 @@ circle: \code{shape} (\code{"circle"}), \code{radius_m} and \code{diameter_m} (t
 Turns the text you would type for a target size into a size in metres. Every function
 that takes a target as text reads it the same way, as does \code{\link[=parse_target_spec]{parse_target_spec()}}.
 }
+\examples{
+parse_target_size("18x30", units = "imperial")       # 18 in wide, 30 in high
+parse_target_size("circle:10", units = "imperial")   # 10 in across
+parse_target_size("30x50")                           # metric, the default: cm
+}

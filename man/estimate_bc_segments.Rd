@@ -29,11 +29,24 @@ reads \code{-b} without \code{--drag-model} as G1.)}
 }
 \value{
 A \code{data.frame} with one row per band, the fastest first, and columns \code{velocity_min}
-and \code{velocity_max} (feet per second, always) and \code{bc_value} (lb/in^2). It can be passed as
-\code{bc_segments_data} in \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
+and \code{velocity_max} (feet per second, always) and \code{bc_value} (lb/in^2). To fly it, pass it
+as \code{bc_segments_data} in \code{\link[=ballistic_inputs]{ballistic_inputs()}} together with \code{use_bc_segments = TRUE};
+without that switch the segments are ignored.
 }
 \description{
 Builds a plausible velocity-banded BC schedule from one nominal BC, using the bullet's type
 (guessed from the model name, weight, caliber and BC), because a real bullet's BC drops as it
 slows. It is an estimate, not a measurement.
+}
+\examples{
+segs <- estimate_bc_segments(0.262, caliber_in = 0.308, weight_grains = 175,
+                             model = "SMK", drag_model = "G7")
+segs   # as the CLI's generate-bc-segments
+
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,  # gr
+                         muzzle_velocity = 2650, bullet_diameter = 0.308,       # ft/s, in
+                         sight_height = 1.5, target_distance = 100,             # in, yd zero
+                         bc_segments_data = segs, use_bc_segments = TRUE)
+tr <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+tail(tr$points[, c("x", "drop")], 1)   # yd, in
 }

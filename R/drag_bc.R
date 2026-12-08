@@ -18,8 +18,26 @@
 #'     (no unit). It interpolates in a straight line between points and holds the first or last
 #'     value outside the table's Mach range. `NA` gives `NA`.
 #'   * `as_data_frame()`: the table as a `data.frame` with columns `mach` and `cd`.
-#'   Pass the handle (or its data frame) wherever a custom drag table is accepted, for example
-#'   `custom_drag_table` in [ballistic_inputs()].
+#'   Pass that data frame (not the handle, which is refused) wherever a custom drag table is
+#'   accepted, for example `custom_drag_table` in [ballistic_inputs()] or [compute_wez()]. A
+#'   custom table replaces the drag model and the BC: its Cd is your bullet's own drag.
+#' @examples
+#' # A built-in reference curve
+#' g7 <- drag_table(reference = "G7")
+#' g7$interpolate(c(0.9, 1.0, 2.0))   # Cd at Mach 0.9, 1 and 2
+#'
+#' # Your bullet's own curve, e.g. measured by Doppler radar: Cd at each Mach number
+#' mine <- drag_table(mach = c(0.5, 0.9, 1.0, 1.2, 2.0, 2.5, 3.0),
+#'                    cd   = c(0.125, 0.150, 0.375, 0.395, 0.305, 0.275, 0.250))
+#' mine$interpolate(2650 / 1116.437)  # Cd at the muzzle, 2650 ft/s in standard air
+#'
+#' # Fly it: pass the data frame as custom_drag_table (no BC is needed)
+#' load <- ballistic_inputs(bullet_mass = 175, muzzle_velocity = 2650,      # gr, ft/s
+#'                          bullet_diameter = 0.308, sight_height = 1.5,    # in, in
+#'                          target_distance = 100,                          # zero, yd
+#'                          custom_drag_table = mine$as_data_frame())
+#' tr <- solve_trajectory(load, max_range = 600, units = "imperial", auto_zero = TRUE)
+#' tail(tr$points[, c("x", "drop", "velocity_magnitude")], 1)  # yd, in, ft/s
 #' @export
 drag_table <- function(mach = NULL,
                        cd = NULL,
@@ -45,6 +63,10 @@ drag_table <- function(mach = NULL,
 #' @param drag_model One of `"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"`, `"G8"`,
 #'   `"GI"`, `"GS"`, `"RA4"` (any case).
 #' @return Numeric vector of drag coefficients (no unit), one per `mach`. `NA` gives `NA`.
+#' @examples
+#' mach <- c(0.8, 1.0, 1.2, 2650 / 1116.437)   # the last is 2650 ft/s in standard air
+#' drag_coefficient(mach, drag_model = "G7")
+#' drag_coefficient(mach, drag_model = "G1")
 #' @export
 drag_coefficient <- function(mach, drag_model = "G7") {
   rust_drag_coefficient(as.double(mach), drag_model)
@@ -73,6 +95,17 @@ drag_coefficient <- function(mach, drag_model = "G7") {
 #' @param air_density_kg_m3 Optional air density, in kg/m^3.
 #' @param temperature_c Optional temperature, in degrees Celsius.
 #' @return Numeric vector of corrected drag coefficients (no unit), one per `mach`.
+#' @examples
+#' mach <- c(0.8, 1.0, 2.0)
+#' # At a bullet's speeds both corrections leave the G7 table unchanged
+#' drag_coefficient_full(mach, drag_model = "G7", apply_transonic_correction = TRUE,
+#'                       projectile_shape = "boat_tail")
+#' drag_coefficient(mach, drag_model = "G7")
+#'
+#' # The Reynolds correction only acts on very slow flow: here 1 m/s
+#' drag_coefficient_full(0.003, drag_model = "G7", apply_reynolds_correction = TRUE,
+#'                       caliber_in = 0.308, velocity_mps = 1,
+#'                       air_density_kg_m3 = 1.225, temperature_c = 15)
 #' @export
 drag_coefficient_full <- function(mach,
                                   drag_model = "G7",
@@ -98,6 +131,11 @@ drag_coefficient_full <- function(mach,
 #'   `"GS"` or `"RA4"` (any case).
 #' @return A `data.frame` with columns `mach` (Mach number) and `cd` (drag coefficient, no
 #'   unit), one row per table point, in increasing Mach order.
+#' @examples
+#' g7 <- reference_drag_table("G7")
+#' nrow(g7)
+#' g7[g7$mach >= 0.9 & g7$mach <= 1.2, ]   # the transonic rise
+#' plot(g7$mach, g7$cd, type = "l", xlab = "Mach", ylab = "Cd")
 #' @export
 reference_drag_table <- function(drag_model = "G7") {
   rust_reference_drag_table(drag_model)
@@ -111,6 +149,11 @@ reference_drag_table <- function(drag_model = "G7") {
 #'   `"json"` (an object with `drag_model`, `mach_min`, `mach_max`, `point_count` and `points`,
 #'   a list of `mach` and `cd`).
 #' @return Character scalar holding the formatted curve.
+#' @examples
+#' cat(format_reference_drag_curve("G1", format = "table"))   # as the CLI's drag-curve
+#'
+#' csv <- format_reference_drag_curve("G7", format = "csv")   # writeLines() it to save it
+#' head(read.csv(text = csv))
 #' @export
 format_reference_drag_curve <- function(drag_model = "G7", format = c("table", "csv", "json")) {
   format <- match.arg(format)
@@ -130,6 +173,16 @@ format_reference_drag_curve <- function(drag_model = "G7", format = c("table", "
 #' @return A named list with `name` (the first skipped header line, or `NULL` when the file has
 #'   none) and `points` (a `data.frame` with columns `mach` and `cd`, in increasing Mach order;
 #'   `cd` has no unit).
+#' @examples
+#' drg <- c("175 gr .308 match bullet, Doppler drag",   # a title line, skipped
+#'          "0.50 0.125", "0.90 0.150", "1.00 0.375",     # Mach, Cd
+#'          "1.20 0.395", "2.00 0.305", "2.50 0.275")
+#' f <- file.path(tempdir(), "bullet.drg")
+#' writeLines(drg, f)
+#' curve <- parse_drg(file = f)
+#' curve$name
+#' curve$points   # pass as custom_drag_table in ballistic_inputs() to fly it
+#' unlink(f)
 #' @export
 parse_drg <- function(text = NULL, file = NULL) {
   if (!is.null(file)) {
@@ -142,6 +195,9 @@ parse_drg <- function(text = NULL, file = NULL) {
 #'
 #' @param text Character scalar.
 #' @return Logical scalar: `TRUE` when the text parses as a `.drg` drag curve (see [parse_drg()]).
+#' @examples
+#' looks_like_drg("Doppler drag\n0.50 0.125\n1.00 0.375\n2.00 0.305")
+#' looks_like_drg("this is not a drag curve")
 #' @export
 looks_like_drg <- function(text) {
   rust_looks_like_drg(text)
@@ -156,6 +212,10 @@ looks_like_drg <- function(text) {
 #' @param shape Projectile shape (`"spitzer"`, `"boat_tail"`, `"flat_base"`, `"round_nose"`). An
 #'   unrecognised name is treated as `"spitzer"`.
 #' @return Numeric vector of transonic drag rise factors (no unit, 1 or more), one per `mach`.
+#' @examples
+#' mach <- c(0.7, 0.9, 1.0, 1.1, 1.3)
+#' transonic_drag_rise(mach, shape = "boat_tail")
+#' transonic_drag_rise(mach, shape = "round_nose")
 #' @export
 transonic_drag_rise <- function(mach, shape = "boat_tail") {
   rust_transonic_drag_rise(as.double(mach), shape)
@@ -171,7 +231,13 @@ transonic_drag_rise <- function(mach, shape = "boat_tail") {
 #' @param include_wave_drag Logical; add the wave-drag rise. A raw primitive: a `base_cd` read
 #'   from a reference G table (e.g. [drag_coefficient()]) already includes transonic drag, so
 #'   adding wave drag to it counts it twice. With `FALSE`, `base_cd` is returned unchanged.
-#' @return Numeric vector of corrected drag coefficients (no unit).
+#' @return Numeric vector of corrected drag coefficients (no unit). With
+#'   `include_wave_drag = TRUE` that is `base_cd` times [transonic_drag_rise()], plus a
+#'   separate wave-drag term that is 0 below Mach 0.8 and 0.1 at Mach 1.
+#' @examples
+#' # A Cd of 0.125 measured only at subsonic speed, carried through the transonic band
+#' mach <- c(0.7, 0.9, 1.0, 1.2, 2.0)
+#' transonic_correction(mach, base_cd = 0.125, shape = "boat_tail")
 #' @export
 transonic_correction <- function(mach, base_cd, shape = "boat_tail", include_wave_drag = TRUE) {
   rust_transonic_correction(as.double(mach), as.double(base_cd), shape, isTRUE(include_wave_drag))
@@ -190,6 +256,14 @@ transonic_correction <- function(mach, base_cd, shape = "boat_tail", include_wav
 #' @param drag_model Drag model string (e.g. `"G7"`; any case).
 #' @return Character scalar shape name: `"spitzer"`, `"round_nose"`, `"flat_base"` or
 #'   `"boat_tail"`.
+#' @examples
+#' # The name decides when it says the shape: "BT" is a boat tail
+#' resolve_projectile_shape("175gr HPBT Match", caliber_in = 0.308, weight_grains = 175,
+#'                          drag_model = "G7")
+#' resolve_projectile_shape("230gr FMJ RN", caliber_in = 0.452, weight_grains = 230,
+#'                          drag_model = "G1")
+#' # With no name it is guessed from the drag model, weight and caliber
+#' resolve_projectile_shape(caliber_in = 0.308, weight_grains = 110, drag_model = "G1")
 #' @export
 resolve_projectile_shape <- function(bullet_model = NULL,
                                      caliber_in = 0.308,
@@ -210,6 +284,20 @@ resolve_projectile_shape <- function(bullet_model = NULL,
 #' @param temperature_c Ambient temperature, in degrees Celsius.
 #' @param mach Mach number.
 #' @return Corrected drag coefficient (no unit).
+#' @examples
+#' # A .308 bullet at 2650 ft/s in standard air (340.29 m/s speed of sound): unchanged
+#' v <- 2650 * 0.3048                                    # m/s
+#' cd <- drag_coefficient(v / 340.29, drag_model = "G7")
+#' apply_reynolds_correction(cd, velocity_mps = v, diameter_inches = 0.308,
+#'                           air_density_kg_m3 = 1.225, temperature_c = 15,
+#'                           mach = v / 340.29)
+#' cd
+#' # A .177 pellet crawling at 1 m/s: low Reynolds number, more drag
+#' cd <- drag_coefficient(1 / 340.29, drag_model = "G1")
+#' apply_reynolds_correction(cd, velocity_mps = 1, diameter_inches = 0.177,
+#'                           air_density_kg_m3 = 1.225, temperature_c = 15,
+#'                           mach = 1 / 340.29)
+#' cd
 #' @export
 apply_reynolds_correction <- function(base_cd,
                                       velocity_mps,
@@ -232,6 +320,10 @@ apply_reynolds_correction <- function(base_cd,
 #' @param drag_model Drag model string.
 #' @return Numeric form factor (no unit), for example 0.90 for a G1 match bullet or 1.10 for a G1
 #'   FMJ.
+#' @examples
+#' default_form_factor("175gr SMK", drag_model = "G1")   # a match bullet
+#' default_form_factor("150gr FMJ", drag_model = "G1")
+#' default_form_factor("Some new bullet", drag_model = "G7")   # name not known
 #' @export
 default_form_factor <- function(bullet_name, drag_model = "G1") {
   rust_get_default_form_factor(bullet_name, drag_model)
@@ -241,11 +333,15 @@ default_form_factor <- function(bullet_name, drag_model = "G1") {
 #'
 #' Multiplies `cd_base` by [default_form_factor()]. The solvers do not use it.
 #'
-#' @param cd_base Base drag coefficient (no unit).
+#' @param cd_base Base drag coefficient (no unit), one number.
 #' @param bullet_name Optional bullet name string. With `NULL` no correction is made.
 #' @param drag_model Drag model string.
 #' @param use_form_factor Logical; with `FALSE` `cd_base` is returned unchanged.
 #' @return Adjusted drag coefficient (no unit).
+#' @examples
+#' cd <- drag_coefficient(2.0, drag_model = "G1")   # G1 Cd at Mach 2
+#' apply_form_factor(cd, bullet_name = "175gr SMK", drag_model = "G1")
+#' cd * default_form_factor("175gr SMK", drag_model = "G1")   # the same
 #' @export
 apply_form_factor <- function(cd_base, bullet_name = NULL, drag_model = "G1", use_form_factor = TRUE) {
   rust_apply_form_factor_to_drag(cd_base, bullet_name, drag_model, isTRUE(use_form_factor))
@@ -271,6 +367,12 @@ apply_form_factor <- function(cd_base, bullet_name = NULL, drag_model = "G1", us
 #'   * `source_cd`, `target_cd`: the drag coefficient of each model at that Mach (no unit).
 #'   * `conversion_ratio`: `target_cd / source_cd`. The BCs scale by the same ratio:
 #'     `target_bc = source_bc * conversion_ratio` (a G1 BC of 0.5 is about 0.25 in G7 at Mach 2).
+#' @examples
+#' # A G7 BC of 0.262 in G1 terms, at the muzzle (2650 ft/s in standard air) and at Mach 1.2
+#' r <- convert_bc_at_mach(0.262, source_model = "G7", target_model = "G1",
+#'                         mach = 2650 / 1116.437)
+#' r$target_bc
+#' convert_bc_at_mach(0.262, source_model = "G7", target_model = "G1", mach = 1.2)$target_bc
 #' @export
 convert_bc_at_mach <- function(source_bc, source_model, target_model = "G7", mach = 2.0) {
   if (missing(source_model) && !missing(source_bc)) {
@@ -344,6 +446,14 @@ convert_bc_at_velocity <- function(source_bc,
 #'     source over that band: the root-mean-square relative error in retardation, 0 is perfect).
 #'   * `relative_rms`: the same error across all bands together.
 #'   * `integration_evaluations`: integer count of the model evaluations used.
+#' @examples
+#' # A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+#' bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+#'                     velocity_max = c(3200, 2800, 1800),
+#'                     bc_value     = c(0.505, 0.496, 0.485))
+#' g7 <- convert_bc_segments(bands, source_model = "G1", target_model = "G7")
+#' out <- do.call(rbind, lapply(g7$segments, as.data.frame))   # one row per band
+#' out[c("velocity_min_fps", "velocity_max_fps", "source_bc", "target_bc", "relative_rms")]
 #' @export
 convert_bc_segments <- function(segments,
                                 source_model,
@@ -365,7 +475,8 @@ convert_bc_segments <- function(segments,
 #'   `velocity_max` (both fps, always) and `bc_value` (lb/in^2). See [convert_bc_segments()].
 #' @param source_model The drag model the `bc_value`s were published for. Required: BC
 #'   segments without their drag model are an error.
-#' @param candidates Character vector of candidate drag models to try.
+#' @param candidates Character vector of candidate drag models to try. The CLI's `bc-convert`
+#'   tries G1 and G7 only.
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @return A named list (`BcFamilyRecommendationV1`) of:
 #'   * `schema_version`: integer, currently `1`.
@@ -375,6 +486,14 @@ convert_bc_segments <- function(segments,
 #'     `fitted_bc` (the best constant BC in that model, lb/in^2), `relative_rms` (the
 #'     root-mean-square relative retardation error; 0 is perfect) and `integration_evaluations`.
 #'   * `recommended`: the first entry of `fits`, the best candidate.
+#' @examples
+#' # A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+#' bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+#'                     velocity_max = c(3200, 2800, 1800),
+#'                     bc_value     = c(0.505, 0.496, 0.485))
+#' rec <- recommend_bc_family(bands, source_model = "G1", candidates = c("G1", "G7"))
+#' rec$recommended$candidate_drag_model
+#' do.call(rbind, lapply(rec$fits, as.data.frame))   # best fit first
 #' @export
 recommend_bc_family <- function(segments,
                                 source_model,
@@ -395,13 +514,24 @@ recommend_bc_family <- function(segments,
 #' @param source_model The drag model the `bc_value`s were published for. Required: BC
 #'   segments without their drag model are an error.
 #' @param target_model Target drag model for the conversion. Default `"G7"`.
-#' @param candidates Character vector of candidate drag models for the recommendation.
+#' @param candidates Character vector of candidate drag models for the recommendation. The
+#'   CLI's `bc-convert` tries G1 and G7 only.
 #' @param speed_of_sound_fps Speed of sound, in feet per second.
 #' @param format Optional output format. `NULL` returns a list; `"table"`, `"csv"` or `"json"`
 #'   returns the report as text.
 #' @return With `format = NULL`, a named list (`BcSegmentAnalysisV1`) of two parts: `conversion`
 #'   (the result of [convert_bc_segments()]) and `recommendation` (the result of
 #'   [recommend_bc_family()]). Otherwise a character string.
+#' @examples
+#' # A 175 gr bullet's G1 BC, published in velocity bands (ft/s)
+#' bands <- data.frame(velocity_min = c(2800, 1800, 1400),
+#'                     velocity_max = c(3200, 2800, 1800),
+#'                     bc_value     = c(0.505, 0.496, 0.485))
+#' # The CLI's bc-convert --bc-segment report
+#' cat(analyze_bc_segments(bands, source_model = "G1", target_model = "G7",
+#'                         candidates = c("G1", "G7"), format = "table"))
+#' a <- analyze_bc_segments(bands, source_model = "G1")
+#' a$recommendation$recommended$candidate_drag_model
 #' @export
 analyze_bc_segments <- function(segments,
                                 source_model,
@@ -433,8 +563,20 @@ analyze_bc_segments <- function(segments,
 #'   Required: a BC without its drag model is an error. (The CLI's `generate-bc-segments`
 #'   reads `-b` without `--drag-model` as G1.)
 #' @return A `data.frame` with one row per band, the fastest first, and columns `velocity_min`
-#'   and `velocity_max` (feet per second, always) and `bc_value` (lb/in^2). It can be passed as
-#'   `bc_segments_data` in [ballistic_inputs()].
+#'   and `velocity_max` (feet per second, always) and `bc_value` (lb/in^2). To fly it, pass it
+#'   as `bc_segments_data` in [ballistic_inputs()] together with `use_bc_segments = TRUE`;
+#'   without that switch the segments are ignored.
+#' @examples
+#' segs <- estimate_bc_segments(0.262, caliber_in = 0.308, weight_grains = 175,
+#'                              model = "SMK", drag_model = "G7")
+#' segs   # as the CLI's generate-bc-segments
+#'
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,  # gr
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308,       # ft/s, in
+#'                          sight_height = 1.5, target_distance = 100,             # in, yd zero
+#'                          bc_segments_data = segs, use_bc_segments = TRUE)
+#' tr <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+#' tail(tr$points[, c("x", "drop")], 1)   # yd, in
 #' @export
 estimate_bc_segments <- function(base_bc,
                                  caliber_in = 0.308,
@@ -464,6 +606,12 @@ estimate_bc_segments <- function(base_bc,
 #'   * `drop`: the fraction of BC the estimator lets a bullet of this type lose as it slows
 #'     (for example 0.075 is 7.5 percent), no unit.
 #'   * `transition_curve`: a shape number for how that loss is spread over velocity (no unit).
+#' @examples
+#' b <- identify_bullet_type("SMK", weight_grains = 175, caliber_in = 0.308,
+#'                           bc_value = 0.262, drag_model = "G7")
+#' b$bullet_type
+#' b$sectional_density   # lb/in^2
+#' b$drop                # BC fraction it may lose as it slows
 #' @export
 identify_bullet_type <- function(model = "Match",
                                  weight_grains = 168,
@@ -493,6 +641,12 @@ identify_bullet_type <- function(model = "Match",
 #'   `multiplier` (the BC correction factor at `velocity_fps`, no unit) and `corrected_bc` (`bc`
 #'   times `multiplier`, lb/in^2). The correction is G7-only (its velocity ladders are
 #'   G7-derived): for any other drag model the BC comes back unchanged and `multiplier` is 1.
+#' @examples
+#' cl <- cluster_bc_predict(caliber_in = 0.308, weight_grains = 175, bc = 0.262,
+#'                          drag_model = "G7", velocity_fps = 1800)
+#' cl$cluster_name
+#' cl$multiplier
+#' cl$corrected_bc   # the G7 BC at 1800 ft/s
 #' @export
 cluster_bc_predict <- function(caliber_in,
                                weight_grains,
@@ -517,6 +671,25 @@ cluster_bc_predict <- function(caliber_in,
 #'     with the bullet length estimated from the mass and caliber (inches).
 #'   * `info()`: a named list of `version` (integer), `total_cells` (number of table entries) and
 #'     `dimensions` (text of the form `BCxMASSxLENGTHxVELOCITYxTYPES`, the number of bins on each axis).
+#' @examples
+#' # A tiny table so the example runs: one BC (0.262), mass (175 gr) and length (1.24 in),
+#' # two velocities (1000 and 3000 ft/s) and both drag types. A checksum of 0 is not checked.
+#' path <- file.path(tempdir(), "bc_corrections.bin")
+#' con <- file(path, "wb")
+#' writeBin(charToRaw("BCCR"), con)
+#' writeBin(c(1L, 0L, 1L, 1L, 1L, 2L, 2L), con, size = 4, endian = "little")  # version, flags, bins
+#' writeBin(raw(28), con)                                # timestamp, checksum, reserved
+#' writeBin(c(0.262, 175, 1.24, 1000, 3000,              # bins: BC, mass, length, velocities
+#'            0.95, 1, 0.90, 1),                         # factors: G1, then G7
+#'          con, size = 4, endian = "little")
+#' close(con)
+#'
+#' tab <- bc_table_load(path)
+#' tab$info()$dimensions
+#' tab$lookup(bc = 0.262, bc_type = "G7", mass = 175, length = 1.24, velocity = 2000)
+#' tab$lookup_with_caliber(bc = 0.262, bc_type = "G7", mass_grains = 175,
+#'                         caliber_inches = 0.308, velocity_fps = 2000)
+#' unlink(path)
 #' @export
 bc_table_load <- function(path) {
   BcTableHandle$load(path)
@@ -549,6 +722,27 @@ bc_table_load <- function(path) {
 #'     stores as its generation time), `total_cells`, `bin_counts` (integer vector: weight, BC,
 #'     muzzle velocity, current velocity, drag types), `dimensions` (text), `weight_range` (grains,
 #'     `c(min, max)`) and `velocity_range` (`c(min, max)`, feet per second).
+#' @examples
+#' # Real tables are the files the CLI's --bc-table-auto downloads. This builds a tiny .308
+#' # one so the example runs: 175 gr, BC 0.262, 2650 ft/s, its BC falling to 96 percent (G1)
+#' # or 92 percent (G7) of the published value by 1000 ft/s.
+#' f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+#' u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+#' body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+#'           f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+#' gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+#' g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+#' crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+#' path <- file.path(tempdir(), "bc5d_308.bin")
+#' writeBin(c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+#'            raw(8), crc, raw(28), body), path)
+#'
+#' tab <- bc5d_table_load(path, verified = TRUE, caliber_in = 0.308)
+#' tab$get_effective_bc(weight_grains = 175, base_bc = 0.262, muzzle_velocity_fps = 2650,
+#'                      current_velocity_fps = 1800, drag_type = "G7")
+#' head(tab$generate_segments(base_bc = 0.262, drag_type = "G7", weight_grains = 175,
+#'                            muzzle_velocity_fps = 2650))
+#' unlink(path)
 #' @export
 bc5d_table_load <- function(path, verified = FALSE, caliber_in = NULL) {
   if (isTRUE(verified)) {
@@ -563,6 +757,23 @@ bc5d_table_load <- function(path, verified = FALSE, caliber_in = NULL) {
 #' @param bytes An R `raw` vector holding the contents of a 5D table file.
 #' @return A handle of class `"Bc5dTableHandle"`, with the same methods as the one from
 #'   [bc5d_table_load()].
+#' @examples
+#' # The bytes of a tiny .308 table: 175 gr, BC 0.262, 2650 ft/s, its BC falling to
+#' # 96 percent (G1) or 92 percent (G7) of the published value by 1000 ft/s.
+#' f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+#' u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+#' body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+#'           f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+#' gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+#' g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+#' crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+#' bytes <- c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+#'            raw(8), crc, raw(28), body)
+#'
+#' tab <- bc5d_table_from_bytes(bytes)
+#' tab$info()[c("caliber", "dimensions")]
+#' tab$lookup(weight_grains = 175, base_bc = 0.262, muzzle_velocity_fps = 2650,
+#'            current_velocity_fps = 1800, drag_type = "G7")
 #' @export
 bc5d_table_from_bytes <- function(bytes) {
   Bc5dTableHandle$from_bytes(bytes)
@@ -584,6 +795,29 @@ bc5d_table_from_bytes <- function(bytes) {
 #'     [bc5d_table_load()], from the table for `caliber` (inches); an error when there is none.
 #'   * `get_effective_bc(caliber, weight_grains, base_bc, muzzle_velocity_fps,
 #'     current_velocity_fps, drag_type)`: `base_bc` times that factor.
+#' @examples
+#' # A directory holding one tiny .308 table (real ones are the files the CLI's
+#' # --bc-table-auto downloads): 175 gr, BC 0.262, 2650 ft/s, its BC falling to
+#' # 96 percent (G1) or 92 percent (G7) of the published value by 1000 ft/s.
+#' f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+#' u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+#' body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+#'           f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+#' gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+#' g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+#' crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+#' dir <- tempfile("bc5d"); dir.create(dir)
+#' writeBin(c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+#'            raw(8), crc, raw(28), body),
+#'          file.path(dir, sprintf("bc5d_%d.bin", bc5d_caliber_to_key(0.308))))
+#'
+#' m <- bc5d_manager(dir)
+#' m$available_calibers()
+#' m$has_table(0.264)
+#' m$get_effective_bc(caliber = 0.308, weight_grains = 175, base_bc = 0.262,
+#'                    muzzle_velocity_fps = 2650, current_velocity_fps = 1800,
+#'                    drag_type = "G7")
+#' unlink(dir, recursive = TRUE)
 #' @export
 bc5d_manager <- function(table_dir = NULL) {
   if (is.null(table_dir)) {
@@ -595,9 +829,13 @@ bc5d_manager <- function(table_dir = NULL) {
 
 #' Convert a caliber in inches to its integer 5D table key
 #'
-#' @param caliber_in Caliber in inches (e.g. `0.308`).
+#' @param caliber_in Caliber in inches, one number (e.g. `0.308`).
 #' @return Integer caliber key: the caliber in thousandths of an inch, rounded (`0.308` gives
 #'   `308`).
+#' @examples
+#' bc5d_caliber_to_key(0.308)
+#' bc5d_caliber_to_key(6.5 / 25.4)   # 6.5 mm
+#' sprintf("bc5d_%d.bin", bc5d_caliber_to_key(0.308))   # its file name in bc5d_manager()
 #' @export
 bc5d_caliber_to_key <- function(caliber_in) {
   rust_bc5d_caliber_to_key(caliber_in)

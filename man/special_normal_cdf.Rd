@@ -16,3 +16,9 @@ Numeric vector of probabilities between 0 and 1, the same length as \code{z}.
 The probability that a standard normal (bell-curve, mean 0, SD 1) value is at or below
 \code{z}. For example \code{special_normal_cdf(1.96)} is about 0.975. \code{NA} stays \code{NA}.
 }
+\examples{
+special_normal_cdf(c(-1.96, 0, 1, 1.96))
+pnorm(c(-1.96, 0, 1, 1.96))   # the same, from base R
+# A 3 in vertical SD: the chance a shot lands no more than 4.5 in above the group centre
+special_normal_cdf(4.5 / 3)
+}

@@ -27,3 +27,15 @@ solved or passed to any decision-support function as an ordinary request.
 \description{
 Return a copy of a solve request with one \code{InputAxis} modified
 }
+\examples{
+req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+                        diameter_m = 0.308 * 0.0254,          # .308 in
+                        drag_model = "g7", ballistic_coefficient = 0.262,
+                        muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+                        sight_height_m = 1.5 * 0.0254,        # 1.5 in
+                        zero_distance_m = 100 * 0.9144)       # 100 yd zero
+hot <- perturbation_with_axis(req, "temperature", (95 - 32) * 5 / 9 + 273.15)  # 95 F, in K
+perturbation_read_axis(hot, "temperature")
+rbind(standard = perturbation_evaluate(req, 600 * 0.9144),     # at 600 yd
+      hot = perturbation_evaluate(hot, 600 * 0.9144))
+}

@@ -17,6 +17,14 @@
 #' With no values, every statistic is 0. With one value, both variances are 0.
 #'
 #' @return An opaque handle of class `"WelfordHandle"` with the methods above.
+#' @examples
+#' # Chronograph readings (ft/s), added one string at a time
+#' w <- welford()
+#' w$push(c(2648, 2655, 2641, 2652, 2660))
+#' w$push(c(2645, 2657, NA))   # a missed reading (NA) is skipped
+#' w$count()
+#' w$mean()
+#' w$sample_std()              # the SD a chronograph reports
 #' @export
 welford <- function() {
   WelfordHandle$new()
@@ -46,6 +54,15 @@ welford <- function() {
 #' @param level Confidence level: `"p90"` (90 percent), `"p95"` (95 percent, the default)
 #'   or `"p99"` (99 percent).
 #' @return An opaque handle of class `"ConfidenceSeqHandle"` with the methods above.
+#' @examples
+#' # First-round hits on a 600 yd plate, logged string by string
+#' cs <- confidence_sequence("p95")
+#' cs$update_batch(hits = 8, trials = 10)
+#' cs$update_batch(hits = 7, trials = 10)
+#' cs$update(c(TRUE, TRUE, FALSE, TRUE, TRUE))   # five more shots, TRUE = hit
+#' cs$bounds()       # hit probability, valid however often you look
+#' cs$half_width()   # keep shooting until this is small enough
+#' wilson_interval(cs$successes(), cs$trials())   # narrower, valid for a fixed count only
 #' @export
 confidence_sequence <- function(level = c("p95", "p90", "p99")) {
   level <- match.arg(level)
@@ -261,6 +278,22 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
 #'
 #'   The four `mean_`/`std_` miss fields cover only the `arrivals` trials. The SD uses an
 #'   n - 1 divisor.
+#' @examples
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891,   # 175 gr, in kg
+#'                          muzzle_velocity = 2650 * 0.3048,     # 2650 ft/s, in m/s
+#'                          bullet_diameter = 0.308 * 0.0254,    # .308 in, in m
+#'                          sight_height = 1.5 * 0.0254)         # 1.5 in, in m
+#' load$muzzle_angle <- calculate_zero_angle(load, 100 * 0.9144)   # 100 yd zero
+#' r <- run_monte_carlo_adaptive(load, seed = 1, hit_radius_m = 4 * 0.0254,  # 8 in circle
+#'        params = list(velocity_std_dev = 10 * 0.3048,          # 10 ft/s SD
+#'                      angle_std_dev = 0.0003,                  # 0.3 mrad SD
+#'                      target_distance = 400 * 0.9144),         # 400 yd
+#'        convergence = list(target_half_width = 0.05, min_samples = 200, batch_size = 100))
+#' unlist(r[c("hit_probability", "ci_low", "ci_high")])
+#' r$samples
+#' r$stop_reason
+#' r$std_drop_at_target_m / 0.0254   # vertical spread, inches
 #' @export
 run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      wind = NULL,
@@ -304,6 +337,19 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
 #'   * `spin_drift`: the part of the sideways drift caused by bullet spin (m). It is 0
 #'     unless `inputs$use_enhanced_spin_drift` is `TRUE`.
 #'   * `distance`: the downrange distance reached (m).
+#' @examples
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891,   # 175 gr, in kg
+#'                          muzzle_velocity = 2650 * 0.3048,     # 2650 ft/s, in m/s
+#'                          bullet_diameter = 0.308 * 0.0254,    # .308 in, in m
+#'                          sight_height = 1.5 * 0.0254)         # 1.5 in, in m
+#' load$muzzle_angle <- calculate_zero_angle(load, 100 * 0.9144)   # 100 yd zero
+#' load$target_distance <- 300 * 0.9144                            # read at 300 yd
+#' load$wind_speed <- 10 * 0.44704                                 # 10 mph
+#' load$wind_angle <- pi / 2                                       # from the right
+#' r <- solve_trajectory_mc(load)
+#' c(drop_in = r$drop / 0.0254, drift_in = r$wind_drift / 0.0254,
+#'   velocity_fps = r$velocity / 0.3048)
 #' @export
 solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
   rust_solve_trajectory_for_monte_carlo(inputs, atmosphere)
@@ -316,12 +362,26 @@ solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) 
 #' that radius around the centre holds half the impacts. It measures spread, not
 #' accuracy: it is the same wherever the group lands.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts. Any length unit,
-#'   but use the same unit as `drop`.
-#' @param drop Numeric vector of vertical positions of the impacts, the same length as
-#'   `wind_drift` and in the same unit.
+#' The inputs are the positions of the individual shots of ONE group on the target, one
+#' element per shot: holes measured on paper, or the `impacts` of [run_monte_carlo()]. They
+#' are not a trajectory's drop and wind drift at a series of ranges.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot. Any
+#'   length unit, but use the same unit as `drop`.
+#' @param drop Numeric vector of vertical positions of the impacts, one per shot, the same
+#'   length as `wind_drift` and in the same unit.
 #' @return A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
 #'   empty or have different lengths.
+#' @examples
+#' # A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
+#' # point of aim (right and up are positive)
+#' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
+#' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
+#' calculate_cep(wind_drift = right, drop = up)   # inches: half the holes are this close
+#'                                                # to the group's centre
+#' plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
+#' symbols(mean(right), mean(up), circles = calculate_cep(right, up),
+#'         inches = FALSE, add = TRUE)
 #' @export
 calculate_cep <- function(wind_drift, drop) {
   rust_calculate_cep(as.double(wind_drift), as.double(drop))
@@ -333,10 +393,14 @@ calculate_cep <- function(wind_drift, drop) {
 #' axes follow the directions in which the group is widest and narrowest. It is sized so
 #' that about 95 percent of impacts from a normal (bell-curve) group fall inside.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts (the first axis of
-#'   the ellipse). Any length unit, but use the same unit as `drop`.
-#' @param drop Numeric vector of vertical positions of the impacts (the second axis), the
-#'   same length as `wind_drift` and in the same unit.
+#' The inputs are the positions of the individual shots of ONE group on the target, one
+#' element per shot: holes measured on paper, or the `impacts` of [run_monte_carlo()]. They
+#' are not a trajectory's drop and wind drift at a series of ranges.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot (the
+#'   first axis of the ellipse). Any length unit, but use the same unit as `drop`.
+#' @param drop Numeric vector of vertical positions of the impacts, one per shot (the second
+#'   axis), the same length as `wind_drift` and in the same unit.
 #' @return A named list, in the unit you passed in except for the angle:
 #'   * `center_x`: mean of `wind_drift`.
 #'   * `center_y`: mean of `drop`.
@@ -347,6 +411,22 @@ calculate_cep <- function(wind_drift, drop) {
 #'     widest sideways; near plus or minus pi/2 means it is tallest.
 #'
 #'   All five are 0 if there are fewer than 2 points or the vectors differ in length.
+#' @examples
+#' # A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
+#' # point of aim (right and up are positive)
+#' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
+#' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
+#' e <- confidence_ellipse(wind_drift = right, drop = up)
+#' c(e$center_x, e$center_y)                     # group centre, inches
+#' c(long_axis = 2 * e$semi_major, short_axis = 2 * e$semi_minor)   # inches
+#' e$angle_rad * 180 / pi                        # tilt of the long axis, degrees from level
+#'
+#' # Draw it over the group
+#' a <- seq(0, 2 * pi, length.out = 100)
+#' x <- e$semi_major * cos(a); y <- e$semi_minor * sin(a)
+#' plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
+#' lines(e$center_x + x * cos(e$angle_rad) - y * sin(e$angle_rad),
+#'       e$center_y + x * sin(e$angle_rad) + y * cos(e$angle_rad))
 #' @export
 confidence_ellipse <- function(wind_drift, drop) {
   rust_calculate_confidence_ellipse(as.double(wind_drift), as.double(drop))
@@ -364,6 +444,21 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' @param max_points Most points to return: a whole number.
 #' @return A `data.frame` with columns `wind_drift` and `drop`, in the units you passed in,
 #'   one row per kept point.
+#' @examples
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,  # gr
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308,       # ft/s, in
+#'                          sight_height = 1.5)                                    # in
+#' load$muzzle_angle <- calculate_zero_angle(load, 100, units = "imperial")       # 100 yd zero
+#' mc <- run_monte_carlo(load, units = "imperial", seed = 1,
+#'                       wind = list(speed = 10, direction = pi / 2),             # mph, from right
+#'                       params = list(num_simulations = 2000, velocity_std_dev = 10,
+#'                                     angle_std_dev = 0.0002, azimuth_std_dev = 0.0002,
+#'                                     wind_speed_std_dev = 2, target_distance = 300))
+#' hit <- mc$impacts$reached_target
+#' pts <- sample_points_for_viz(wind_drift = mc$impacts$z[hit] / 0.0254,   # m to inches
+#'                              drop = mc$impacts$y[hit] / 0.0254, max_points = 200)
+#' nrow(pts)
+#' plot(pts$wind_drift, pts$drop, asp = 1, xlab = "right (in)", ylab = "up (in)")
 #' @export
 sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
   rust_sample_points_for_visualization(as.double(wind_drift), as.double(drop), max_points)
@@ -380,6 +475,12 @@ sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
 #' @param p Probability in `[0, 1]` (as [stats::quantile()]'s `probs`): `0.5` is the median.
 #' @return Numeric scalar percentile, in the unit of `sorted_values`. It is 0 for an empty
 #'   vector.
+#' @examples
+#' # How far 10 shots landed from the point of aim, inches
+#' miss <- sort(c(0.8, 1.2, 0.5, 1.9, 1.1, 0.7, 1.4, 0.9, 2.3, 1.0))
+#' mc_percentile(miss, 0.5)   # the median miss
+#' mc_percentile(miss, 0.9)   # 90 percent of the shots were closer than this
+#' quantile(miss, 0.9)        # the same
 #' @export
 mc_percentile <- function(sorted_values, p) {
   if (!is.numeric(p) || length(p) != 1L || is.na(p) || p < 0 || p > 1) {
@@ -399,6 +500,10 @@ mc_percentile <- function(sorted_values, p) {
 #'   `"p99"` (99 percent).
 #' @return Length-2 numeric vector `c(lower, upper)`, a hit probability between 0 and 1.
 #'   With no trials it is `c(0, 1)`.
+#' @examples
+#' # 43 hits in 54 shots at a 600 yd plate
+#' wilson_interval(successes = 43, trials = 54)                 # 95 percent
+#' wilson_interval(successes = 43, trials = 54, level = "p90")  # 90 percent
 #' @export
 wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
   level <- match.arg(level)
@@ -420,6 +525,10 @@ wilson_interval <- function(successes, trials, level = c("p95", "p90", "p99")) {
 #' @return A named list in metres. For a rectangle: `shape` (`"rect"`), `width_m` (the
 #'   sideways extent, across the windage direction) and `height_m` (the up-down extent). For a
 #'   circle: `shape` (`"circle"`), `radius_m` and `diameter_m` (twice the radius).
+#' @examples
+#' parse_target_size("18x30", units = "imperial")       # 18 in wide, 30 in high
+#' parse_target_size("circle:10", units = "imperial")   # 10 in across
+#' parse_target_size("30x50")                           # metric, the default: cm
 #' @export
 parse_target_size <- function(spec, units = c("metric", "imperial")) {
   units <- match.arg(units)
@@ -594,6 +703,11 @@ compute_wez <- function(velocity,
 #'
 #' @param x Numeric vector (no unit).
 #' @return Numeric vector, the same length as `x`, with values between -1 and 1.
+#' @examples
+#' special_erf(c(0.5, 1, 2))
+#' 2 * pnorm(c(0.5, 1, 2) * sqrt(2)) - 1   # the same, from base R
+#' # Share of a normal group within 1 SD of its centre, on one axis
+#' special_erf(1 / sqrt(2))
 #' @export
 special_erf <- function(x) rust_special_erf(as.double(x))
 
@@ -603,6 +717,11 @@ special_erf <- function(x) rust_special_erf(as.double(x))
 #'
 #' @param x Numeric vector (no unit).
 #' @return Numeric vector, the same length as `x`, with values between 0 and 2.
+#' @examples
+#' special_erfc(c(0.5, 1, 2))
+#' 1 - special_erf(c(0.5, 1, 2))   # the same
+#' # Share of a normal group more than 2 SD from its centre, on one axis
+#' special_erfc(2 / sqrt(2))
 #' @export
 special_erfc <- function(x) rust_special_erfc(as.double(x))
 
@@ -613,6 +732,11 @@ special_erfc <- function(x) rust_special_erfc(as.double(x))
 #'
 #' @param z Numeric vector: distance from the mean in standard deviations (no unit).
 #' @return Numeric vector of probabilities between 0 and 1, the same length as `z`.
+#' @examples
+#' special_normal_cdf(c(-1.96, 0, 1, 1.96))
+#' pnorm(c(-1.96, 0, 1, 1.96))   # the same, from base R
+#' # A 3 in vertical SD: the chance a shot lands no more than 4.5 in above the group centre
+#' special_normal_cdf(4.5 / 3)
 #' @export
 special_normal_cdf <- function(z) rust_special_normal_cdf(as.double(z))
 
@@ -623,6 +747,10 @@ special_normal_cdf <- function(z) rust_special_normal_cdf(as.double(z))
 #'
 #' @param x Numeric vector (no unit).
 #' @return Numeric vector, the same length as `x`.
+#' @examples
+#' special_ln_gamma(c(0.5, 5, 10.5))
+#' lgamma(c(0.5, 5, 10.5))        # the same, from base R
+#' exp(special_ln_gamma(5))       # 4 factorial
 #' @export
 special_ln_gamma <- function(x) rust_special_ln_gamma(as.double(x))
 
@@ -633,6 +761,9 @@ special_ln_gamma <- function(x) rust_special_ln_gamma(as.double(x))
 #' @param a Numeric vector (no unit). Length 1, or the same length as `b`.
 #' @param b Numeric vector (no unit). Length 1, or the same length as `a`.
 #' @return Numeric vector, as long as the longer of `a` and `b`. Other lengths are an error.
+#' @examples
+#' special_ln_beta(2, c(3, 4))
+#' lbeta(2, c(3, 4))   # the same, from base R
 #' @export
 special_ln_beta <- function(a, b) rust_special_ln_beta(as.double(a), as.double(b))
 
@@ -666,6 +797,11 @@ special_ln_beta <- function(a, b) rust_special_ln_beta(as.double(a), as.double(b
 #'   `enhanced_spin_drift_enabled` (`TRUE` or `FALSE`). Angles are radians. A wind
 #'   direction is the direction the wind blows FROM, relative to the shooter: 0 = headwind,
 #'   pi/2 = from the right. `wind_vertical` is positive for an updraft.
+#' @examples
+#' ax <- perturbation_axes()
+#' nrow(ax)
+#' ax[ax$group == "atmosphere", c("axis", "kind", "unit", "requires_rezero")]
+#' ax$axis[ax$kind == "categorical"]
 #' @export
 perturbation_axes <- function() {
   rust_perturbation_axes()
@@ -678,6 +814,9 @@ perturbation_axes <- function() {
 #'   [perturbation_axes()] lists each axis with its group.
 #' @return Character vector of the axis names in that group (for `"wind"`: `"wind_speed"`,
 #'   `"wind_direction"` and `"wind_vertical"`). An unknown group is an error.
+#' @examples
+#' perturbation_axes_in_group("wind")
+#' perturbation_axes_in_group("atmosphere")
 #' @export
 perturbation_axes_in_group <- function(group) {
   rust_perturbation_axes_in_group(group)
@@ -699,6 +838,16 @@ perturbation_axes_in_group <- function(group) {
 #'     right gives a negative value).
 #'   * `time_s`: time of flight (s).
 #'   * `velocity_mps`: speed (m/s).
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' yd <- c(300, 600, 800)
+#' ev <- perturbation_evaluate(req, ranges_m = yd * 0.9144)
+#' data.frame(yd, drop_in = ev$drop_m / 0.0254, velocity_fps = ev$velocity_mps / 0.3048)
 #' @export
 perturbation_evaluate <- function(request, ranges_m) {
   rust_perturbation_evaluate(request, as.double(ranges_m))
@@ -715,6 +864,18 @@ perturbation_evaluate <- function(request, ranges_m) {
 #'   `TRUE`/`FALSE`, a drag model name such as `"G7"` or a twist direction (`"right"` or
 #'   `"left"`). It is `NULL` when the request has no value for the axis (for example an
 #'   optional field you did not set, or a wind axis when the wind is given in segments).
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' perturbation_read_axis(req, "muzzle_velocity_mps") / 0.3048   # ft/s
+#' perturbation_read_axis(req, "temperature")   # kelvin: the 15 C standard day
+#' perturbation_read_axis(req, "pressure")      # pascals
+#' perturbation_read_axis(req, "drag_model")
+#' perturbation_read_axis(req, "length")        # NULL: not set in this request
 #' @export
 perturbation_read_axis <- function(request, axis) {
   rust_perturbation_read_axis(request, axis)
@@ -734,6 +895,17 @@ perturbation_read_axis <- function(request, axis) {
 #' @return Modified `SolveRequestV1` list, rebuilt from the resolved request by the engine's
 #'   reverse conversion (pressure stated as absolute, wind as shooter-relative), so it can be
 #'   solved or passed to any decision-support function as an ordinary request.
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' hot <- perturbation_with_axis(req, "temperature", (95 - 32) * 5 / 9 + 273.15)  # 95 F, in K
+#' perturbation_read_axis(hot, "temperature")
+#' rbind(standard = perturbation_evaluate(req, 600 * 0.9144),     # at 600 yd
+#'       hot = perturbation_evaluate(hot, 600 * 0.9144))
 #' @export
 perturbation_with_axis <- function(request, axis, value) {
   rust_perturbation_with_axis(request, axis, value)
@@ -755,6 +927,19 @@ perturbation_with_axis <- function(request, axis, value) {
 #'   has the right shape. Its fields are in SI units (metres, m/s, kg, kelvin, pascals,
 #'   radians, relative humidity as a 0 to 1 fraction).
 #' @return `x`, with class `"ballistics_resolved_request"` added. Nothing else changes.
+#' @examples
+#' # A load fired at 5000 ft, with the altimeter setting (QNH) as the pressure
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891, diameter_m = 0.308 * 0.0254,
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,
+#'                         sight_height_m = 1.5 * 0.0254, zero_distance_m = 100 * 0.9144,
+#'                         atmosphere = list(pressure_pa = 29.92 * 3386.389,   # 29.92 inHg
+#'                                           pressure_reference = "qnh",
+#'                                           altitude_m = 5000 * 0.3048))
+#' resolved <- solve_v1(req)$resolved_request   # already tagged
+#' plain <- unclass(resolved)                   # as if read back from a saved JSON file
+#' perturbation_read_axis(plain, "pressure")    # wrong: read as a new request, reduced twice
+#' perturbation_read_axis(as_resolved_request(plain), "pressure")   # station pressure, Pa
 #' @export
 as_resolved_request <- function(x) {
   if (!is.list(x)) stop("as_resolved_request() needs a list (a ResolvedSolveRequestV1)")
@@ -789,6 +974,18 @@ as_resolved_request <- function(x) {
 #'     `"backward_one_sided"` when one side was out of the axis's physical range (such as
 #'     below 0 m/s of wind), so only the other side was used. A one-sided value is less
 #'     accurate.
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' s <- perturbation_central_difference(req, "muzzle_velocity_mps",
+#'                                      ranges_m = c(300, 600) * 0.9144)
+#' s
+#' # Inches of extra drop for every 10 ft/s the muzzle velocity runs slow
+#' -s$d_drop_d_x * (10 * 0.3048) / 0.0254
 #' @export
 perturbation_central_difference <- function(request, axis, ranges_m, step = NULL) {
   rust_perturbation_central_difference(request, axis, as.double(ranges_m), step)
@@ -818,6 +1015,21 @@ perturbation_central_difference <- function(request, axis, ranges_m, step = NULL
 #' @return The axis value (a number in the axis's unit) where the predicate changes, found
 #'   to within `tolerance`. `NULL` if the predicate gives the same answer at `lower` and
 #'   `upper`; that does not say whether it is true or false throughout.
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' # How slow can the muzzle velocity run before a 600 yd shot, held for 2650 ft/s,
+#' # lands more than 4 in low?
+#' r <- 600 * 0.9144
+#' held <- perturbation_evaluate(req, r)$drop_m
+#' mv <- perturbation_bisect_axis(req, "muzzle_velocity_mps", range_m = r,
+#'                                lower = 2400 * 0.3048, upper = 2650 * 0.3048,
+#'                                predicate = function(obs) obs$drop_m <= held + 4 * 0.0254)
+#' mv / 0.3048   # ft/s
 #' @export
 perturbation_bisect_axis <- function(request, axis, range_m, lower, upper,
                                      predicate, tolerance = 1e-4) {
@@ -854,6 +1066,24 @@ perturbation_bisect_axis <- function(request, axis, range_m, lower, upper,
 #'   Every `total`, `delta` and `interaction_remainder` is a list of four numbers, each B
 #'   minus A (a counterfactual swap): `drop_m` (m; positive means B is lower), `windage_m`
 #'   (m; positive means B is further right), `time_s` (s) and `velocity_mps` (m/s).
+#' @examples
+#' req <- solve_request_v1(mass_kg = 175 * 0.00006479891,       # 175 gr
+#'                         diameter_m = 0.308 * 0.0254,          # .308 in
+#'                         drag_model = "g7", ballistic_coefficient = 0.262,
+#'                         muzzle_velocity_mps = 2650 * 0.3048,  # 2650 ft/s
+#'                         sight_height_m = 1.5 * 0.0254,        # 1.5 in
+#'                         zero_distance_m = 100 * 0.9144)       # 100 yd zero
+#' # The same rifle on a hot day at 5000 ft, with a 10 mph wind from the right
+#' day2 <- req
+#' day2$atmosphere <- list(temperature_k = (95 - 32) * 5 / 9 + 273.15,  # 95 F
+#'                         altitude_m = 5000 * 0.3048, relative_humidity = 0.2)
+#' day2$wind <- list(speed_mps = 10 * 0.44704, direction_from_rad = pi / 2)
+#' d <- explain_difference(req, day2, ranges_m = 600 * 0.9144)   # at 600 yd
+#' row <- d$rows[[1]]
+#' data.frame(group = sapply(row$contributions, `[[`, "group"),
+#'            drop_in = sapply(row$contributions, function(g) g$delta$drop_m) / 0.0254,
+#'            windage_in = sapply(row$contributions, function(g) g$delta$windage_m) / 0.0254)
+#' unlist(row$total)   # B minus A, SI units
 #' @export
 explain_difference <- function(request_a, request_b, ranges_m) {
   rust_explain_difference(request_a, request_b, as.double(ranges_m))
@@ -891,6 +1121,14 @@ explain_difference <- function(request_a, request_b, ranges_m) {
 #'   (not half-extents). A target with no area gives 0.
 #' @return Hit probability in `[0, 1]`. It is 1 if both variances are 0 and the target has
 #'   area.
+#' @examples
+#' # Shots spread with a 3 in vertical SD and a 2 in sideways SD, in metres
+#' sd_up <- 3 * 0.0254
+#' sd_right <- 2 * 0.0254
+#' p_hit_bivariate(var_drop = sd_up^2, var_wind = sd_right^2, cov = 0,
+#'                 target = list(radius_m = 5 * 0.0254))                  # a 10 in circle
+#' p_hit_bivariate(var_drop = sd_up^2, var_wind = sd_right^2, cov = 0,
+#'                 target = list(width_m = 6 * 0.0254, height_m = 11 * 0.0254))  # 6 x 11 in
 #' @export
 p_hit_bivariate <- function(var_drop, var_wind, cov, target) {
   rust_p_hit_bivariate(var_drop, var_wind, cov, .normalize_target_geometry(target))

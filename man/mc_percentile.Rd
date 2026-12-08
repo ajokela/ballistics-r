@@ -21,3 +21,10 @@ Returns the value below which a fraction \code{p} of the sorted values fall. Bet
 neighbouring values it interpolates in a straight line, as \code{\link[stats:quantile]{stats::quantile()}} does by
 default.
 }
+\examples{
+# How far 10 shots landed from the point of aim, inches
+miss <- sort(c(0.8, 1.2, 0.5, 1.9, 1.1, 0.7, 1.4, 0.9, 2.3, 1.0))
+mc_percentile(miss, 0.5)   # the median miss
+mc_percentile(miss, 0.9)   # 90 percent of the shots were closer than this
+quantile(miss, 0.9)        # the same
+}

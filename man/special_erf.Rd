@@ -15,3 +15,9 @@ Numeric vector, the same length as \code{x}, with values between -1 and 1.
 \description{
 The standard error function. For example \code{special_erf(1)} is about 0.8427. \code{NA} stays \code{NA}.
 }
+\examples{
+special_erf(c(0.5, 1, 2))
+2 * pnorm(c(0.5, 1, 2) * sqrt(2)) - 1   # the same, from base R
+# Share of a normal group within 1 SD of its centre, on one axis
+special_erf(1 / sqrt(2))
+}

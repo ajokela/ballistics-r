@@ -17,3 +17,7 @@ Numeric vector, as long as the longer of \code{a} and \code{b}. Other lengths ar
 \description{
 The natural log of the beta function. \code{NA} stays \code{NA}.
 }
+\examples{
+special_ln_beta(2, c(3, 4))
+lbeta(2, c(3, 4))   # the same, from base R
+}

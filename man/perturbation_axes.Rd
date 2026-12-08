@@ -39,3 +39,9 @@ An "axis" is one input of a solve request that the decision-support functions ca
 column. A request holds its values in SI units, so each axis is read and set in the unit
 in the \code{unit} column.
 }
+\examples{
+ax <- perturbation_axes()
+nrow(ax)
+ax[ax$group == "atmosphere", c("axis", "kind", "unit", "requires_rezero")]
+ax$axis[ax$kind == "categorical"]
+}

@@ -7,11 +7,11 @@
 calculate_cep(wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts. Any length unit,
-but use the same unit as \code{drop}.}
+\item{wind_drift}{Numeric vector of sideways positions of the impacts, one per shot. Any
+length unit, but use the same unit as \code{drop}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts, the same length as
-\code{wind_drift} and in the same unit.}
+\item{drop}{Numeric vector of vertical positions of the impacts, one per shot, the same
+length as \code{wind_drift} and in the same unit.}
 }
 \value{
 A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
@@ -22,4 +22,20 @@ Finds the centre of the impacts (the mean of each coordinate), then the distance
 every impact from that centre. The CEP is the median of those distances: a circle of
 that radius around the centre holds half the impacts. It measures spread, not
 accuracy: it is the same wherever the group lands.
+}
+\details{
+The inputs are the positions of the individual shots of ONE group on the target, one
+element per shot: holes measured on paper, or the \code{impacts} of \code{\link[=run_monte_carlo]{run_monte_carlo()}}. They
+are not a trajectory's drop and wind drift at a series of ranges.
+}
+\examples{
+# A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
+# point of aim (right and up are positive)
+right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
+up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
+calculate_cep(wind_drift = right, drop = up)   # inches: half the holes are this close
+                                               # to the group's centre
+plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
+symbols(mean(right), mean(up), circles = calculate_cep(right, up),
+        inches = FALSE, add = TRUE)
 }

@@ -25,3 +25,27 @@ ascending.
 Keeps one 5D table per caliber in a directory (files named \verb{bc5d_<key>.bin}, with \verb{<key>} the
 caliber in thousandths of an inch, such as \code{bc5d_308.bin}), and loads each when first needed.
 }
+\examples{
+# A directory holding one tiny .308 table (real ones are the files the CLI's
+# --bc-table-auto downloads): 175 gr, BC 0.262, 2650 ft/s, its BC falling to
+# 96 percent (G1) or 92 percent (G7) of the published value by 1000 ft/s.
+f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+          f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+dir <- tempfile("bc5d"); dir.create(dir)
+writeBin(c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+           raw(8), crc, raw(28), body),
+         file.path(dir, sprintf("bc5d_\%d.bin", bc5d_caliber_to_key(0.308))))
+
+m <- bc5d_manager(dir)
+m$available_calibers()
+m$has_table(0.264)
+m$get_effective_bc(caliber = 0.308, weight_grains = 175, base_bc = 0.262,
+                   muzzle_velocity_fps = 2650, current_velocity_fps = 1800,
+                   drag_type = "G7")
+unlink(dir, recursive = TRUE)
+}

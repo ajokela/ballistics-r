@@ -39,3 +39,25 @@ muzzle velocity, current velocity, drag types), \code{dimensions} (text), \code{
 A 5D table gives the factor by which a bullet's BC changes with speed, for one caliber, by
 bullet weight, BC, muzzle velocity, current velocity and drag model (G1 or G7).
 }
+\examples{
+# Real tables are the files the CLI's --bc-table-auto downloads. This builds a tiny .308
+# one so the example runs: 175 gr, BC 0.262, 2650 ft/s, its BC falling to 96 percent (G1)
+# or 92 percent (G7) of the published value by 1000 ft/s.
+f32 <- function(x) writeBin(as.double(x), raw(), size = 4, endian = "little")
+u32 <- function(x) writeBin(as.integer(x), raw(), size = 4, endian = "little")
+body <- c(f32(c(175, 0.262, 2650, 1000, 2650)),   # bins: weight, BC, MV, 2 velocities
+          f32(c(0.96, 1, 0.92, 1)))               # factors: G1, then G7
+gz <- tempfile(); con <- gzfile(gz, "wb"); writeBin(body, con); close(con)
+g <- readBin(gz, "raw", file.size(gz)); unlink(gz)
+crc <- g[length(g) - 7:4]   # a gzip file ends with the CRC-32 of its contents
+path <- file.path(tempdir(), "bc5d_308.bin")
+writeBin(c(charToRaw("BC5D"), u32(2), f32(0.308), u32(c(0, 0, 1, 1, 1, 2, 2)),
+           raw(8), crc, raw(28), body), path)
+
+tab <- bc5d_table_load(path, verified = TRUE, caliber_in = 0.308)
+tab$get_effective_bc(weight_grains = 175, base_bc = 0.262, muzzle_velocity_fps = 2650,
+                     current_velocity_fps = 1800, drag_type = "G7")
+head(tab$generate_segments(base_bc = 0.262, drag_type = "G7", weight_grains = 175,
+                           muzzle_velocity_fps = 2650))
+unlink(path)
+}

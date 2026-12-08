@@ -38,3 +38,17 @@ not zeroed). The wind is a constant wind from \code{inputs$wind_speed} (m/s) and
 \code{inputs$wind_angle} (radians, wind-FROM: 0 = headwind, pi/2 = from the right). It is an
 error if the bullet does not reach the target distance.
 }
+\examples{
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891,   # 175 gr, in kg
+                         muzzle_velocity = 2650 * 0.3048,     # 2650 ft/s, in m/s
+                         bullet_diameter = 0.308 * 0.0254,    # .308 in, in m
+                         sight_height = 1.5 * 0.0254)         # 1.5 in, in m
+load$muzzle_angle <- calculate_zero_angle(load, 100 * 0.9144)   # 100 yd zero
+load$target_distance <- 300 * 0.9144                            # read at 300 yd
+load$wind_speed <- 10 * 0.44704                                 # 10 mph
+load$wind_angle <- pi / 2                                       # from the right
+r <- solve_trajectory_mc(load)
+c(drop_in = r$drop / 0.0254, drift_in = r$wind_drift / 0.0254,
+  velocity_fps = r$velocity / 0.3048)
+}

@@ -41,3 +41,9 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+# Drops in mil of a .308 175 gr load zeroed at 100 yd, solved with solve_trajectory()
+drops <- data.frame(range_m = c(300, 400, 500, 600), drop_mil = c(1.62, 2.67, 3.85, 5.19))
+bdc <- reticle_bdc_from_drops(drops)
+cat(format_reticle_description(bdc))
+}

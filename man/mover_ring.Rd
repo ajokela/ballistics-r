@@ -23,3 +23,8 @@ The ring is the circle a target could reach during the time of flight if it move
 direction at the given speed. It shows how far off a hold can be if you do not know which way
 the target will go.
 }
+\examples{
+# A target that may walk 1.5 m/s in any direction, 500 yd (457.2 m) away,
+# with a 0.677 s time of flight
+mover_ring(target_speed_mps = 1.5, time_s = 0.677, downrange_m = 500 * 0.9144)
+}

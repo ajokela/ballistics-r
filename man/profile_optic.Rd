@@ -46,3 +46,14 @@ the same for the windage travel, the two dialed turret offsets, and the four hol
 (all four or none). Without an \code{elevation_click} none of the other optic fields may be set.
 Otherwise an error names the missing field.
 }
+\examples{
+prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+             drag_model = "G7", mass = 175, diameter = 0.308,
+             elevation_click = "0.1mil", clicks_per_revolution = 100, zero_stop = TRUE,
+             elevation_travel_up_mil = 25, elevation_travel_down_mil = 1,
+             windage_travel_left_mil = 8, windage_travel_right_mil = 8)
+optic <- profile_optic(prof)
+optic$windage_click  # copied from elevation_click
+str(optic$elevation_travel)
+validate_optic(optic)
+}

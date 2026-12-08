@@ -23,6 +23,11 @@ unit with no space: \code{"0.1mil"}, \code{"0.25moa"}, \code{"0.125smoa"}. The u
 may be \code{mil}, \code{moa}, \code{smoa} or \code{iphy} (\code{iphy} is read as \code{smoa}), in any letter case. The
 size must be above 0. Fractions such as \code{"1/8moa"} are not accepted; write \code{"0.125moa"}.
 }
+\examples{
+parse_click_value("0.1mil")
+# One quarter-MOA click, in mil
+parse_click_value("0.25moa")$size_mil
+}
 \seealso{
 \code{\link[=quantize_angle]{quantize_angle()}}, \code{\link[=clicks_for]{clicks_for()}}
 }

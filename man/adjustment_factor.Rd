@@ -19,6 +19,12 @@ with drop and range in the same length unit. The factors are 1000 for \code{"mil
 3600 for \code{"smoa"} (shooter's MOA, exactly one inch per 100 yards). \code{"iphy"} (inches per 100
 yards) is the same unit as \code{"smoa"}, but this function only accepts \code{"smoa"}.
 }
+\examples{
+adjustment_factor("mil")
+adjustment_factor("moa")
+# 14.83 in of drop at 300 yd as an angle: put both lengths in inches (300 yd = 10800 in)
+14.83 / (300 * 36) * adjustment_factor("mil")
+}
 \seealso{
 \code{\link[=drop_to_adjustment]{drop_to_adjustment()}}, \code{\link[=parse_click_value]{parse_click_value()}}
 }

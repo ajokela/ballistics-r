@@ -16,3 +16,6 @@ A character string: the name that is safe to use as a file name.
 Replaces characters that are not safe in a file name (such as \code{/}, \code{:} and \verb{?}) with an
 underscore. For example \code{"My Rifle/308: test?"} becomes \code{"My Rifle_308_ test_"}.
 }
+\examples{
+sanitize_profile_name("My Rifle/308: test?")
+}

@@ -44,3 +44,11 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+# A mil-dot reticle in the second focal plane, true at 10x
+sfp <- reticle_mil_dot(dots_per_side = 2)
+sfp$focal_plane <- "sfp"
+sfp$reference_magnification <- 10
+reticle_scaled_marks(sfp, magnification = 10)
+reticle_scaled_marks(sfp, magnification = 5)  # at 5x each mark covers twice the angle
+}

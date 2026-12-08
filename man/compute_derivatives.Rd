@@ -45,3 +45,15 @@ acceleration (m/s^2), x downrange, y up, z right.
 \description{
 Compute instantaneous 6-DOF equations-of-motion derivatives
 }
+\examples{
+# SI. The .308 175 gr load (G7 0.262) at the muzzle, 2650 fps level
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+                         bullet_diameter = 0.308 * 0.0254)
+d <- compute_derivatives(pos = c(0, 0, 0), vel = c(2650 * 0.3048, 0, 0), inputs = load)
+d
+d[4] / 0.3048  # drag deceleration, fps per second
+# A 10 mph wind from the right accelerates the bullet to the left (negative z)
+compute_derivatives(c(0, 0, 0), c(2650 * 0.3048, 0, 0), inputs = load,
+                    wind_vector = wind_vector(10 * 0.44704, pi / 2))[6]
+}

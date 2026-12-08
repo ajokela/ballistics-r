@@ -14,3 +14,11 @@ Character vector of profile field names (19 names such as \code{"velocity"}, \co
 These are the profile fields \code{\link[=export_a7p]{export_a7p()}} writes into the file. Other profile fields are
 not stored in an \code{.a7p} file.
 }
+\examples{
+a7p_carried_fields()
+# The fields of a profile that an .a7p file would not keep
+prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+             drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+             elevation_click = "0.1mil", wind_speed = 5, altitude = 4000)
+setdiff(names(prof), a7p_carried_fields())
+}

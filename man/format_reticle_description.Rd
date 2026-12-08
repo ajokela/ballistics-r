@@ -39,3 +39,8 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+r <- reticle_mil_dot(dots_per_side = 2)
+cat(format_reticle_description(r))
+cat(format_reticle_description(r, format = "json"))
+}

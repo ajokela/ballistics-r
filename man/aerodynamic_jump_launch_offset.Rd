@@ -7,13 +7,38 @@
 aerodynamic_jump_launch_offset(inputs = ballistic_inputs(), atmosphere = NULL)
 }
 \arguments{
-\item{inputs}{Ballistic inputs list (SI).}
+\item{inputs}{Ballistic inputs list, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}). It reads
+\code{enable_aerodynamic_jump}, which must be \code{TRUE}, \code{bullet_diameter} and \code{bullet_length}
+(m), \code{twist_rate} (inches per turn) and \code{is_twist_right}, \code{bullet_mass} (kg),
+\code{muzzle_velocity} (m/s), and the crosswind from \code{wind_speed} (m/s) and \code{wind_angle}
+(radians, the direction the wind blows FROM: \code{pi / 2} = from the right).}
 
-\item{atmosphere}{Optional atmosphere list.}
+\item{atmosphere}{Optional air, as in \code{\link[=fast_integrate]{fast_integrate()}}; \code{NULL} is sea-level standard air.
+Only the temperature and pressure matter (they change the stability).}
 }
 \value{
-Numeric scalar launch angle offset in radians.
+Numeric scalar: the launch angle offset in radians, positive up. Multiply by \code{1000}
+for mil or by \code{180 / pi * 60} for MOA. It is 0 when \code{enable_aerodynamic_jump} is not
+\code{TRUE}, without a crosswind, or without a twist rate, bullet length or diameter.
 }
 \description{
-Compute aerodynamic-jump launch-angle offset (radians)
+The vertical jump a crosswind gives a spinning bullet as it leaves the muzzle, by Bryan
+Litz's estimator from the bullet's gyroscopic stability, its length in calibres and the
+crosswind. A right-hand twist jumps up in a wind from the right and down in one from the
+left; a left-hand twist the other way. With \code{enable_aerodynamic_jump = TRUE},
+\code{\link[=fast_integrate]{fast_integrate()}} turns its launch velocity up or down by this jump.
+}
+\examples{
+# SI inputs. A .308 175 gr bullet, 1.24 in long, from a 1:10 in right-hand twist,
+# with a 10 mph wind from the right
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+                         bullet_diameter = 0.308 * 0.0254, bullet_length = 1.24 * 0.0254,
+                         twist_rate = 10, wind_speed = 10 * 0.44704, wind_angle = pi / 2,
+                         enable_aerodynamic_jump = TRUE)
+j <- aerodynamic_jump_launch_offset(load)
+c(rad = j, mil = j * 1000, moa = j * 180 / pi * 60)
+# A wind from the left jumps the other way
+load$wind_angle <- -pi / 2
+aerodynamic_jump_launch_offset(load) * 180 / pi * 60
 }

@@ -41,3 +41,19 @@ An \code{.a7p} file is a ballistic profile exported by the ArcherBC2 app and by 
 scopes. The file's checksum is checked first. A file with the wrong checksum, one that is
 too short, or one with air that cannot exist is refused with an error.
 }
+\examples{
+# An .a7p to read, made with export_a7p() from a .308 175 gr profile
+prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,
+             drag_model = "G7", mass = 175, diameter = 0.308, bullet_length = 1.24,
+             twist_rate = 10, sight_height = 1.5, zero_distance = 100)
+bytes <- export_a7p(prof)$bytes
+im <- import_a7p(bytes)
+im$envelope
+str(im$profile[c("units", "velocity", "mass", "diameter", "zero_distance")])  # metric
+im$report$mapped[c("source", "converted_value", "destination")]
+# From a file
+f <- tempfile(fileext = ".a7p")
+writeBin(bytes, f)
+import_a7p(file = f, name_override = "Range rifle")$profile$name
+unlink(f)
+}

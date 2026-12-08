@@ -28,10 +28,12 @@ millimetres (metric).
 Yards (imperial) or metres (metric).
 \item \code{units} (text, default \code{"imperial"}): \code{"imperial"} or \code{"metric"}. Anything else is
 reported as a warning by \code{\link[=validate_profile]{validate_profile()}}.
-\item \code{temperature} (default 59 in imperial): air temperature. Degrees F (imperial) or C
-(metric).
-\item \code{pressure} (default 29.92 in imperial): air pressure. Inches of mercury (imperial) or hPa
-(metric).
+\item \code{temperature}: air temperature. Degrees F (imperial) or C (metric). The default, 59, is
+read in the profile's own units, so it is 59 F in an imperial profile but 59 C in a
+metric one: give it in a metric profile.
+\item \code{pressure}: air pressure. Inches of mercury (imperial) or hPa (metric). The default,
+29.92, is read in the profile's own units too: 29.92 inHg in an imperial profile, but
+29.92 hPa in a metric one, air that cannot exist, so give it in a metric profile.
 \item \code{temperature_supplied}, \code{pressure_supplied} (optional, logical): \code{TRUE} when the stored
 temperature or pressure was a real reading, not the default. If absent, a default-looking
 value at a real altitude is treated as the standard atmosphere for that altitude.

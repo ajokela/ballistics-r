@@ -37,3 +37,10 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+r <- reticle_by_id("mil-dot")
+r$name
+r$focal_plane
+length(r$marks)
+str(r$marks[[2]])  # the first dot below the centre
+}

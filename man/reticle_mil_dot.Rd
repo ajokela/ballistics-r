@@ -38,3 +38,8 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+r <- reticle_mil_dot(dots_per_side = 5)
+length(r$marks)  # the centre and 5 dots on each of the 4 arms
+head(reticle_scaled_marks(r))
+}

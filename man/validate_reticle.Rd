@@ -39,3 +39,15 @@ A holdover mark is at positive \code{down_mil}. \code{kind} is \code{"dot"}, \co
 }
 }
 
+\examples{
+validate_reticle(reticle_mil_dot())
+# A reticle you build yourself: a second focal plane ladder, true at 10x
+ladder <- list(
+  name = "Ladder", focal_plane = "sfp", reference_magnification = 10,
+  marks = list(list(down_mil = 0, right_mil = 0, kind = "center"),
+               list(down_mil = 2, right_mil = 0, kind = "hash", label = "2 mil"))
+)
+validate_reticle(ladder)
+ladder$reference_magnification <- 0
+try(validate_reticle(ladder))
+}

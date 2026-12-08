@@ -17,3 +17,7 @@ tracking_cf_in_range(value)
 A real scope does not mistrack by half, so a factor outside the range most likely means the
 tall-target test went wrong (\code{\link[=tall_target]{tall_target()}}).
 }
+\examples{
+tracking_cf_in_range(0.97)  # moves 3 \% less than dialed: plausible
+tracking_cf_in_range(0.4)   # a tall-target test gone wrong
+}

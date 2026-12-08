@@ -156,4 +156,30 @@ A BC means nothing without the drag model it was published for, so a BC given wi
 build yourself that holds \code{bc_value}, \code{bc_segments} or \code{bc_segments_data} but no \code{bc_type}
 is refused. Given neither, the list flies the default pair, BC 0.5 G1. (The CLI reads
 \code{-b} without \code{--drag-model} as G1.)
+
+The air and the wind of a shot are not read from this list by \code{\link[=solve_trajectory]{solve_trajectory()}},
+\code{\link[=calculate_zero_angle]{calculate_zero_angle()}}, \code{\link[=calculate_lead]{calculate_lead()}} or \code{\link[=ballistics_solver]{ballistics_solver()}}: they fly their own
+\code{atmosphere} and \code{wind} arguments (standard sea-level air and no wind when left out), so an
+\code{altitude}, \code{temperature}, \code{pressure}, \code{humidity_percent}, \code{wind_speed} or \code{wind_angle}
+given here changes nothing in them. Give the air with \code{\link[=atmospheric_conditions]{atmospheric_conditions()}} and the
+wind with \code{\link[=wind_conditions]{wind_conditions()}}.
+}
+\examples{
+# A .308 175 gr load: G7 BC 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd.
+# The numbers are imperial, so pass units = "imperial" to the function that uses the list.
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175,        # grains
+                         muzzle_velocity = 2650,   # fps
+                         bullet_diameter = 0.308,  # inches
+                         sight_height = 1.5,       # inches
+                         target_distance = 100)    # yards
+str(load)
+tr <- solve_trajectory(load, max_range = 500, units = "imperial", auto_zero = TRUE)
+tr$impact_velocity  # fps at 500 yd
+# The same load in metric (the default unit system): kg, m/s and m
+load_si <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                            bullet_mass = 175 * 0.00006479891, muzzle_velocity = 2650 * 0.3048,
+                            bullet_diameter = 0.308 * 0.0254, sight_height = 1.5 * 0.0254,
+                            target_distance = 100 * 0.9144)
+calculate_zero_angle(load_si, target_distance = 100 * 0.9144)  # its 100 yd zero, radians
 }

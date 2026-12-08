@@ -35,9 +35,10 @@ segments without \code{drag_model} are an error too.
 (Earth's rotation, rad/s), \code{target_distance_m} (default 1000).
 \item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
 \code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
-\code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
-\code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}}
-lists for \code{wind_shear_model}.
+\code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"} or
+\code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}} lists for \code{wind_shear_model};
+\code{"ekman_spiral"} and \code{"custom_layers"} are an error with \code{enable_wind_shear = TRUE}, as
+there.
 }}
 
 \item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}

@@ -58,13 +58,40 @@ G1 in `ballistic_inputs()`, an inputs list, `integrate_trajectory()` and `solve_
 do not change. The CLI does not change either: there, `-b` without `--drag-model` is still G1.
 
 Also newly erroring, described in their own sections: a bare number as a target (`"5"`), more
-hits than trials in `wilson_interval()`, and a shortened shear model name in
-`boundary_layer_speed_ratio()` (`"e"`, `"lo"`).
+hits than trials in `wilson_interval()`, a shortened shear model name in
+`boundary_layer_speed_ratio()` (`"e"`, `"lo"`), and flying the shear models `"ekman_spiral"`
+and `"custom_layers"` (under Engine 0.52.0).
 
 ## Engine 0.52.0
 
 The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
 
+- **changed** No solver applies the wind shear models `"ekman_spiral"` and `"custom_layers"`
+  (or their aliases), so flying either with `enable_wind_shear = TRUE` is now an error, as on
+  the CLI: "wind shear model 'ekman_spiral' is not applied to a trajectory: an Ekman spiral is
+  the wind above the surface layer and needs a geostrophic wind that no input supplies. The
+  models applied are logarithmic and power_law; none applies no shear" (for `custom_layers`:
+  "no input supplies the wind layers it needs"). Through 0.51.0.1 both flew the wind exactly as
+  entered, bit-identical to `"none"`: for a .308 168 gr G1 0.475 at 2700 ft/s launched at 2
+  degrees in a 10 mph full-value crosswind, the drift at 1200 yd was -4.4077 yd under both,
+  where `"power_law"` gives -4.6462 and `"logarithmic"` -4.6824. This applies to
+  `solve_trajectory()` and every function that flies a `ballistic_inputs()` list,
+  `integrate_trajectory()`, `fast_integrate()`, and `effects$wind_shear_model = "ekman_spiral"`
+  in a `solve_request_v1()` request. The names are still read, so `wind_shear_at_altitude()`
+  profiles and `wind_at_position()` do not change; use `"power_law"` (the default) or
+  `"logarithmic"` to fly shear.
+- **changed** `solve_v1()`, and every function that takes a `solve_request_v1()` request
+  (`error_budget()`, `tolerance_envelope()`, `explain_difference()`, the `perturbation_*()`
+  functions and the rest), and `calculate_zero_angle()` with `enable_coriolis = TRUE` solve the
+  zero without the shot's Coriolis, as the CLI's
+  `trajectory --auto-zero` and `solve_trajectory(auto_zero = TRUE)` (see Defaults as the CLI)
+  do: a rifle is zeroed once and carried to every shot, so the Earth's rotation belongs to the
+  shot, which still carries it. For a .308 168 gr G1 0.475 at 2700 ft/s with a 2 in sight,
+  zeroed at 100 yd and shot East at 45 degrees north in ICAO sea-level air, the zero moves from
+  0.0713400 to 0.0716897 degrees, the CLI's, and the drop from 13.339 to 13.273 in at 300 yd
+  and from 93.193 to 93.061 in at 600 yd. Shot West, the zero moves from 0.0720394 to 0.0716897
+  degrees and the 600 yd drop from 94.667 to 94.799 in; shot North or South it does not move.
+  Shots without Coriolis do not change.
 - **changed** `solve_v1()`, and every function that takes a `solve_request_v1()` request,
   zeroes an uphill or downhill shot the way the CLI does when the request has a zero distance
   and no `shot$target_height_m`: the rifle is zeroed level, then the shot is flown at the
@@ -97,6 +124,11 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
   gives as `zero_poi_horizontal`. Elevation was right and does not change.
 - **fixed** `compare_loads()`'s text said "(- is down/left)" under its table, but a positive
   drop is a bullet below the line of sight. It now gives each column's sign. No number
+  changes.
+- **fixed** `pdf_card()` states the sign of its Drop, Wind and Lead columns in a line under
+  the table on every page, and every line now fits inside the margins at every font scale: a
+  long rifle, location, powder or bullet name is shortened with `...` instead of running off
+  the page or pushing the wind reading off header line 1. No number and no pagination
   changes.
 
 ## Zeroing
@@ -222,7 +254,8 @@ The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
   `boundary_layer_speed_ratio()` now reads the same names in any case; it took only the
   five model names, in lower case, and their abbreviations (`"lo"`, `"e"`), which are
   refused now. `solve_request_v1()`'s `effects$wind_shear_model` is the request's own field
-  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`.
+  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`. Flying
+  `"ekman_spiral"` or `"custom_layers"` is an error from engine 0.52.0 (see Engine 0.52.0).
 - New help page `?wind_segments` defines the segment fields, their units, the wind-from
   direction convention, which segment applies at which range, and the wind vector
   convention. `?wind_sock` documents the handle's methods.

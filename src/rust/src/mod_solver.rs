@@ -451,6 +451,16 @@ fn rust_fast_integrate(
     query_times: Robj,
 ) -> Result<Robj> {
     let inp = robj_to_ballistic_inputs(&inputs)?;
+    // The fast kernel cannot refuse a shear model it does not apply (its signature returns no
+    // error), so ekman_spiral and custom_layers would fly unsheared: refuse them here, in the
+    // engine's words, as every other trajectory surface does.
+    if inp.enable_wind_shear {
+        if let Some(reason) =
+            ballistics_engine::wind_shear::unapplied_wind_shear_model_reason(&inp.wind_shear_model)
+        {
+            return Err(err_msg(reason));
+        }
+    }
     let state = get_vec6(&initial_state, "initial_state")?;
     let ka = robj_to_kernel_atmosphere(&atmosphere)?;
     let atmo_sock = if atmo_segments.is_null() {

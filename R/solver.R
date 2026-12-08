@@ -74,11 +74,12 @@
 #'     `enable_wind_shear`, `enable_pitch_damping`, `enable_precession_nutation`,
 #'     `enable_aerodynamic_jump`.
 #'   * `wind_shear_model`, read when `enable_wind_shear = TRUE`: `"power_law"` (default, as the
-#'     CLI's `--enable-wind-shear`), `"logarithmic"`, `"ekman_spiral"`, `"custom_layers"` or
-#'     `"none"`, any case. Every alias the CLI's `--wind-shear-model` takes is read too:
-#'     `"power-law"`, `"powerlaw"` and `"exponential"`; `"ekman-spiral"` and `"ekman"`;
-#'     `"custom-layers"` and `"custom"`; and also `"log"`, `"power"`, `"ekmanspiral"` and
-#'     `"customlayers"`.
+#'     CLI's `--enable-wind-shear`), `"logarithmic"` or `"none"`, any case. Every alias the CLI's
+#'     `--wind-shear-model` takes is read too: `"power-law"`, `"powerlaw"` and `"exponential"`;
+#'     `"ekman-spiral"` and `"ekman"`; `"custom-layers"` and `"custom"`; and also `"log"`,
+#'     `"power"`, `"ekmanspiral"` and `"customlayers"`. `"ekman_spiral"` and `"custom_layers"`
+#'     are read but no solver applies them, so flying either with `enable_wind_shear = TRUE` is
+#'     an error, as on the CLI (through 0.51.0.1 they flew with no shear at all).
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
 #'     `bc_value`, which needs `bc_type`; `custom_drag_table`, a `data.frame` of `mach` and
@@ -778,9 +779,10 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
 #'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
 #'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
-#'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
-#'     `"ekman_spiral"`, `"custom_layers"` or `"none"`, or any alias [ballistic_inputs()]
-#'     lists for `wind_shear_model`.
+#'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"` or
+#'     `"none"`, or any alias [ballistic_inputs()] lists for `wind_shear_model`;
+#'     `"ekman_spiral"` and `"custom_layers"` are an error with `enable_wind_shear = TRUE`, as
+#'     there.
 #' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).

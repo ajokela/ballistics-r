@@ -103,11 +103,12 @@ offset at the zero distance, positive high and right.
 \code{enable_wind_shear}, \code{enable_pitch_damping}, \code{enable_precession_nutation},
 \code{enable_aerodynamic_jump}.
 \item \code{wind_shear_model}, read when \code{enable_wind_shear = TRUE}: \code{"power_law"} (default, as the
-CLI's \code{--enable-wind-shear}), \code{"logarithmic"}, \code{"ekman_spiral"}, \code{"custom_layers"} or
-\code{"none"}, any case. Every alias the CLI's \code{--wind-shear-model} takes is read too:
-\code{"power-law"}, \code{"powerlaw"} and \code{"exponential"}; \code{"ekman-spiral"} and \code{"ekman"};
-\code{"custom-layers"} and \code{"custom"}; and also \code{"log"}, \code{"power"}, \code{"ekmanspiral"} and
-\code{"customlayers"}.
+CLI's \code{--enable-wind-shear}), \code{"logarithmic"} or \code{"none"}, any case. Every alias the CLI's
+\code{--wind-shear-model} takes is read too: \code{"power-law"}, \code{"powerlaw"} and \code{"exponential"};
+\code{"ekman-spiral"} and \code{"ekman"}; \code{"custom-layers"} and \code{"custom"}; and also \code{"log"},
+\code{"power"}, \code{"ekmanspiral"} and \code{"customlayers"}. \code{"ekman_spiral"} and \code{"custom_layers"}
+are read but no solver applies them, so flying either with \code{enable_wind_shear = TRUE} is
+an error, as on the CLI (through 0.51.0.1 they flew with no shear at all).
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
 \code{bc_value}, which needs \code{bc_type}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and

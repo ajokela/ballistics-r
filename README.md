@@ -82,6 +82,8 @@ install.packages(".", repos = NULL, type = "source")
 
 ## Quick Start
 
+For a guided tour with one load (units, zeroing, a trajectory, range cards, wind, moving targets, stability and groups), read the vignette [Getting started with ballistics](vignettes/ballistics.Rmd); installed from R-universe, `vignette("ballistics")` opens it.
+
 ```r
 library(ballistics)
 

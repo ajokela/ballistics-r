@@ -99,7 +99,10 @@ offset at the zero distance, positive high and right.
 \code{enable_aerodynamic_jump}.
 \item \code{wind_shear_model}, read when \code{enable_wind_shear = TRUE}: \code{"power_law"} (default, as the
 CLI's \code{--enable-wind-shear}), \code{"logarithmic"}, \code{"ekman_spiral"}, \code{"custom_layers"} or
-\code{"none"}.
+\code{"none"}, any case. Every alias the CLI's \code{--wind-shear-model} takes is read too:
+\code{"power-law"}, \code{"powerlaw"} and \code{"exponential"}; \code{"ekman-spiral"} and \code{"ekman"};
+\code{"custom-layers"} and \code{"custom"}; and also \code{"log"}, \code{"power"}, \code{"ekmanspiral"} and
+\code{"customlayers"}.
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
 \code{bc_value}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and \code{cd}; \code{cd_scale}, a

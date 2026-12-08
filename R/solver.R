@@ -64,7 +64,10 @@
 #'     `enable_aerodynamic_jump`.
 #'   * `wind_shear_model`, read when `enable_wind_shear = TRUE`: `"power_law"` (default, as the
 #'     CLI's `--enable-wind-shear`), `"logarithmic"`, `"ekman_spiral"`, `"custom_layers"` or
-#'     `"none"`.
+#'     `"none"`, any case. Every alias the CLI's `--wind-shear-model` takes is read too:
+#'     `"power-law"`, `"powerlaw"` and `"exponential"`; `"ekman-spiral"` and `"ekman"`;
+#'     `"custom-layers"` and `"custom"`; and also `"log"`, `"power"`, `"ekmanspiral"` and
+#'     `"customlayers"`.
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
 #'     `bc_value`; `custom_drag_table`, a `data.frame` of `mach` and `cd`; `cd_scale`, a
@@ -348,7 +351,8 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #' @param effects Named list of `TRUE`/`FALSE` switches, all off by default: `coriolis`
 #'   (needs `atmosphere$latitude_rad`), `magnus`, `enhanced_spin_drift` (not with `magnus`),
 #'   `aerodynamic_jump`; and `wind_shear_model`: `"none"` (default), `"logarithmic"`,
-#'   `"power_law"` or `"ekman_spiral"`.
+#'   `"power_law"` or `"ekman_spiral"`, spelled exactly so (the request's own names; the
+#'   aliases [ballistic_inputs()] reads, such as `"power-law"`, are refused here).
 #' @param sampling Named list: `interval_m`, the spacing of the output rows (m).
 #' @return A named list of the request blocks `schema_version`, `projectile`, `rifle`,
 #'   `shot`, `atmosphere`, `wind`, `solver`, `effects` and `sampling`. Edit it before passing
@@ -745,7 +749,8 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
 #'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
 #'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
-#'     `"ekman_spiral"`, `"custom_layers"` or `"none"`.
+#'     `"ekman_spiral"`, `"custom_layers"` or `"none"`, or any alias [ballistic_inputs()]
+#'     lists for `wind_shear_model`.
 #' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).

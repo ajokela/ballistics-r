@@ -11,9 +11,11 @@ wind_shear_at_altitude(profile, altitudes_m)
 shown. An empty list gives no wind at all.
 \itemize{
 \item \code{model}: how the wind changes with height. \code{"none"} (default; the surface wind at
-every height), \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or \code{"power"}),
-\code{"ekman_spiral"} (or \code{"ekman"}) or \code{"custom_layers"} (or \code{"custom"}). Any case.
-Another name is an error.
+every height), \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or \code{"power-law"},
+\code{"powerlaw"}, \code{"power"}, \code{"exponential"}), \code{"ekman_spiral"} (or \code{"ekman-spiral"},
+\code{"ekmanspiral"}, \code{"ekman"}) or \code{"custom_layers"} (or \code{"custom-layers"},
+\code{"customlayers"}, \code{"custom"}): every name the CLI's \code{--wind-shear-model} takes, and a
+few more. Any case. Another name is an error.
 \item \code{surface_wind}: the wind at the surface, a list with \code{speed_mps} (m/s, default 0)
 and \code{direction_deg} (degrees, wind FROM: 0 = headwind, 90 = from the right; default
 0). It may also hold \code{altitude_m}, which is not used. The surface wind is what the

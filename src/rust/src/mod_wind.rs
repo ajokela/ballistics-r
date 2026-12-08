@@ -17,17 +17,16 @@ use extendr_api::prelude::*;
 use extendr_api::Result;
 use nalgebra::Vector3;
 
+/// A wind-shear model name, read with every alias [`canonical_wind_shear_model`] takes, so a
+/// profile and a ratio accept the same names as the inputs lists.
 fn parse_wind_shear_model(s: &str) -> Result<WindShearModel> {
-    match s.trim().to_ascii_lowercase().as_str() {
-        "none" => Ok(WindShearModel::None),
-        "logarithmic" | "log" => Ok(WindShearModel::Logarithmic),
-        "power" | "power_law" | "powerlaw" => Ok(WindShearModel::PowerLaw),
-        "ekman" | "ekman_spiral" | "ekmanspiral" => Ok(WindShearModel::EkmanSpiral),
-        "custom" | "custom_layers" | "customlayers" => Ok(WindShearModel::CustomLayers),
-        other => Err(err_msg(format!(
-            "Unknown wind shear model '{other}'. Valid values: 'none', 'logarithmic', 'power_law', 'ekman_spiral', 'custom_layers'"
-        ))),
-    }
+    Ok(match canonical_wind_shear_model(s)?.as_str() {
+        "logarithmic" => WindShearModel::Logarithmic,
+        "power_law" => WindShearModel::PowerLaw,
+        "ekman_spiral" => WindShearModel::EkmanSpiral,
+        "custom_layers" => WindShearModel::CustomLayers,
+        _ => WindShearModel::None,
+    })
 }
 
 fn parse_wind_layer(robj: &Robj) -> Result<WindLayer> {

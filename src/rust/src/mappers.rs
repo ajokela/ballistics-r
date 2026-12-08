@@ -37,18 +37,22 @@ pub fn parse_drag_model(s: &str) -> Result<DragModel> {
 
 /// A wind-shear model name as the engine spells it. The engine maps names by exact match and
 /// flies any other spelling (`"log"`, `"Logarithmic"`, a typo) as NO shear, silently; the R
-/// surfaces accept the same aliases as `wind_shear_profile()` and refuse anything else.
+/// surfaces refuse anything not listed here. The names are a superset of the CLI's
+/// `--wind-shear-model` (`power-law`, `powerlaw`, `exponential`, `ekman-spiral`, `ekman`,
+/// `custom-layers`, `custom`), in any case.
 pub fn canonical_wind_shear_model(s: &str) -> Result<String> {
     let name = match s.trim().to_ascii_lowercase().as_str() {
         "none" => "none",
         "logarithmic" | "log" => "logarithmic",
-        "power" | "power_law" | "powerlaw" => "power_law",
-        "ekman" | "ekman_spiral" | "ekmanspiral" => "ekman_spiral",
-        "custom" | "custom_layers" | "customlayers" => "custom_layers",
+        "power_law" | "power-law" | "powerlaw" | "power" | "exponential" => "power_law",
+        "ekman_spiral" | "ekman-spiral" | "ekmanspiral" | "ekman" => "ekman_spiral",
+        "custom_layers" | "custom-layers" | "customlayers" | "custom" => "custom_layers",
         other => {
             return Err(err_msg(format!(
-                "Unknown wind shear model '{other}'. Valid values: 'none', 'logarithmic', \
-                 'power_law', 'ekman_spiral', 'custom_layers'"
+                "Unknown wind shear model '{other}'. Valid values: 'none', 'logarithmic' \
+                 (or 'log'), 'power_law' (or 'power-law', 'powerlaw', 'power', \
+                 'exponential'), 'ekman_spiral' (or 'ekman-spiral', 'ekmanspiral', 'ekman'), \
+                 'custom_layers' (or 'custom-layers', 'customlayers', 'custom')"
             )))
         }
     };

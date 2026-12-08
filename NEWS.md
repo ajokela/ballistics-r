@@ -212,6 +212,17 @@ marked **changed**.
   CLI does. They used to zero on the bore line (`target_height = 0`), one sight height low, so
   with a 1.5 in sight height a 100 yd zero shot 1.5 in low at 100 yd, 7.5 in low at 500 yd and
   15 in low at 1000 yd. `target_height` now defaults to `NULL` (the line of sight); `0` still
+- **fixed** Every wind-shear model name the CLI's `--wind-shear-model` takes is accepted:
+  `"exponential"` and `"power-law"` (the power law), `"ekman-spiral"` and `"custom-layers"`
+  were refused with "Unknown wind shear model" as the `wind_shear_model` of an inputs list
+  (in `solve_trajectory()` and every function that reads one), of `integrate_trajectory()`
+  and of `wind_at_position()`, and as the `model` of a `wind_shear_at_altitude()` profile.
+  The names R already took (`"log"`, `"power"`, `"powerlaw"`, `"ekman"`, `"ekmanspiral"`,
+  `"custom"`, `"customlayers"`, any case) still work, and the error lists every name.
+  `boundary_layer_speed_ratio()` now reads the same names in any case; it took only the
+  five model names, in lower case, and their abbreviations (`"lo"`, `"e"`), which are
+  refused now. `solve_request_v1()`'s `effects$wind_shear_model` is the request's own field
+  and still takes only `"none"`, `"logarithmic"`, `"power_law"` and `"ekman_spiral"`.
   means the bore line.
 - `auto_zero` also steers the launch by `zero_poi_horizontal_m` and `sight_offset_lateral_m`,
   as the CLI's zero does.

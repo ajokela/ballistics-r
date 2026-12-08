@@ -33,7 +33,8 @@ turn, default 10), \code{is_twist_right} (default \code{TRUE}), \code{cd_scale} 
 \item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
 \code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
 \code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
-\code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}.
+\code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}}
+lists for \code{wind_shear_model}.
 }}
 
 \item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}

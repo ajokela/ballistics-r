@@ -26,9 +26,12 @@ boundary-layer ratio at height \code{y} (plus an assumed 1.5 m for the bore's he
 the ground; never less than 1). The vertical wind is not scaled. Default \code{FALSE}.}
 
 \item{wind_shear_model}{Model name: \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or
-\code{"power"}), \code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, any case. Any other name is
-an error (the engine itself would fly it as no shear). Only \code{"logarithmic"} and
-\code{"power_law"} change the wind here; the other names leave it as the segment gives it.
+\code{"power-law"}, \code{"powerlaw"}, \code{"power"}, \code{"exponential"}), \code{"ekman_spiral"} (or
+\code{"ekman-spiral"}, \code{"ekmanspiral"}, \code{"ekman"}), \code{"custom_layers"} (or \code{"custom-layers"},
+\code{"customlayers"}, \code{"custom"}) or \code{"none"}, any case: every name the CLI's
+\code{--wind-shear-model} takes, and a few more. Any other name is an error (the engine
+itself would fly it as no shear). Only \code{"logarithmic"} and \code{"power_law"} change the
+wind here; the other names leave it as the segment gives it.
 Used only when \code{enable_wind_shear} is \code{TRUE}, but the name is checked either way.}
 
 \item{shooter_altitude_m}{Site altitude above sea level, in metres. It is accepted but

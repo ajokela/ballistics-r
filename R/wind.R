@@ -268,14 +268,15 @@ compass_to_shooter_bearing <- function(bearing, shot_azimuth, radians = FALSE) {
 #'   in metres. Negative is below it.
 #' @param model `"logarithmic"` (the default), `"power_law"` (exponent 1/7), or one of
 #'   `"none"`, `"ekman_spiral"`, `"custom_layers"`, which have no ratio of this kind and
-#'   always give 1.
+#'   always give 1. Any case, and the CLI's `--wind-shear-model` aliases are read too:
+#'   `"log"`; `"power-law"`, `"powerlaw"`, `"power"` and `"exponential"`; `"ekman-spiral"`,
+#'   `"ekmanspiral"` and `"ekman"`; `"custom-layers"`, `"customlayers"` and `"custom"`.
+#'   Another name is an error.
 #' @return A numeric vector, the same length as `height_rel_launch_m`: the multiplier for
 #'   the wind speed at each height (a plain number, no unit; 1 or more). An `NA` height
 #'   gives `NA`.
 #' @export
-boundary_layer_speed_ratio <- function(height_rel_launch_m,
-                                       model = c("logarithmic", "power_law", "ekman_spiral", "none", "custom_layers")) {
-  model <- match.arg(model)
+boundary_layer_speed_ratio <- function(height_rel_launch_m, model = "logarithmic") {
   rust_boundary_layer_speed_ratio(as.double(height_rel_launch_m), model)
 }
 
@@ -289,9 +290,11 @@ boundary_layer_speed_ratio <- function(height_rel_launch_m,
 #' @param profile A named list. Every field is optional; a missing one takes the default
 #'   shown. An empty list gives no wind at all.
 #'   * `model`: how the wind changes with height. `"none"` (default; the surface wind at
-#'     every height), `"logarithmic"` (or `"log"`), `"power_law"` (or `"power"`),
-#'     `"ekman_spiral"` (or `"ekman"`) or `"custom_layers"` (or `"custom"`). Any case.
-#'     Another name is an error.
+#'     every height), `"logarithmic"` (or `"log"`), `"power_law"` (or `"power-law"`,
+#'     `"powerlaw"`, `"power"`, `"exponential"`), `"ekman_spiral"` (or `"ekman-spiral"`,
+#'     `"ekmanspiral"`, `"ekman"`) or `"custom_layers"` (or `"custom-layers"`,
+#'     `"customlayers"`, `"custom"`): every name the CLI's `--wind-shear-model` takes, and a
+#'     few more. Any case. Another name is an error.
 #'   * `surface_wind`: the wind at the surface, a list with `speed_mps` (m/s, default 0)
 #'     and `direction_deg` (degrees, wind FROM: 0 = headwind, 90 = from the right; default
 #'     0). It may also hold `altitude_m`, which is not used. The surface wind is what the
@@ -337,9 +340,12 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 #'   boundary-layer ratio at height `y` (plus an assumed 1.5 m for the bore's height above
 #'   the ground; never less than 1). The vertical wind is not scaled. Default `FALSE`.
 #' @param wind_shear_model Model name: `"logarithmic"` (or `"log"`), `"power_law"` (or
-#'   `"power"`), `"ekman_spiral"`, `"custom_layers"` or `"none"`, any case. Any other name is
-#'   an error (the engine itself would fly it as no shear). Only `"logarithmic"` and
-#'   `"power_law"` change the wind here; the other names leave it as the segment gives it.
+#'   `"power-law"`, `"powerlaw"`, `"power"`, `"exponential"`), `"ekman_spiral"` (or
+#'   `"ekman-spiral"`, `"ekmanspiral"`, `"ekman"`), `"custom_layers"` (or `"custom-layers"`,
+#'   `"customlayers"`, `"custom"`) or `"none"`, any case: every name the CLI's
+#'   `--wind-shear-model` takes, and a few more. Any other name is an error (the engine
+#'   itself would fly it as no shear). Only `"logarithmic"` and `"power_law"` change the
+#'   wind here; the other names leave it as the segment gives it.
 #'   Used only when `enable_wind_shear` is `TRUE`, but the name is checked either way.
 #' @param shooter_altitude_m Site altitude above sea level, in metres. It is accepted but
 #'   not used: the shear depends on the height above the ground, not above sea level.

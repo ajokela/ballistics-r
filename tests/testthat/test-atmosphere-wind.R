@@ -97,3 +97,62 @@ test_that("wind, wind_shear, WindField, and wind_scenarios work", {
   expect_equal(length(rh$rows), 2)
   expect_true(rh$rows[[2]]$worst_case_miss_mil > 0)
 })
+
+test_that("every wind-shear model name the CLI takes is accepted, with R's own", {
+  state <- c(0, 1.5, 0, 823, 30, 0)
+  segs <- data.frame(speed_kmh = 36, angle_deg = 90, until_m = 1000)
+  w <- function(m) wind_at_position(c(100, 100, 0), segs, TRUE, m)
+  # The CLI's --wind-shear-model aliases, refused before.
+  expect_identical(w("exponential"), w("power_law"))
+  expect_identical(w("power-law"), w("power_law"))
+  expect_identical(w("Power-Law"), w("power_law"))
+  expect_identical(w("ekman-spiral"), w("ekman_spiral"))
+  expect_identical(w("custom-layers"), w("custom_layers"))
+  # R's own names still work.
+  expect_identical(w("powerlaw"), w("power_law"))
+  expect_identical(w("power"), w("power_law"))
+  expect_identical(w("log"), w("logarithmic"))
+  expect_identical(w("ekmanspiral"), w("ekman_spiral"))
+  expect_identical(w("ekman"), w("ekman_spiral"))
+  expect_identical(w("customlayers"), w("custom_layers"))
+  expect_identical(w("custom"), w("custom_layers"))
+  expect_false(identical(w("exponential"), w("logarithmic")))
+  expect_error(w("garbage"), "'power_law' (or 'power-law', 'powerlaw', 'power', 'exponential')",
+               fixed = TRUE)
+
+  expect_identical(boundary_layer_speed_ratio(c(10, 50), "exponential"),
+                   boundary_layer_speed_ratio(c(10, 50), "power_law"))
+  expect_identical(boundary_layer_speed_ratio(c(10, 50)),
+                   boundary_layer_speed_ratio(c(10, 50), "logarithmic"))
+  expect_identical(boundary_layer_speed_ratio(c(10, 50), "LOG"),
+                   boundary_layer_speed_ratio(c(10, 50), "logarithmic"))
+  # A shortened name is no name: match.arg() took "lo" and "e" before.
+  expect_error(boundary_layer_speed_ratio(10, "e"), "Unknown wind shear model 'e'",
+               fixed = TRUE)
+  profile <- function(m) {
+    wind_shear_at_altitude(list(model = m, surface_wind = list(speed_mps = 5,
+                                                                direction_deg = 90)),
+                           c(10, 50))
+  }
+  expect_identical(profile("ekman-spiral"), profile("ekman_spiral"))
+  expect_identical(profile("exponential"), profile("power_law"))
+
+  drift <- function(model) {
+    inp <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", muzzle_velocity = 823,
+                            bullet_mass = 0.010886, bullet_diameter = 0.0078232,
+                            muzzle_height = 1.5, muzzle_angle = 0.03,
+                            enable_wind_shear = TRUE, wind_shear_model = model)
+    tr <- solve_trajectory(inp, wind = wind_conditions(5, pi / 2), max_range = 1000)
+    tr[["points"]][["z"]][nrow(tr[["points"]])]
+  }
+  expect_identical(drift("exponential"), drift("power_law"))
+  expect_identical(drift("custom-layers"), drift("custom_layers"))
+  it <- function(model) {
+    integrate_trajectory(state, c(0, 1.5),
+                         list(mass_kg = 0.010886, bc = 0.475, drag_model = "G1",
+                              enable_wind_shear = TRUE, wind_shear_model = model,
+                              wind_segments = data.frame(speed_kmh = 16.09344, angle_deg = 90,
+                                                         until_m = 3000)))
+  }
+  expect_identical(it("power-law"), it("power_law"))
+})

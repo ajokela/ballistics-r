@@ -4,10 +4,7 @@
 \alias{boundary_layer_speed_ratio}
 \title{Boundary-layer wind-shear speed ratio vs. height above launch}
 \usage{
-boundary_layer_speed_ratio(
-  height_rel_launch_m,
-  model = c("logarithmic", "power_law", "ekman_spiral", "none", "custom_layers")
-)
+boundary_layer_speed_ratio(height_rel_launch_m, model = "logarithmic")
 }
 \arguments{
 \item{height_rel_launch_m}{Numeric vector of heights above the launch point (the muzzle),
@@ -15,7 +12,10 @@ in metres. Negative is below it.}
 
 \item{model}{\code{"logarithmic"} (the default), \code{"power_law"} (exponent 1/7), or one of
 \code{"none"}, \code{"ekman_spiral"}, \code{"custom_layers"}, which have no ratio of this kind and
-always give 1.}
+always give 1. Any case, and the CLI's \code{--wind-shear-model} aliases are read too:
+\code{"log"}; \code{"power-law"}, \code{"powerlaw"}, \code{"power"} and \code{"exponential"}; \code{"ekman-spiral"},
+\code{"ekmanspiral"} and \code{"ekman"}; \code{"custom-layers"}, \code{"customlayers"} and \code{"custom"}.
+Another name is an error.}
 }
 \value{
 A numeric vector, the same length as \code{height_rel_launch_m}: the multiplier for

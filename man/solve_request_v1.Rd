@@ -76,7 +76,8 @@ direction as a compass bearing, which then needs \code{shot.shot_azimuth_rad}.}
 \item{effects}{Named list of \code{TRUE}/\code{FALSE} switches, all off by default: \code{coriolis}
 (needs \code{atmosphere$latitude_rad}), \code{magnus}, \code{enhanced_spin_drift} (not with \code{magnus}),
 \code{aerodynamic_jump}; and \code{wind_shear_model}: \code{"none"} (default), \code{"logarithmic"},
-\code{"power_law"} or \code{"ekman_spiral"}.}
+\code{"power_law"} or \code{"ekman_spiral"}, spelled exactly so (the request's own names; the
+aliases \code{\link[=ballistic_inputs]{ballistic_inputs()}} reads, such as \code{"power-law"}, are refused here).}
 
 \item{sampling}{Named list: \code{interval_m}, the spacing of the output rows (m).}
 }

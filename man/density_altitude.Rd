@@ -21,9 +21,10 @@ altitude).
 before use).
 }
 
-Unknown field names (for example \code{temperature_c}) are refused. An empty \code{list()} (for the
-request or for \code{atmosphere}) is refused with "expected an object", so give \code{atmosphere}
-at least one field.}
+Unknown field names (for example \code{temperature_c}) are refused. An empty \code{atmosphere}
+(\code{list(atmosphere = list())}, which is also the default request) fills in every field:
+standard sea-level air. A request without \code{atmosphere}, such as a plain \code{list()}, is
+refused.}
 }
 \value{
 A named list (\code{DensityAltitudeResponseV1}) with:
@@ -59,4 +60,8 @@ r <- density_altitude(list(atmosphere = list(
 r$density_altitude$faa_rule$ft
 r$density_altitude$density_matched$m
 r$air_density_kg_m3
+# With every field left out: standard sea-level air, and what was filled in
+d <- density_altitude(list(atmosphere = list()))
+d$density_altitude$faa_rule$ft
+vapply(d$assumptions, `[[`, "", "path")
 }

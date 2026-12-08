@@ -20,10 +20,15 @@ and \code{time}. Print it to see the table, or use \code{as.data.frame()}.
 The CLI's \verb{ballistics range-table}.
 }
 \examples{
-range_table(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-                 mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-                 start = 100, end = 1000, step = 100,
-                 wind_speed = 10, wind_direction_deg = 90))
+# Imperial is the default: 10 mph from the right (90)
+card <- range_table(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+                         drag_model = "g7", mass = 175, diameter = 0.308,
+                         sight_height = 1.5, zero_distance = 100,
+                         start = 100, end = 1000, step = 100,
+                         wind_speed = 10, wind_direction_deg = 90))
+card                      # prints the table
+d <- as.data.frame(card)
+d[d$range == 600, c("range", "drop_linear", "drop_adj", "wind_adj")]  # in, mil, mil
 }
 \seealso{
 \link{card_request}, \code{\link[=come_ups]{come_ups()}}, \code{\link[=wind_card]{wind_card()}}

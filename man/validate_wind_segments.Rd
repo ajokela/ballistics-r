@@ -16,3 +16,12 @@ validate_wind_segments(segments)
 \description{
 Validate a table/list of wind segments
 }
+\examples{
+# 10 mph from the right out to 500 yd, then 5 mph from the left out to 1100 yd.
+# The fields are km/h and metres, whatever unit system you use elsewhere.
+segs <- data.frame(speed_kmh = c(10, 5) * 1.609344, angle_deg = c(90, 270),
+                   until_m = c(500, 1100) * 0.9144)
+validate_wind_segments(segs)
+# A speed with no unit in its name is refused
+try(validate_wind_segments(data.frame(speed = 10, angle_deg = 90, until_m = 500)))
+}

@@ -21,3 +21,9 @@ An \code{NA} input gives \code{NA}.
 Pressure altitude is the height in the standard atmosphere that has your station pressure.
 It is the altitude an aircraft altimeter reads when set to 1013.25 hPa.
 }
+\examples{
+pressure_altitude(c(1013.25, 850))                     # metres
+pressure_altitude(c(1013.25, 850), method = "nws_ft")  # feet
+# From a station pressure read in inHg
+pressure_altitude(25.0 * 33.8639, method = "nws_ft")
+}

@@ -38,3 +38,12 @@ Draws one or more series of points in a frame. The axes are scaled to fit all th
 together. Each point is one dot and points are not joined, so a series with few points
 looks like scattered dots; a trajectory with hundreds of points looks like a curve.
 }
+\examples{
+load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5,
+                         target_distance = 100)
+traj <- solve_trajectory(load, max_range = 1000, units = "imperial", auto_zero = TRUE)
+# The bullet's height above the line of sight (inches) against range (yards)
+path <- data.frame(x = traj$points$x, y = -traj$points$drop)
+cat(render_terminal_chart(list(path = path), width_cells = 40, height_cells = 10))
+}

@@ -40,3 +40,10 @@ string. Each character cell holds a block of dots 2 wide and 4 tall, so the canv
 \code{2 * width_cells} dots wide and \code{4 * height_cells} dots tall. For a finished chart of
 data, \code{\link[=render_terminal_chart]{render_terminal_chart()}} does the scaling for you.
 }
+\examples{
+cv <- terminal_canvas(width_cells = 10, height_cells = 3, style = "ascii")
+c(cv$width_dots(), cv$height_dots())
+# A line sloping down to the right: y grows downward
+for (x in 0:19) cv$set(x, x \%/\% 2)
+cat(cv$render(), "\n")
+}

@@ -29,3 +29,14 @@ each speed band), the single \code{bc} of the card is not what the rows used. Th
 footer text that shows the range of the band BCs instead. Give the result as the
 \code{bc_label} of \code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}}'s \code{config}.
 }
+\examples{
+# Three G7 bands with no gap between them
+pdf_ladder_bc_label("G7", band_bcs = c(0.255, 0.262, 0.270), fallback_bc = 0.262)
+# Two G1 bands with a gap, where the card's single BC of 0.40 flies
+pdf_ladder_bc_label("G1", band_bcs = c(0.42, 0.45), fallback_bc = 0.40,
+                    interior_gap = TRUE)
+# Give it as the bc_label of generate_dope_card_pdf()'s config
+cfg <- list(bc = 0.262, drag_model = "G7",
+            bc_label = pdf_ladder_bc_label("G7", c(0.255, 0.270), 0.262))
+cfg$bc_label
+}

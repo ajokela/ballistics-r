@@ -59,3 +59,15 @@ measured there. Use it to ask for the air density and speed of sound, or to chec
 numbers describe air that can exist. Bad inputs (for example a negative pressure) raise an
 error.
 }
+\examples{
+# A range at 5000 ft: 50 F, station pressure 25.0 inHg, 40 \% humidity.
+# The atmosphere functions are metric, so convert first.
+s <- station_air(altitude_m = 5000 * 0.3048, temperature_c = (50 - 32) * 5 / 9,
+                 pressure_hpa = 25.0 * 33.8639, humidity_percent = 40)
+s$density_kg_m3()        # kg/m^3
+s$density_ratio()        # 1 is standard sea-level air
+s$speed_of_sound_mps()   # m/s
+str(s$as_list())
+# The air 300 m above the station
+s$air_at(downrange_m = 0, altitude_m = 5000 * 0.3048 + 300)
+}

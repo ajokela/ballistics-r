@@ -38,3 +38,10 @@ For each altitude the function uses the ICAO standard atmosphere (the "textbook"
 that height) unless you override the temperature or the pressure. It then returns the humid
 air density and speed of sound.
 }
+\examples{
+# Standard air at sea level, 5000 ft and 10000 ft
+calculate_atmosphere(altitude_m = c(0, 5000, 10000) * 0.3048)
+# The same heights on a 30 C day at 80 \% humidity
+calculate_atmosphere(c(0, 5000, 10000) * 0.3048, temp_override_c = 30,
+                     humidity_percent = 80)
+}

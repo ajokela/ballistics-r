@@ -36,3 +36,13 @@ Checks that a temperature, pressure, humidity and altitude describe air that can
 reports its density and speed of sound. Raises an error if not (for example a temperature
 at or below absolute zero, a pressure of 0 or less, or a humidity far outside \verb{0..100}).
 }
+\examples{
+# 50 F, station pressure 25.0 inHg, 40 \% humidity, at 5000 ft
+a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.8639,
+                       humidity_percent = 40, altitude_m = 5000 * 0.3048)
+a$density_kg_m3        # kg/m^3
+a$speed_of_sound_mps   # m/s
+a$density_ratio
+# Air that cannot exist is an error
+try(check_station_air(pressure_hpa = 0))
+}

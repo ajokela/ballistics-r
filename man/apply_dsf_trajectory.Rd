@@ -39,6 +39,26 @@ point. Only the vertical position changes. Distances, windage, velocity, energy 
 and the summary values such as \code{max_range}, \code{time_of_flight} and \code{impact_velocity}, are
 not touched.
 }
+\details{
+It does not zero the rifle (like \code{\link[=solve_trajectory]{solve_trajectory()}} with its default
+\code{auto_zero = FALSE}): it flies the \code{muzzle_angle} in \code{inputs}, 0 by default, the bore
+parallel to the line of sight. For a zeroed rifle, set \code{muzzle_angle} to the angle
+\code{\link[=calculate_zero_angle]{calculate_zero_angle()}} returns.
+}
+\examples{
+# The reference load in SI units, zeroed at 100 yd
+load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+                         bullet_mass = 175 * 0.00006479891,   # grains to kg
+                         muzzle_velocity = 2650 * 0.3048,     # fps to m/s
+                         bullet_diameter = 0.308 * 0.0254,    # inches to m
+                         sight_height = 1.5 * 0.0254)
+load$muzzle_angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)
+dsf <- data.frame(mach = c(0.9, 1.0), dsf = c(1.04, 1.02))
+tr <- apply_dsf_trajectory(load, dsf_points = dsf, max_range_m = 1000)
+plain <- solve_trajectory(load, max_range = 1000)
+# Drop below the line of sight at 1000 m, in metres, with and without the table
+c(dsf = tail(tr$points$drop, 1), plain = tail(plain$points$drop, 1))
+}
 \seealso{
 \code{\link[=dsf_table]{dsf_table()}}, \code{\link[=derive_dsf_point]{derive_dsf_point()}}
 }

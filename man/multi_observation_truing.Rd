@@ -8,7 +8,7 @@ multi_observation_truing(
   observations,
   drop_unit = c("mil", "moa", "in"),
   bc_input = 0.25,
-  drag_model = "G7",
+  drag_model = "G1",
   mass_gr = 168,
   diameter_in = 0.308,
   zero_yd = 100,
@@ -43,7 +43,7 @@ sight, a linear tape measurement rather than an angle).}
 \item{bc_input}{Your nominal ballistic coefficient (no unit), the starting point of the fit
 and the value kept if BC cannot be fitted. Default 0.25.}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
+\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
 
 \item{mass_gr}{Bullet mass in grains (default 168).}
 

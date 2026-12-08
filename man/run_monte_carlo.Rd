@@ -37,20 +37,27 @@ imperial), \code{pressure} (station, i.e. absolute, pressure: hPa metric, inHg i
 also read) and \code{altitude} (m metric, ft imperial). Left out, the air in \code{inputs} is
 used. When given, it replaces the air fields in \code{inputs}.}
 
-\item{params}{Named list of the spreads and the target. Fields you leave out take the
-default shown.
+\item{params}{Named list of the spreads and the target. Default
+\code{list(num_simulations = 500, velocity_std_dev = 3.0)}: 500 trials, a velocity SD of 3.0
+(m/s metric, fps imperial) and no other spread. In a list you pass, a field you leave
+out takes the value given here:
 \itemize{
-\item \code{num_simulations}: number of trials. Default 1000 (the R default list sets 500).
-\item \code{velocity_std_dev}: muzzle velocity SD (m/s metric, fps imperial). Default 0.
-\item \code{angle_std_dev}: SD of the vertical launch angle, in radians. Default 0.
-\item \code{azimuth_std_dev}: SD of the horizontal aim, in radians. Default 0.
-\item \code{bc_std_dev}: SD of the ballistic coefficient (same units as the BC). Default 0.
-\item \code{wind_speed_std_dev}: wind speed SD (m/s metric, mph imperial). Default 0.
-\item \code{target_distance}: distance to the target plane (m metric, yd imperial). Default:
+\item \code{num_simulations}: number of trials. Left out: 1000, as the CLI.
+\item \code{velocity_std_dev}: muzzle velocity SD (m/s metric, fps imperial). Left out: 0 (the
+CLI: 1.0).
+\item \code{angle_std_dev}: SD of the vertical launch angle, in radians. Left out: 0 (the CLI:
+0.1 degree, 0.001745 rad).
+\item \code{azimuth_std_dev}: SD of the horizontal aim, in radians. Left out: 0 (the CLI: half
+the angle SD).
+\item \code{bc_std_dev}: SD of the ballistic coefficient (same units as the BC). Left out: 0 (the
+CLI: 0.01).
+\item \code{wind_speed_std_dev}: wind speed SD (m/s metric, mph imperial). Left out: 0 (the CLI:
+1.0).
+\item \code{target_distance}: distance to the target plane (m metric, yd imperial). Left out:
 where the undisturbed bullet lands.
-\item \code{base_wind_speed}: base wind speed (m/s metric, mph imperial). Default 0.
+\item \code{base_wind_speed}: base wind speed (m/s metric, mph imperial). Left out: 0.
 \item \code{base_wind_direction}: base wind direction in radians, wind-FROM as for \code{wind}.
-Default 0. Not converted by \code{units}.
+Left out: 0. Not converted by \code{units}.
 }
 
 \code{base_wind_speed} and \code{base_wind_direction} are the base wind if you do not use \code{wind}.}
@@ -64,8 +71,8 @@ converted by \code{units}.}
 \item{hit_radius}{Radius of the circular hit zone around the point of aim at the target
 plane (m metric, in imperial). The default is 0.3 m (11.811 in).}
 
-\item{units}{Unit system: \code{"metric"} or \code{"imperial"}. It converts \code{inputs}, \code{wind},
-\code{atmosphere}, the speed and distance fields of \code{params}, and \code{hit_radius}. It does not
+\item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}. It converts \code{inputs},
+\code{wind}, \code{atmosphere}, the speed and distance fields of \code{params}, and \code{hit_radius}. It does not
 convert angles (always radians), \code{bc_std_dev} or \code{wind_direction_std_dev}. The results
 are in SI (metres, m/s) whatever \code{units} is.}
 }
@@ -103,7 +110,16 @@ circle of a given size.
 \details{
 Each nudge is a bell-curve (normal) spread around its base value. The spreads are
 independent of each other. You set their standard deviations (SD) in \code{params} and
-\code{wind_direction_std_dev}; a spread you leave out is 0, so that input does not vary.
+\code{wind_direction_std_dev}.
+
+Left out, \code{params} is \code{list(num_simulations = 500, velocity_std_dev = 3.0)}: 500 trials
+with a muzzle-velocity SD of 3.0 (m/s in metric, the default unit system; fps in
+imperial) and every other spread 0. In a \code{params} list you build yourself, a field you
+leave out takes the value listed under \code{params} below, so a spread you leave out of it is
+0 and that input does not vary. The CLI's \code{monte-carlo} defaults differ: 1000 trials, a
+velocity SD of 1.0 (fps imperial, m/s metric), a launch-angle SD of 0.1 degree (and half
+that for the aim), a BC SD of 0.01 and a wind-speed SD of 1.0 (mph imperial, m/s metric).
+To reproduce it in imperial, pass \code{params = list(num_simulations = 1000, velocity_std_dev = 1, angle_std_dev = 0.1 * pi / 180, azimuth_std_dev = 0.05 * pi / 180, bc_std_dev = 0.01, wind_speed_std_dev = 1)}.
 
 The rifle is NOT zeroed for you. The bullet leaves the bore at \code{inputs$muzzle_angle}
 (radians, up is positive; the default is 0, level). Set it yourself, for example with

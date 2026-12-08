@@ -292,7 +292,7 @@ calculate_lead <- function(inputs = ballistic_inputs(),
                            atmosphere = NULL,
                            units = c("metric", "imperial")) {
   units <- match.arg(units)
-  inp_si <- .to_si_inputs(inputs, units)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   spd_mps <- if (units == "imperial") speed * 0.44704 else speed

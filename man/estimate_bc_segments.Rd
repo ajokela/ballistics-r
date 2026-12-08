@@ -8,20 +8,23 @@ estimate_bc_segments(
   base_bc,
   caliber_in = 0.308,
   weight_grains = 168,
-  model = "Match",
-  drag_model = "G7"
+  model = "",
+  drag_model = "G1"
 )
 }
 \arguments{
 \item{base_bc}{Nominal BC (the published value), lb/in^2.}
 
-\item{caliber_in}{Bullet diameter, in inches.}
+\item{caliber_in}{Bullet diameter, in inches. Default 0.308.}
 
-\item{weight_grains}{Bullet mass, in grains.}
+\item{weight_grains}{Bullet mass, in grains. Default 168.}
 
-\item{model}{Bullet model string (e.g. \code{"ELD-M"}, \code{"SMK"}).}
+\item{model}{Bullet model string (e.g. \code{"ELD-M"}, \code{"SMK"}), which the type guess reads.
+Default \code{""}, no model name, as the CLI: the type is then guessed from the weight,
+caliber and BC alone.}
 
-\item{drag_model}{Drag model string (e.g. \code{"G7"}) that \code{base_bc} is in.}
+\item{drag_model}{The drag model \code{base_bc} is in: \code{"G1"} (default, as the CLI) or another
+model such as \code{"G7"}.}
 }
 \value{
 A \code{data.frame} with one row per band, the fastest first, and columns \code{velocity_min}

@@ -404,10 +404,13 @@ analyze_bc_segments <- function(segments,
 #' slows. It is an estimate, not a measurement.
 #'
 #' @param base_bc Nominal BC (the published value), lb/in^2.
-#' @param caliber_in Bullet diameter, in inches.
-#' @param weight_grains Bullet mass, in grains.
-#' @param model Bullet model string (e.g. `"ELD-M"`, `"SMK"`).
-#' @param drag_model Drag model string (e.g. `"G7"`) that `base_bc` is in.
+#' @param caliber_in Bullet diameter, in inches. Default 0.308.
+#' @param weight_grains Bullet mass, in grains. Default 168.
+#' @param model Bullet model string (e.g. `"ELD-M"`, `"SMK"`), which the type guess reads.
+#'   Default `""`, no model name, as the CLI: the type is then guessed from the weight,
+#'   caliber and BC alone.
+#' @param drag_model The drag model `base_bc` is in: `"G1"` (default, as the CLI) or another
+#'   model such as `"G7"`.
 #' @return A `data.frame` with one row per band, the fastest first, and columns `velocity_min`
 #'   and `velocity_max` (feet per second, always) and `bc_value` (lb/in^2). It can be passed as
 #'   `bc_segments_data` in [ballistic_inputs()].
@@ -415,8 +418,8 @@ analyze_bc_segments <- function(segments,
 estimate_bc_segments <- function(base_bc,
                                  caliber_in = 0.308,
                                  weight_grains = 168,
-                                 model = "Match",
-                                 drag_model = "G7") {
+                                 model = "",
+                                 drag_model = "G1") {
   rust_estimate_bc_segments(base_bc, caliber_in, weight_grains, model, drag_model)
 }
 

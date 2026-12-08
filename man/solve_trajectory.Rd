@@ -23,7 +23,8 @@ solve_trajectory(
 
 \item{atmosphere}{Optional list of atmospheric conditions (see \code{\link[=atmospheric_conditions]{atmospheric_conditions()}}).}
 
-\item{max_range}{Optional maximum integration range (m in metric, yd in imperial).}
+\item{max_range}{Where the solve stops (m in metric, yd in imperial). Default 1000: 1000 m
+in metric and 1000 yd in imperial, as the CLI's \code{trajectory --max-range}.}
 
 \item{time_step}{Optional integration time step in seconds.}
 

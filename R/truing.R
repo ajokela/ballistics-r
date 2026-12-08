@@ -54,7 +54,7 @@ dsf_table <- function(points = NULL) {
 #' @param screen_distance_m Distance from the muzzle to the screen, in metres in both unit
 #'   systems (default 3).
 #' @param bc Ballistic coefficient (no unit) for `drag_model`.
-#' @param drag_model `"G1"` or `"G7"` (any letter case).
+#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
 #' @param mass Bullet mass: kg (metric, default 0.010886, which is 168 grains) or grains
 #'   (imperial, default 168).
 #' @param diameter Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
@@ -80,7 +80,7 @@ dsf_table <- function(points = NULL) {
 correct_chrono_velocity <- function(measured_velocity,
                                     screen_distance_m = 3.0,
                                     bc = 0.5,
-                                    drag_model = "G7",
+                                    drag_model = "G1",
                                     mass = if (match.arg(units) == "imperial") 168 else 0.010886,
                                     diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
                                     temperature = NULL,
@@ -126,7 +126,7 @@ correct_chrono_velocity <- function(measured_velocity,
 #'   yards). Positive means the bullet struck below the line of sight.
 #' @param range Target range: metres (metric) or yards (imperial).
 #' @param bc Ballistic coefficient (no unit) for `drag_model`.
-#' @param drag_model `"G1"` or `"G7"` (any letter case).
+#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
 #' @param mass Bullet mass: kg (metric, default 0.010886 = 168 grains) or grains (imperial,
 #'   default 168).
 #' @param diameter Bullet diameter: metres (metric, default 0.00782) or inches (imperial,
@@ -157,14 +157,14 @@ correct_chrono_velocity <- function(measured_velocity,
 #' * `effective_velocity_mps`: the same velocity in m/s; only present when
 #'   `units = "metric"`.
 #' @examples
-#' # A 168 grain .308 (G7 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
+#' # A 168 grain .308 (G1 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
 #' true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, units = "imperial")
 #' @seealso [multi_observation_truing()], [correct_chrono_velocity()]
 #' @export
 true_velocity <- function(measured_drop_mil,
                           range,
                           bc,
-                          drag_model = "G7",
+                          drag_model = "G1",
                           mass = if (match.arg(units) == "imperial") 168 else 0.010886,
                           diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
                           zero_distance = 100,
@@ -226,7 +226,7 @@ true_velocity <- function(measured_drop_mil,
 #'   sight, a linear tape measurement rather than an angle).
 #' @param bc_input Your nominal ballistic coefficient (no unit), the starting point of the fit
 #'   and the value kept if BC cannot be fitted. Default 0.25.
-#' @param drag_model `"G1"` or `"G7"` (any letter case).
+#' @param drag_model `"G1"` (default, as the CLI) or `"G7"`, in any letter case.
 #' @param mass_gr Bullet mass in grains (default 168).
 #' @param diameter_in Bullet diameter in inches (default 0.308).
 #' @param zero_yd Zero distance in yards (default 100).
@@ -278,7 +278,7 @@ true_velocity <- function(measured_drop_mil,
 multi_observation_truing <- function(observations,
                                      drop_unit = c("mil", "moa", "in"),
                                      bc_input = 0.25,
-                                     drag_model = "G7",
+                                     drag_model = "G1",
                                      mass_gr = 168,
                                      diameter_in = 0.308,
                                      zero_yd = 100,

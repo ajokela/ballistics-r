@@ -16,7 +16,8 @@ calculate_zero_angle(
 }
 \arguments{
 \item{inputs}{Ballistic inputs list (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}); its \code{sight_height} sets the
-line of sight.}
+line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
+\code{zero}.}
 
 \item{target_distance}{Zero distance (m in metric, yd in imperial).}
 
@@ -31,7 +32,7 @@ To zero high or low, give the offset here or set \code{inputs$zero_poi_vertical_
 
 \item{resolved}{Logical; if \code{TRUE}, treats \code{atmosphere} as already resolved.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}.}
 }
 \value{
 Numeric scalar: the zero angle in radians. Multiply by \code{1000} for mrad, by

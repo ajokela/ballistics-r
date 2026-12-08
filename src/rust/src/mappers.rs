@@ -247,6 +247,11 @@ pub fn drag_table_to_df(table: &DragTable) -> Result<Robj> {
     )
 }
 
+/// The CLI's `--powder-temp-sensitivity` default, 1 fps per degree F, in m/s per degree C.
+pub const CLI_POWDER_SENSITIVITY_MPS_PER_C: f64 = 0.3048 * 9.0 / 5.0;
+/// The CLI's `--powder-temp` default for the linear model, 70 F, in degrees C.
+pub const CLI_POWDER_REFERENCE_TEMP_C: f64 = (70.0 - 32.0) * 5.0 / 9.0;
+
 /// Convert an R named list into `BallisticInputs`, starting from `BallisticInputs::default()`
 /// and applying every supplied named override.
 pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
@@ -317,8 +322,22 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_bool(&map, "enable_magnus")? { inp.enable_magnus = v; }
     if let Some(v) = get_bool(&map, "enable_coriolis")? { inp.enable_coriolis = v; }
     if let Some(v) = get_bool(&map, "use_powder_sensitivity")? { inp.use_powder_sensitivity = v; }
-    if let Some(v) = get_f64(&map, "powder_temp_sensitivity")? { inp.powder_temp_sensitivity = v; }
-    if let Some(v) = get_f64(&map, "powder_temp")? { inp.powder_temp = v; }
+    let powder_sensitivity = get_f64(&map, "powder_temp_sensitivity")?;
+    if let Some(v) = powder_sensitivity { inp.powder_temp_sensitivity = v; }
+    let powder_reference = get_f64(&map, "powder_temp")?;
+    if let Some(v) = powder_reference { inp.powder_temp = v; }
+    // The linear powder model switched on without its numbers flies the CLI's
+    // `--use-powder-sensitivity` defaults, 1 fps/F from a 70 F reference, not the engine
+    // struct's 0 m/s/C from 15 C (a model that changes nothing). Both are SI here, so the
+    // default is the same in either unit system.
+    if inp.use_powder_sensitivity {
+        if powder_sensitivity.is_none() {
+            inp.powder_temp_sensitivity = CLI_POWDER_SENSITIVITY_MPS_PER_C;
+        }
+        if powder_reference.is_none() {
+            inp.powder_temp = CLI_POWDER_REFERENCE_TEMP_C;
+        }
+    }
     if let Some(v) = map.get("powder_temp_curve") {
         inp.powder_temp_curve = Some(robj_to_f64_pairs(v, "powder_temp_curve")?);
     }
@@ -338,6 +357,11 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_bool(&map, "enable_wind_shear")? { inp.enable_wind_shear = v; }
     if let Some(v) = get_string(&map, "wind_shear_model")? {
         inp.wind_shear_model = canonical_wind_shear_model(&v)?;
+    } else if inp.enable_wind_shear {
+        // Shear switched on without a model is the CLI's `--enable-wind-shear`, whose
+        // `--wind-shear-model` defaults to the power law. The engine struct's own default,
+        // "none", would leave the switch doing nothing.
+        inp.wind_shear_model = "power_law".to_owned();
     }
     if let Some(v) = get_bool(&map, "enable_trajectory_sampling")? {
         inp.enable_trajectory_sampling = v;

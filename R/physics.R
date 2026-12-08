@@ -800,7 +800,9 @@ brent_root_find <- function(f, a, b, x_tolerance = 1e-8, max_iterations = 100) {
 #'   * `muzzle_velocity`: m/s.
 #'   * `use_powder_sensitivity`: logical; must be `TRUE` for any adjustment (default off).
 #'   * `powder_temp_sensitivity`: velocity change per degree, in m/s per degree Celsius.
+#'     Left out: 0.54864 (1 fps per degree F), as the CLI.
 #'   * `powder_temp`: the temperature at which `muzzle_velocity` was measured, degrees Celsius.
+#'     Left out: 21.1111 (70 F), as the CLI.
 #'   * `temperature`: the current temperature, degrees Celsius.
 #' @return Adjusted muzzle velocity, in m/s.
 #' @export

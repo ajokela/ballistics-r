@@ -148,6 +148,17 @@ cli_commands <- function() {
 # Null-coalescing operator for R 4.2+ compatibility
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+# The CLI's sight height for an inputs list that leaves it out: 2 in exactly in imperial (the
+# CLI's `trajectory`, `zero` and `lead`), where the engine's own 0.05 m is 1.9685 in. Metric
+# keeps 0.05 m, which is the CLI's 50 mm. (`run_monte_carlo()` takes it too; its results do
+# not depend on the sight height.)
+.cli_sight_height <- function(inputs, units) {
+  if (!identical(units, "imperial")) return(inputs)
+  if (is.null(inputs)) inputs <- list()
+  if (is.list(inputs) && is.null(inputs[["sight_height"]])) inputs[["sight_height"]] <- 2
+  inputs
+}
+
 # Internal helpers for imperial <-> SI unit conversion on high-level R wrappers
 .to_si_inputs <- function(inputs, units) {
   if (identical(units, "metric") || is.null(inputs)) return(inputs)

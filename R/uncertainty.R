@@ -62,7 +62,18 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'
 #' Each nudge is a bell-curve (normal) spread around its base value. The spreads are
 #' independent of each other. You set their standard deviations (SD) in `params` and
-#' `wind_direction_std_dev`; a spread you leave out is 0, so that input does not vary.
+#' `wind_direction_std_dev`.
+#'
+#' Left out, `params` is `list(num_simulations = 500, velocity_std_dev = 3.0)`: 500 trials
+#' with a muzzle-velocity SD of 3.0 (m/s in metric, the default unit system; fps in
+#' imperial) and every other spread 0. In a `params` list you build yourself, a field you
+#' leave out takes the value listed under `params` below, so a spread you leave out of it is
+#' 0 and that input does not vary. The CLI's `monte-carlo` defaults differ: 1000 trials, a
+#' velocity SD of 1.0 (fps imperial, m/s metric), a launch-angle SD of 0.1 degree (and half
+#' that for the aim), a BC SD of 0.01 and a wind-speed SD of 1.0 (mph imperial, m/s metric).
+#' To reproduce it in imperial, pass `params = list(num_simulations = 1000, velocity_std_dev
+#' = 1, angle_std_dev = 0.1 * pi / 180, azimuth_std_dev = 0.05 * pi / 180, bc_std_dev = 0.01,
+#' wind_speed_std_dev = 1)`.
 #'
 #' The rifle is NOT zeroed for you. The bullet leaves the bore at `inputs$muzzle_angle`
 #' (radians, up is positive; the default is 0, level). Set it yourself, for example with
@@ -90,19 +101,26 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'   `humidity` (relative humidity, 0 to 100 percent in both systems; `humidity_percent` is
 #'   also read) and `altitude` (m metric, ft imperial). Left out, the air in `inputs` is
 #'   used. When given, it replaces the air fields in `inputs`.
-#' @param params Named list of the spreads and the target. Fields you leave out take the
-#'   default shown.
-#'   * `num_simulations`: number of trials. Default 1000 (the R default list sets 500).
-#'   * `velocity_std_dev`: muzzle velocity SD (m/s metric, fps imperial). Default 0.
-#'   * `angle_std_dev`: SD of the vertical launch angle, in radians. Default 0.
-#'   * `azimuth_std_dev`: SD of the horizontal aim, in radians. Default 0.
-#'   * `bc_std_dev`: SD of the ballistic coefficient (same units as the BC). Default 0.
-#'   * `wind_speed_std_dev`: wind speed SD (m/s metric, mph imperial). Default 0.
-#'   * `target_distance`: distance to the target plane (m metric, yd imperial). Default:
+#' @param params Named list of the spreads and the target. Default
+#'   `list(num_simulations = 500, velocity_std_dev = 3.0)`: 500 trials, a velocity SD of 3.0
+#'   (m/s metric, fps imperial) and no other spread. In a list you pass, a field you leave
+#'   out takes the value given here:
+#'   * `num_simulations`: number of trials. Left out: 1000, as the CLI.
+#'   * `velocity_std_dev`: muzzle velocity SD (m/s metric, fps imperial). Left out: 0 (the
+#'     CLI: 1.0).
+#'   * `angle_std_dev`: SD of the vertical launch angle, in radians. Left out: 0 (the CLI:
+#'     0.1 degree, 0.001745 rad).
+#'   * `azimuth_std_dev`: SD of the horizontal aim, in radians. Left out: 0 (the CLI: half
+#'     the angle SD).
+#'   * `bc_std_dev`: SD of the ballistic coefficient (same units as the BC). Left out: 0 (the
+#'     CLI: 0.01).
+#'   * `wind_speed_std_dev`: wind speed SD (m/s metric, mph imperial). Left out: 0 (the CLI:
+#'     1.0).
+#'   * `target_distance`: distance to the target plane (m metric, yd imperial). Left out:
 #'     where the undisturbed bullet lands.
-#'   * `base_wind_speed`: base wind speed (m/s metric, mph imperial). Default 0.
+#'   * `base_wind_speed`: base wind speed (m/s metric, mph imperial). Left out: 0.
 #'   * `base_wind_direction`: base wind direction in radians, wind-FROM as for `wind`.
-#'     Default 0. Not converted by `units`.
+#'     Left out: 0. Not converted by `units`.
 #'
 #'   `base_wind_speed` and `base_wind_direction` are the base wind if you do not use `wind`.
 #' @param wind_direction_std_dev SD of the wind direction, in radians. Default 0. Not
@@ -111,8 +129,8 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'   `NULL` gives a different run each time.
 #' @param hit_radius Radius of the circular hit zone around the point of aim at the target
 #'   plane (m metric, in imperial). The default is 0.3 m (11.811 in).
-#' @param units Unit system: `"metric"` or `"imperial"`. It converts `inputs`, `wind`,
-#'   `atmosphere`, the speed and distance fields of `params`, and `hit_radius`. It does not
+#' @param units Unit system: `"metric"` (the default) or `"imperial"`. It converts `inputs`,
+#'   `wind`, `atmosphere`, the speed and distance fields of `params`, and `hit_radius`. It does not
 #'   convert angles (always radians), `bc_std_dev` or `wind_direction_std_dev`. The results
 #'   are in SI (metres, m/s) whatever `units` is.
 #' @return An object of S3 class `"ballistics_mc"`: a named list, with the attribute
@@ -155,7 +173,7 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
                             hit_radius = if (match.arg(units) == "imperial") 11.811 else 0.3,
                             units = c("metric", "imperial")) {
   units <- match.arg(units)
-  inp_si <- .to_si_inputs(inputs, units)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   p_si <- params
@@ -197,7 +215,11 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
 #'   `velocity_std_dev` (m/s), `angle_std_dev` and `azimuth_std_dev` (radians),
 #'   `bc_std_dev`, `wind_speed_std_dev` (m/s), `target_distance` (m; default where the
 #'   undisturbed bullet lands), `base_wind_speed` (m/s) and `base_wind_direction` (radians,
-#'   wind-FROM). A spread you leave out is 0. `num_simulations` is ignored.
+#'   wind-FROM). `num_simulations` is ignored. Default `list(velocity_std_dev = 3.0)`: a
+#'   muzzle-velocity SD of 3.0 m/s and every other spread 0. In a list you build yourself, a
+#'   spread you leave out is 0. The CLI's `monte-carlo --adaptive` defaults differ: SDs of
+#'   1 fps (0.3048 m/s) for velocity, 0.1 degree (0.001745 rad) for the launch angle and half
+#'   that for the aim, 0.01 for the BC and 1 mph (0.44704 m/s) for the wind speed.
 #' @param convergence Named list that says when to stop. The defaults are the CLI's
 #'   `monte-carlo --adaptive` defaults, and a field you leave out takes the same value:
 #'   * `level`: confidence level, `"p90"`, `"p95"` or `"p99"` (`"p95"`).
@@ -416,7 +438,10 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' the same answer.
 #'
 #' Each nudge is a bell-curve (normal) spread, set by the standard deviations (SD) below.
-#' Every SD you leave at 0 is switched off. The sideways aim spread is half of `angle_std`.
+#' An SD of 0 is switched off. Only `angle_std` has a spread by default (1 MOA); the muzzle
+#' velocity, BC and wind-speed SDs default to 0, where the CLI's `monte-carlo --wez` uses
+#' 1.0 (fps imperial, m/s metric), 0.01 and 1.0 (mph imperial, m/s metric). The sideways aim
+#' spread is half of `angle_std`.
 #' The rows also say which kind of error matters most at each range.
 #'
 #' @param velocity Muzzle velocity (m/s in metric, fps in imperial).
@@ -429,11 +454,14 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param mass Bullet mass (kg in metric, grains in imperial).
 #' @param diameter Bullet diameter (m in metric, inches in imperial).
 #' @param num_sims Monte Carlo trials per range (default 200).
-#' @param velocity_std Muzzle velocity SD (m/s metric, fps imperial).
+#' @param velocity_std Muzzle velocity SD (m/s metric, fps imperial). Default 0, off (the
+#'   CLI's `--velocity-std`: 1.0).
 #' @param angle_std SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
 #'   default). The sideways aim SD is half of it.
-#' @param bc_std SD of the ballistic coefficient (no unit).
+#' @param bc_std SD of the ballistic coefficient (no unit). Default 0, off (the CLI's
+#'   `--bc-std`: 0.01).
 #' @param wind_std SD of the wind speed from gusts and variation (m/s metric, mph imperial).
+#'   Default 0, off (the CLI's `--wind-std`: 1.0).
 #' @param wind_direction_std SD of the wind direction (radians).
 #' @param wind_speed Mean wind speed (m/s metric, mph imperial).
 #' @param wind_direction Mean wind direction in radians, the direction the wind blows FROM:
@@ -465,11 +493,11 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param sight_offset_lateral_m Sideways distance from bore to sight, in metres in both
 #'   unit systems. Positive = the sight is to the right of the bore.
 #' @param humidity_percent Relative humidity, 0 to 100 percent in both unit systems.
-#' @param units Unit system (`"metric"` or `"imperial"`). It converts `velocity`, `mass`,
-#'   `diameter`, `velocity_std`, the wind speeds and errors, `target_size` text and the
-#'   `wez_*` ranges. It does not convert angles (always radians), `bc_std`,
-#'   `sight_offset_lateral_m`, `humidity_percent` or a `target_size` list. The results are
-#'   in SI whatever `units` is.
+#' @param units Unit system: `"metric"` (the default) or `"imperial"`. It converts
+#'   `velocity`, `mass`, `diameter`, `velocity_std`, the wind speeds and errors,
+#'   `target_size` text and the `wez_*` ranges. It does not convert angles (always
+#'   radians), `bc_std`, `sight_offset_lateral_m`, `humidity_percent` or a `target_size`
+#'   list. The results are in SI whatever `units` is.
 #' @return An object of S3 class `"ballistics_wez"`: a named list, with the attribute
 #'   `"units"` set to `units`. Fields:
 #'   * `target_size`: the target as used, in metres: `width_m` and `height_m` for a

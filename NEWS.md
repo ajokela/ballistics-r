@@ -59,10 +59,70 @@ The package now builds on `ballistics-engine` 0.52.0. For R users that changes:
   card request with `sight_height_unit` but no `sight_height` flew the engine's 1.5 in
   (38 mm) instead of the 2 in (50 mm) the help promises (600 yd: 4.4629 MIL, now 4.3487, the
   CLI's); and in imperial, `powder_temp_sensitivity` without `powder_temp` was read as the
-  reference temperature too (2700 fps, 1 fps/F, at 95 F: 2794.000 fps, now 2736.000, the same
-  load's metric answer), while a `powder_temp_curve` without `powder_temp` was refused. The
+  reference temperature too (2700 fps, 1 fps/F, at 95 F: 2794.000 fps; now 2725.000, from the
+  CLI's 70 F reference, under "Defaults as the CLI" below), while a `powder_temp_curve`
+  without `powder_temp` was refused. The
   package now reads every field by its exact name, and a test fails if it ever reads one with
   `$` again.
+
+## Defaults as the CLI
+
+A value you leave out now gives the CLI's answer for the same load wherever the two differed.
+The examples fly a 168 gr .308 (G1 BC 0.475) at 2700 fps.
+
+- **changed** `true_velocity()`, `correct_chrono_velocity()` and `multi_observation_truing()`
+  default `drag_model` to `"G1"`, as the CLI's `true-velocity`; it was `"G7"`. A 3.65 mil
+  drop at 600 yd trues to 2906.25 fps (was 2651.37); a 2650 fps chronograph reading 10 ft
+  out corrects to 2656.394 fps (was 2653.212); and drops of 1.15, 3.65 and 6.7 mil at 300,
+  600 and 900 yd fit 2654.96 fps with a fitted BC of 0.9174 (was 2645.46 fps, BC not
+  fitted). Calls that pass `drag_model` do not change.
+- **changed** `estimate_bc_segments()` defaults `model` to `""` and `drag_model` to `"G1"`, as
+  the CLI's `generate-bc-segments`; they were `"Match"` and `"G7"`. For BC 0.475 it now
+  gives the CLI's four bands, 0.4750 above 2800 fps, 0.4703 down to 2200, 0.4609 down to
+  1600 and 0.4515 below; it gave five, 0.4750, 0.4694, 0.4619, 0.4543 and 0.4468, split at
+  2800, 2400, 2000 and 1600 fps.
+- **changed** With `use_powder_sensitivity = TRUE`, a `powder_temp_sensitivity` left out is
+  1 fps per °F (0.54864 m/s per °C) and a `powder_temp` left out is 70 °F (21.1111 °C), in
+  both unit systems, as the CLI's `--use-powder-sensitivity`. They were the engine's 0 and
+  15 °C, so switching the model on alone did nothing: at 95 °F the muzzle velocity stayed
+  2700.000 fps; it is now 2725.000, the CLI's. A slope given alone now runs from 70 °F
+  (2725.000 fps at 1 fps per °F; it ran from 59 °F, 2736.000). This holds wherever a
+  `ballistic_inputs()` list is read, including `adjusted_muzzle_velocity()`.
+- **changed** `resolve_powder_velocity()` is the CLI's `powder` command by default: the linear
+  model is on, at 1 fps per °F (0.54864 m/s per °C) from 70 °F. It was off with a slope of
+  0, so it returned the base velocity: 2700 fps at 95 °F gave 2700; it now gives 2725 fps.
+- **changed** `enable_wind_shear = TRUE` without a `wind_shear_model` flies `"power_law"`, as
+  the CLI's `--enable-wind-shear`, in a `ballistic_inputs()` list and in
+  `integrate_trajectory()`'s `params`. It flew `"none"`, so the switch alone did nothing:
+  a 10 mph wind from 90 drifted a 2 degree shot -158.68 in at 1200 yd with or without it;
+  it now drifts -167.26 in, the CLI's.
+- **changed** `solve_trajectory()` with no `max_range` stops at 1000 of the unit system's
+  distance unit, as the CLI's `trajectory`: 1000 yd in imperial (time of flight 1.700 s),
+  where it flew the engine's 1000 m (1093.61 yd, 1.942 s). Metric does not change.
+- **changed** In imperial, a `sight_height` left out of the inputs is exactly 2 in, as the
+  CLI, in `solve_trajectory()`, `calculate_zero_angle()`, `calculate_zero_range()`,
+  `calculate_lead()` and `run_monte_carlo()`. It was the engine's 0.05 m (1.9685 in), while
+  the help said 2 in: a 100 yd zero was 1.242065 mrad, and is now 1.251221, the CLI's
+  `zero`. Metric keeps 0.05 m, the CLI's 50 mm. `run_monte_carlo()`'s results do not
+  depend on the sight height.
+- **changed** `range_table()` blows a `wind_speed` given without `wind_direction_deg` from 90,
+  a full-value wind from the right, as the CLI's `range-table`. It blew from 0, a headwind,
+  so 10 mph left the windage at 0.000 mil at 600 yd; it is now -1.470 mil. `come_ups()`
+  keeps 0, as the CLI's `come-ups`. `?card_request` now says both; it told only what
+  happens when a request gives neither.
+- **fixed** `?run_monte_carlo` said a spread left out was 0, with "Default 0" against the
+  muzzle velocity SD. Left out, `params` is `list(num_simulations = 500, velocity_std_dev =
+  3.0)`: 500 trials with a velocity SD of 3.0 (m/s in metric, fps in imperial) and every
+  other spread 0. The help now says so, gives what a field left out of a list you build
+  defaults to, and lists the CLI's `monte-carlo` defaults for comparison (1000 trials, SDs
+  of 1.0 velocity, 0.1 degree angle, 0.01 BC and 1.0 wind) with a `params` list that
+  reproduces them. `?run_monte_carlo_adaptive` likewise states its default
+  `list(velocity_std_dev = 3.0)`. No result changes.
+- **fixed** `?compute_wez` states that `velocity_std`, `bc_std` and `wind_std` default to 0,
+  which switches them off, against the CLI's 1 fps, 0.01 and 1 mph. No result changes.
+- **fixed** The help of `calculate_zero_angle()`, `calculate_zero_range()`, `estimate_bc()`,
+  `run_monte_carlo()` and `compute_wez()` states that `units` defaults to `"metric"`; the
+  CLI defaults to imperial. No result changes.
 
 ## Cards
 

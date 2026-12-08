@@ -38,7 +38,7 @@ inches/fps for imperial).}
 
 \item{sight_height}{Sight height above bore (m in metric, in in imperial).}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}.}
 }
 \value{
 Named list with \code{bc}, \code{rms_error}, \code{drag_model}, \code{mode}, \code{at_bound}.

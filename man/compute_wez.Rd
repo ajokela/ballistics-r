@@ -50,14 +50,17 @@ when \code{custom_drag_table} is given.}
 
 \item{num_sims}{Monte Carlo trials per range (default 200).}
 
-\item{velocity_std}{Muzzle velocity SD (m/s metric, fps imperial).}
+\item{velocity_std}{Muzzle velocity SD (m/s metric, fps imperial). Default 0, off (the
+CLI's \code{--velocity-std}: 1.0).}
 
 \item{angle_std}{SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
 default). The sideways aim SD is half of it.}
 
-\item{bc_std}{SD of the ballistic coefficient (no unit).}
+\item{bc_std}{SD of the ballistic coefficient (no unit). Default 0, off (the CLI's
+\code{--bc-std}: 0.01).}
 
-\item{wind_std}{SD of the wind speed from gusts and variation (m/s metric, mph imperial).}
+\item{wind_std}{SD of the wind speed from gusts and variation (m/s metric, mph imperial).
+Default 0, off (the CLI's \code{--wind-std}: 1.0).}
 
 \item{wind_direction_std}{SD of the wind direction (radians).}
 
@@ -107,11 +110,11 @@ unit systems. Positive = the sight is to the right of the bore.}
 
 \item{humidity_percent}{Relative humidity, 0 to 100 percent in both unit systems.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}). It converts \code{velocity}, \code{mass},
-\code{diameter}, \code{velocity_std}, the wind speeds and errors, \code{target_size} text and the
-\verb{wez_*} ranges. It does not convert angles (always radians), \code{bc_std},
-\code{sight_offset_lateral_m}, \code{humidity_percent} or a \code{target_size} list. The results are
-in SI whatever \code{units} is.}
+\item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}. It converts
+\code{velocity}, \code{mass}, \code{diameter}, \code{velocity_std}, the wind speeds and errors,
+\code{target_size} text and the \verb{wez_*} ranges. It does not convert angles (always
+radians), \code{bc_std}, \code{sight_offset_lateral_m}, \code{humidity_percent} or a \code{target_size}
+list. The results are in SI whatever \code{units} is.}
 }
 \value{
 An object of S3 class \code{"ballistics_wez"}: a named list, with the attribute
@@ -153,7 +156,10 @@ the same answer.
 }
 \details{
 Each nudge is a bell-curve (normal) spread, set by the standard deviations (SD) below.
-Every SD you leave at 0 is switched off. The sideways aim spread is half of \code{angle_std}.
+An SD of 0 is switched off. Only \code{angle_std} has a spread by default (1 MOA); the muzzle
+velocity, BC and wind-speed SDs default to 0, where the CLI's \code{monte-carlo --wez} uses
+1.0 (fps imperial, m/s metric), 0.01 and 1.0 (mph imperial, m/s metric). The sideways aim
+spread is half of \code{angle_std}.
 The rows also say which kind of error matters most at each range.
 }
 \examples{

@@ -247,10 +247,11 @@ render_terminal_chart <- function(series,
 #'   (15 °C), 29.92 inHg (1013.25 hPa), 50 % humidity, altitude 0.
 #' * `wind_speed`, `wind_direction_deg`: the wind for [come_ups()] and [range_table()].
 #'   The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
-#'   180 = tailwind, 270 = from the left. Default: no wind, and a `wind_speed` given without
-#'   a direction blows from 0, a headwind, so the wind column stays 0 (the CLI's `come-ups`
-#'   does the same; its `range-table` instead assumes 10 mph from 90 when given neither).
-#'   [wind_card()] ignores both.
+#'   180 = tailwind, 270 = from the left. Default: no wind. A `wind_speed` given without a
+#'   direction blows from 90, a full-value wind from the right, in [range_table()], and from
+#'   0, a headwind, in [come_ups()], so a come-ups wind column stays 0; each as the CLI's
+#'   `range-table` and `come-ups`. Given neither, the CLI's `range-table` instead assumes
+#'   10 mph from 90; these functions fly no wind. [wind_card()] ignores both.
 #' * `wind_speeds`: [wind_card()] only; the wind speeds to tabulate, one column each.
 #' * `wind_angles_deg`: [wind_card()] only; wind-from directions, default `90` (a full-value
 #'   wind from the right).
@@ -353,7 +354,15 @@ come_ups <- function(request) {
 #'                  wind_speed = 10, wind_direction_deg = 90))
 #' @export
 range_table <- function(request) {
-  res <- rust_range_table_v1(.card_request(request))
+  request <- .card_request(request)
+  # A wind speed without a direction blows from 90, a full-value wind from the right, as the
+  # CLI's `range-table --wind-direction` defaults; the card service (and `come_ups()`, as the
+  # CLI's `come-ups`) takes it as a headwind.
+  if (is.list(request) && !is.null(request[["wind_speed"]]) &&
+      is.null(request[["wind_direction_deg"]])) {
+    request[["wind_direction_deg"]] <- 90
+  }
+  res <- rust_range_table_v1(request)
   class(res) <- c("ballistics_card", class(res))
   res
 }

@@ -574,6 +574,14 @@ fn rust_integrate_trajectory(
         Some(v) if !v.is_null() => Some(AtmoSock::new(parse_atmo_segments(v)?)),
         _ => None,
     };
+    let enable_wind_shear = get_bool(&m, "enable_wind_shear")?.unwrap_or(false);
+    // Shear switched on without a model is the power law, as `ballistic_inputs()` and the
+    // CLI's `--enable-wind-shear`; "none" would leave the switch doing nothing.
+    let wind_shear_model = match get_string(&m, "wind_shear_model")? {
+        Some(s) => canonical_wind_shear_model(&s)?,
+        None if enable_wind_shear => "power_law".into(),
+        None => "none".into(),
+    };
     let tp = TrajectoryParams {
         mass_kg: get_f64(&m, "mass_kg")?.unwrap_or(0.01),
         bc: get_f64(&m, "bc")?.unwrap_or(0.5),
@@ -585,11 +593,8 @@ fn rust_integrate_trajectory(
         enable_magnus: get_bool(&m, "enable_magnus")?.unwrap_or(false),
         enable_coriolis: get_bool(&m, "enable_coriolis")?.unwrap_or(false),
         target_distance_m: get_f64(&m, "target_distance_m")?.unwrap_or(1000.0),
-        enable_wind_shear: get_bool(&m, "enable_wind_shear")?.unwrap_or(false),
-        wind_shear_model: match get_string(&m, "wind_shear_model")? {
-            Some(s) => canonical_wind_shear_model(&s)?,
-            None => "none".into(),
-        },
+        enable_wind_shear,
+        wind_shear_model,
         shooter_altitude_m: get_f64(&m, "shooter_altitude_m")?.unwrap_or(0.0),
         is_twist_right: get_bool(&m, "is_twist_right")?.unwrap_or(true),
         shooting_angle: get_f64(&m, "shooting_angle")?.unwrap_or(0.0),

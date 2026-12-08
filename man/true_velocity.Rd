@@ -8,7 +8,7 @@ true_velocity(
   measured_drop_mil,
   range,
   bc,
-  drag_model = "G7",
+  drag_model = "G1",
   mass = if (match.arg(units) == "imperial") 168 else 0.010886,
   diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
   zero_distance = 100,
@@ -29,7 +29,7 @@ yards). Positive means the bullet struck below the line of sight.}
 
 \item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
+\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
 
 \item{mass}{Bullet mass: kg (metric, default 0.010886 = 168 grains) or grains (imperial,
 default 168).}
@@ -94,7 +94,7 @@ mil.
 }
 
 \examples{
-# A 168 grain .308 (G7 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
+# A 168 grain .308 (G1 BC 0.475) landed 3.65 mil below the line of sight at 600 yards.
 true_velocity(measured_drop_mil = 3.65, range = 600, bc = 0.475, units = "imperial")
 }
 \seealso{

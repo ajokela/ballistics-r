@@ -4,8 +4,10 @@
 #' the air and the effects to model. Give the numbers in the unit system you pass as `units`
 #' to the function that uses the list (metric by default; see each argument). Omitted fields
 #' take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
-#' a 5 cm (2 in) sight height, a 100 m zero distance, 15 °C, 1013.25 hPa, 50 % humidity and
-#' sea level, with no wind.
+#' a 100 m zero distance, 15 °C, 1013.25 hPa, 50 % humidity and sea level, with no wind.
+#'
+#' An omitted `sight_height` is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the
+#' CLI (50 mm and 2 in). The engine's own default, 0.05 m, would be 1.9685 in.
 #'
 #' @param bc_value Ballistic coefficient (G1, G7, etc.).
 #' @param bc_type Drag model (`"G1"`, `"G2"`, `"G5"`, `"G6"`, `"G7"`, `"G8"`,
@@ -14,7 +16,8 @@
 #' @param muzzle_velocity Muzzle velocity (m/s in metric, fps in imperial).
 #' @param bullet_diameter Bullet diameter (m in metric, inches in imperial).
 #' @param bullet_length Optional bullet length (m in metric, inches in imperial).
-#' @param sight_height Sight height above bore (m in metric, inches in imperial).
+#' @param sight_height Sight height above bore (m in metric, inches in imperial). Left out,
+#'   0.05 m in metric and 2 in in imperial, as the CLI.
 #' @param target_distance Target/zero distance (m in metric, yards in imperial).
 #' @param muzzle_angle Explicit launch angle in radians.
 #' @param shooting_angle Uphill/downhill shooting angle in radians.
@@ -32,7 +35,11 @@
 #'   * `altitude` (m, or feet), `temperature` (°C, or °F), `pressure` (station pressure in
 #'     hPa, or inHg), `wind_speed` (m/s, or mph).
 #'   * `powder_temp` (°C, or °F), `powder_temp_sensitivity` (m/s per °C, or fps per °F) and
-#'     `powder_temp_curve`, (temperature, velocity) pairs in those units.
+#'     `powder_temp_curve`, (temperature, velocity) pairs in those units. With
+#'     `use_powder_sensitivity = TRUE`, an omitted `powder_temp_sensitivity` is 1 fps per °F
+#'     (0.54864 m/s per °C) and an omitted `powder_temp`, the temperature the muzzle velocity
+#'     was measured at, is 70 °F (21.1111 °C), in both unit systems, as the CLI's
+#'     `--use-powder-sensitivity`. The velocity then changes with the air temperature.
 #'
 #'   These are the same in both unit systems:
 #'   * `humidity_percent` (or `humidity`): relative humidity, 0 to 100.
@@ -52,9 +59,12 @@
 #'     offset at the zero distance, positive high and right.
 #'   * `drops_reference`: `"los"` (drop below the line of sight, the default) or `"target"`.
 #'   * Effects, each `TRUE`/`FALSE` and off by default: `enable_coriolis`, `enable_magnus`,
-#'     `enable_advanced_effects`, `use_enhanced_spin_drift`, `enable_wind_shear` (with
-#'     `wind_shear_model`), `enable_pitch_damping`, `enable_precession_nutation`,
+#'     `enable_advanced_effects`, `use_enhanced_spin_drift`, `use_powder_sensitivity`,
+#'     `enable_wind_shear`, `enable_pitch_damping`, `enable_precession_nutation`,
 #'     `enable_aerodynamic_jump`.
+#'   * `wind_shear_model`, read when `enable_wind_shear = TRUE`: `"power_law"` (default, as the
+#'     CLI's `--enable-wind-shear`), `"logarithmic"`, `"ekman_spiral"`, `"custom_layers"` or
+#'     `"none"`.
 #'   * Drag: `bc_reference_standard`; `bc_segments_data`, a velocity-banded BC as a
 #'     `data.frame` of `velocity_min`, `velocity_max` (fps in both unit systems) and
 #'     `bc_value`; `custom_drag_table`, a `data.frame` of `mach` and `cd`; `cd_scale`, a
@@ -195,7 +205,8 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #' @param inputs List of ballistic inputs (see [ballistic_inputs()]).
 #' @param wind Optional list of wind conditions (see [wind_conditions()]).
 #' @param atmosphere Optional list of atmospheric conditions (see [atmospheric_conditions()]).
-#' @param max_range Optional maximum integration range (m in metric, yd in imperial).
+#' @param max_range Where the solve stops (m in metric, yd in imperial). Default 1000: 1000 m
+#'   in metric and 1000 yd in imperial, as the CLI's `trajectory --max-range`.
 #' @param time_step Optional integration time step in seconds.
 #' @param units Unit system: `"metric"` (SI, default) or `"imperial"`.
 #' @param auto_zero Logical; if `TRUE` and `inputs$muzzle_angle` is not set,
@@ -252,16 +263,12 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
                              units = c("metric", "imperial"),
                              auto_zero = FALSE) {
   units <- match.arg(units)
-  inp_si <- .to_si_inputs(inputs, units)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
-  mr_m <- if (is.null(max_range)) {
-    NULL
-  } else if (identical(units, "imperial")) {
-    max_range * 0.9144
-  } else {
-    max_range
-  }
+  # 1000 in the unit system's distance unit, as the CLI's `trajectory --max-range`.
+  if (is.null(max_range)) max_range <- 1000
+  mr_m <- if (identical(units, "imperial")) max_range * 0.9144 else max_range
   if (isTRUE(auto_zero) && is.null(inp_si[["muzzle_angle"]])) {
     zd <- if (!is.null(inp_si[["target_distance"]])) inp_si[["target_distance"]] else 100.0
     # Zero on the line of sight (muzzle height + sight height), as the CLI and the browser
@@ -465,7 +472,8 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #' prints the same angle in degrees, MOA and mrad (see the conversions under Value).
 #'
 #' @param inputs Ballistic inputs list (see [ballistic_inputs()]); its `sight_height` sets the
-#'   line of sight.
+#'   line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
+#'   `zero`.
 #' @param target_distance Zero distance (m in metric, yd in imperial).
 #' @param target_height Where the zero point sits relative to the line of sight at
 #'   `target_distance`, positive above it (m in metric, in in imperial). `0` (the default)
@@ -474,7 +482,7 @@ solve_v1 <- function(request, return_envelope = FALSE) {
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; if `TRUE`, treats `atmosphere` as already resolved.
-#' @param units Unit system (`"metric"` or `"imperial"`).
+#' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Numeric scalar: the zero angle in radians. Multiply by `1000` for mrad, by
 #'   `180 / pi` for degrees, or by `180 / pi * 60` for MOA.
 #' @examples
@@ -491,7 +499,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
-  inp_si <- .to_si_inputs(inputs, units)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   td_m <- if (identical(units, "imperial")) target_distance * 0.9144 else target_distance
@@ -501,7 +509,9 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 
 #' Find near and far zero crossing distances from a launch angle
 #'
-#' @param inputs Ballistic inputs list.
+#' @param inputs Ballistic inputs list (see [ballistic_inputs()]); its `sight_height` sets the
+#'   line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
+#'   `zero --from-angle`.
 #' @param zero_angle_rad Launch angle in radians.
 #' @param target_height Height relative to the line of sight whose crossings are wanted,
 #'   positive above it (m in metric, in in imperial). `0` (the default) finds the
@@ -509,7 +519,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
 #' @param wind Optional wind conditions list.
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param resolved Logical; treat atmosphere as already resolved.
-#' @param units Unit system (`"metric"` or `"imperial"`).
+#' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Named list with the near and far zero crossings: `near_m` and `far_m` in metric,
 #'   `near_yd` and `far_yd` in imperial (`NULL` when there is no such crossing).
 #' @export
@@ -521,7 +531,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
-  inp_si <- .to_si_inputs(inputs, units)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   th_m <- .to_si_height(target_height, units)
@@ -550,7 +560,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
 #' @param atmosphere Optional atmospheric conditions list.
 #' @param zero_range Optional zero range (m in metric, yd in imperial).
 #' @param sight_height Sight height above bore (m in metric, in in imperial).
-#' @param units Unit system (`"metric"` or `"imperial"`).
+#' @param units Unit system: `"metric"` (the default) or `"imperial"`.
 #' @return Named list with `bc`, `rms_error`, `drag_model`, `mode`, `at_bound`.
 #' @export
 estimate_bc <- function(velocity,
@@ -609,19 +619,32 @@ parse_powder_sweep <- function(spec) {
 
 #' Resolve powder-temperature-adjusted muzzle velocity (m/s)
 #'
-#' @param base_velocity_mps Base muzzle velocity (m/s).
+#' The CLI's `ballistics powder`. With the defaults it applies the CLI's linear model: 1 fps
+#' per degree F (0.54864 m/s per degree C) away from a 70 F (21.1111 C) reference.
+#'
+#' @param base_velocity_mps Base muzzle velocity (m/s), the velocity at
+#'   `powder_ref_temp_c`.
 #' @param ambient_temp_c Ambient air temperature (C).
-#' @param use_powder_sensitivity Logical; enable linear powder sensitivity model.
-#' @param powder_temp_sensitivity Linear slope (m/s per degree C).
-#' @param powder_ref_temp_c Reference powder temperature (C).
-#' @param powder_temp_curve Optional 2-column `(temp_c, velocity_mps)` curve.
+#' @param use_powder_sensitivity Logical; apply the linear powder sensitivity model.
+#'   Default `TRUE`, as the CLI. `FALSE` returns `base_velocity_mps` unchanged (unless a
+#'   curve is given).
+#' @param powder_temp_sensitivity Linear slope (m/s per degree C). Default 0.54864, which is
+#'   1 fps per degree F, as the CLI.
+#' @param powder_ref_temp_c Reference powder temperature (C). Default 21.1111, which is 70 F,
+#'   as the CLI.
+#' @param powder_temp_curve Optional 2-column `(temp_c, velocity_mps)` curve. When given it
+#'   replaces the linear model.
 #' @param powder_curve_temp_c Optional explicit powder temperature (C) for curve lookup.
 #' @return Adjusted muzzle velocity in m/s.
+#' @examples
+#' # 2700 fps at 70 F, fired at 95 F: 25 fps faster, as `ballistics powder -v 2700
+#' # --temperature 95` reports.
+#' resolve_powder_velocity(2700 * 0.3048, (95 - 32) * 5 / 9) / 0.3048
 #' @export
 resolve_powder_velocity <- function(base_velocity_mps,
                                     ambient_temp_c,
-                                    use_powder_sensitivity = FALSE,
-                                    powder_temp_sensitivity = 0,
+                                    use_powder_sensitivity = TRUE,
+                                    powder_temp_sensitivity = 0.54864,
                                     powder_ref_temp_c = 21.11111111111111,
                                     powder_temp_curve = NULL,
                                     powder_curve_temp_c = NULL) {
@@ -708,8 +731,10 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'   * `atmosphere` (as in [fast_integrate()]), `atmo_segments`, `wind_segments` (see
 #'     [wind_segments]), `shooter_altitude_m`, `shooting_angle` (rad), `omega_vector`
 #'     (Earth's rotation, rad/s), `target_distance_m` (default 1000).
-#'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear` (with
-#'     `wind_shear_model`), each `FALSE` by default.
+#'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
+#'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
+#'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
+#'     `"ekman_spiral"`, `"custom_layers"` or `"none"`.
 #' @param method Integrator method: `"RK45"`, `"RK4"`, or `"Euler"`.
 #' @param tolerance Relative/absolute error tolerance for adaptive RK45.
 #' @param max_step Maximum integration step size (s).

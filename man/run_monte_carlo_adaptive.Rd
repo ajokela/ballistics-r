@@ -30,7 +30,11 @@ updraft). Give the base wind here or in \code{params}, not both.}
 \code{velocity_std_dev} (m/s), \code{angle_std_dev} and \code{azimuth_std_dev} (radians),
 \code{bc_std_dev}, \code{wind_speed_std_dev} (m/s), \code{target_distance} (m; default where the
 undisturbed bullet lands), \code{base_wind_speed} (m/s) and \code{base_wind_direction} (radians,
-wind-FROM). A spread you leave out is 0. \code{num_simulations} is ignored.}
+wind-FROM). \code{num_simulations} is ignored. Default \code{list(velocity_std_dev = 3.0)}: a
+muzzle-velocity SD of 3.0 m/s and every other spread 0. In a list you build yourself, a
+spread you leave out is 0. The CLI's \code{monte-carlo --adaptive} defaults differ: SDs of
+1 fps (0.3048 m/s) for velocity, 0.1 degree (0.001745 rad) for the launch angle and half
+that for the aim, 0.01 for the BC and 1 mph (0.44704 m/s) for the wind speed.}
 
 \item{convergence}{Named list that says when to stop. The defaults are the CLI's
 \code{monte-carlo --adaptive} defaults, and a field you leave out takes the same value:

@@ -30,8 +30,10 @@ turn, default 10), \code{is_twist_right} (default \code{TRUE}), \code{cd_scale} 
 \item \code{atmosphere} (as in \code{\link[=fast_integrate]{fast_integrate()}}), \code{atmo_segments}, \code{wind_segments} (see
 \link{wind_segments}), \code{shooter_altitude_m}, \code{shooting_angle} (rad), \code{omega_vector}
 (Earth's rotation, rad/s), \code{target_distance_m} (default 1000).
-\item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear} (with
-\code{wind_shear_model}), each \code{FALSE} by default.
+\item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
+\code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
+\code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
+\code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}.
 }}
 
 \item{method}{Integrator method: \code{"RK45"}, \code{"RK4"}, or \code{"Euler"}.}

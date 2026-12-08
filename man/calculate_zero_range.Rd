@@ -15,7 +15,9 @@ calculate_zero_range(
 )
 }
 \arguments{
-\item{inputs}{Ballistic inputs list.}
+\item{inputs}{Ballistic inputs list (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}); its \code{sight_height} sets the
+line of sight. Left out, that is 2 in in imperial and 0.05 m in metric, as the CLI's
+\code{zero --from-angle}.}
 
 \item{zero_angle_rad}{Launch angle in radians.}
 
@@ -29,7 +31,7 @@ line-of-sight crossings, as the CLI's \code{zero --from-angle} does; \code{NULL}
 
 \item{resolved}{Logical; treat atmosphere as already resolved.}
 
-\item{units}{Unit system (\code{"metric"} or \code{"imperial"}).}
+\item{units}{Unit system: \code{"metric"} (the default) or \code{"imperial"}.}
 }
 \value{
 Named list with the near and far zero crossings: \code{near_m} and \code{far_m} in metric,

@@ -13,7 +13,9 @@ here). Fields used:
 \item \code{muzzle_velocity}: m/s.
 \item \code{use_powder_sensitivity}: logical; must be \code{TRUE} for any adjustment (default off).
 \item \code{powder_temp_sensitivity}: velocity change per degree, in m/s per degree Celsius.
+Left out: 0.54864 (1 fps per degree F), as the CLI.
 \item \code{powder_temp}: the temperature at which \code{muzzle_velocity} was measured, degrees Celsius.
+Left out: 21.1111 (70 F), as the CLI.
 \item \code{temperature}: the current temperature, degrees Celsius.
 }}
 }

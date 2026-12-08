@@ -8,7 +8,7 @@ correct_chrono_velocity(
   measured_velocity,
   screen_distance_m = 3,
   bc = 0.5,
-  drag_model = "G7",
+  drag_model = "G1",
   mass = if (match.arg(units) == "imperial") 168 else 0.010886,
   diameter = if (match.arg(units) == "imperial") 0.308 else 0.00782,
   temperature = NULL,
@@ -27,7 +27,7 @@ systems (default 3).}
 
 \item{bc}{Ballistic coefficient (no unit) for \code{drag_model}.}
 
-\item{drag_model}{\code{"G1"} or \code{"G7"} (any letter case).}
+\item{drag_model}{\code{"G1"} (default, as the CLI) or \code{"G7"}, in any letter case.}
 
 \item{mass}{Bullet mass: kg (metric, default 0.010886, which is 168 grains) or grains
 (imperial, default 168).}

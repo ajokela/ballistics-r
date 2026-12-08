@@ -38,7 +38,8 @@ ballistic_inputs(
 
 \item{bullet_length}{Optional bullet length (m in metric, inches in imperial).}
 
-\item{sight_height}{Sight height above bore (m in metric, inches in imperial).}
+\item{sight_height}{Sight height above bore (m in metric, inches in imperial). Left out,
+0.05 m in metric and 2 in in imperial, as the CLI.}
 
 \item{target_distance}{Target/zero distance (m in metric, yards in imperial).}
 
@@ -67,7 +68,11 @@ the zero.
 \item \code{altitude} (m, or feet), \code{temperature} (°C, or °F), \code{pressure} (station pressure in
 hPa, or inHg), \code{wind_speed} (m/s, or mph).
 \item \code{powder_temp} (°C, or °F), \code{powder_temp_sensitivity} (m/s per °C, or fps per °F) and
-\code{powder_temp_curve}, (temperature, velocity) pairs in those units.
+\code{powder_temp_curve}, (temperature, velocity) pairs in those units. With
+\code{use_powder_sensitivity = TRUE}, an omitted \code{powder_temp_sensitivity} is 1 fps per °F
+(0.54864 m/s per °C) and an omitted \code{powder_temp}, the temperature the muzzle velocity
+was measured at, is 70 °F (21.1111 °C), in both unit systems, as the CLI's
+\code{--use-powder-sensitivity}. The velocity then changes with the air temperature.
 }
 
 These are the same in both unit systems:
@@ -89,9 +94,12 @@ right.
 offset at the zero distance, positive high and right.
 \item \code{drops_reference}: \code{"los"} (drop below the line of sight, the default) or \code{"target"}.
 \item Effects, each \code{TRUE}/\code{FALSE} and off by default: \code{enable_coriolis}, \code{enable_magnus},
-\code{enable_advanced_effects}, \code{use_enhanced_spin_drift}, \code{enable_wind_shear} (with
-\code{wind_shear_model}), \code{enable_pitch_damping}, \code{enable_precession_nutation},
+\code{enable_advanced_effects}, \code{use_enhanced_spin_drift}, \code{use_powder_sensitivity},
+\code{enable_wind_shear}, \code{enable_pitch_damping}, \code{enable_precession_nutation},
 \code{enable_aerodynamic_jump}.
+\item \code{wind_shear_model}, read when \code{enable_wind_shear = TRUE}: \code{"power_law"} (default, as the
+CLI's \code{--enable-wind-shear}), \code{"logarithmic"}, \code{"ekman_spiral"}, \code{"custom_layers"} or
+\code{"none"}.
 \item Drag: \code{bc_reference_standard}; \code{bc_segments_data}, a velocity-banded BC as a
 \code{data.frame} of \code{velocity_min}, \code{velocity_max} (fps in both unit systems) and
 \code{bc_value}; \code{custom_drag_table}, a \code{data.frame} of \code{mach} and \code{cd}; \code{cd_scale}, a
@@ -110,6 +118,9 @@ Creates a named list of ballistic input parameters: the load, the rifle and, opt
 the air and the effects to model. Give the numbers in the unit system you pass as \code{units}
 to the function that uses the list (metric by default; see each argument). Omitted fields
 take the engine's defaults: 800 m/s, 10 g, 7.62 mm, BC 0.5 G1, a 1:12 in right-hand twist,
-a 5 cm (2 in) sight height, a 100 m zero distance, 15 °C, 1013.25 hPa, 50 \% humidity and
-sea level, with no wind.
+a 100 m zero distance, 15 °C, 1013.25 hPa, 50 \% humidity and sea level, with no wind.
+}
+\details{
+An omitted \code{sight_height} is 0.05 m (5 cm) in metric and exactly 2 in in imperial, as the
+CLI (50 mm and 2 in). The engine's own default, 0.05 m, would be 1.9685 in.
 }

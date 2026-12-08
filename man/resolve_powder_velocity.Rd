@@ -7,25 +7,31 @@
 resolve_powder_velocity(
   base_velocity_mps,
   ambient_temp_c,
-  use_powder_sensitivity = FALSE,
-  powder_temp_sensitivity = 0,
+  use_powder_sensitivity = TRUE,
+  powder_temp_sensitivity = 0.54864,
   powder_ref_temp_c = 21.1111111111111,
   powder_temp_curve = NULL,
   powder_curve_temp_c = NULL
 )
 }
 \arguments{
-\item{base_velocity_mps}{Base muzzle velocity (m/s).}
+\item{base_velocity_mps}{Base muzzle velocity (m/s), the velocity at
+\code{powder_ref_temp_c}.}
 
 \item{ambient_temp_c}{Ambient air temperature (C).}
 
-\item{use_powder_sensitivity}{Logical; enable linear powder sensitivity model.}
+\item{use_powder_sensitivity}{Logical; apply the linear powder sensitivity model.
+Default \code{TRUE}, as the CLI. \code{FALSE} returns \code{base_velocity_mps} unchanged (unless a
+curve is given).}
 
-\item{powder_temp_sensitivity}{Linear slope (m/s per degree C).}
+\item{powder_temp_sensitivity}{Linear slope (m/s per degree C). Default 0.54864, which is
+1 fps per degree F, as the CLI.}
 
-\item{powder_ref_temp_c}{Reference powder temperature (C).}
+\item{powder_ref_temp_c}{Reference powder temperature (C). Default 21.1111, which is 70 F,
+as the CLI.}
 
-\item{powder_temp_curve}{Optional 2-column \verb{(temp_c, velocity_mps)} curve.}
+\item{powder_temp_curve}{Optional 2-column \verb{(temp_c, velocity_mps)} curve. When given it
+replaces the linear model.}
 
 \item{powder_curve_temp_c}{Optional explicit powder temperature (C) for curve lookup.}
 }
@@ -33,5 +39,11 @@ resolve_powder_velocity(
 Adjusted muzzle velocity in m/s.
 }
 \description{
-Resolve powder-temperature-adjusted muzzle velocity (m/s)
+The CLI's \verb{ballistics powder}. With the defaults it applies the CLI's linear model: 1 fps
+per degree F (0.54864 m/s per degree C) away from a 70 F (21.1111 C) reference.
+}
+\examples{
+# 2700 fps at 70 F, fired at 95 F: 25 fps faster, as `ballistics powder -v 2700
+# --temperature 95` reports.
+resolve_powder_velocity(2700 * 0.3048, (95 - 32) * 5 / 9) / 0.3048
 }

@@ -64,3 +64,14 @@ surface plus a model of how it changes with height. Unlike
 \code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}, the heights here are heights above the GROUND, used as
 given, and the wind is not kept at or above the surface wind.
 }
+\examples{
+# 10 mph from the right, measured at 10 m over short grass
+surface <- list(speed_mps = 10 * 0.44704, direction_deg = 90)
+w <- wind_shear_at_altitude(list(model = "logarithmic", surface_wind = surface),
+                            altitudes_m = c(2, 10, 50, 100))
+round(w, 3)
+round(sqrt(w$wx^2 + w$wz^2) / 0.44704, 2)   # speed at each height, mph
+# The Ekman spiral at 45 degrees north also turns the wind higher up
+ek <- list(model = "ekman_spiral", surface_wind = surface, latitude_deg = 45)
+round(wind_shear_at_altitude(ek, c(10, 500, 1045)), 3)
+}

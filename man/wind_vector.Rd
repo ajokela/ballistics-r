@@ -24,3 +24,9 @@ left). \code{wx = -speed_mps * cos(direction_rad)}, \code{wy = vertical_mps} and
 \description{
 Note that the direction is in RADIANS here. The segment functions take degrees.
 }
+\examples{
+# 10 mph from the right: convert mph to m/s and degrees to radians
+round(wind_vector(speed_mps = 10 * 0.44704, direction_rad = 90 * pi / 180), 3)
+# A 5 m/s headwind with a 1 m/s updraft
+round(wind_vector(5, direction_rad = 0, vertical_mps = 1), 3)
+}

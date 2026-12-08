@@ -87,6 +87,20 @@ Crosswind in mph is positive for wind FROM the shooter's left (9 o'clock) pushin
 bullet right, negative for wind from the right.
 }
 
+\examples{
+# Group centres landed 8.5 in left at 600 yd and 15 in left at 800 yd, after a call of
+# 5 mph from the right (-5). Reference load, 1:10 right-hand twist.
+req <- list(observations = list(parse_wind_observation("600:-8.5:1.5"),
+                                parse_wind_observation("800:-15:2")),
+            muzzle_velocity_fps = 2650, bc = 0.262, drag_model = "g7", mass_gr = 175,
+            diameter_in = 0.308, zero_distance_yd = 100, sight_height_in = 1.5,
+            humidity_pct = 50, altitude_ft = 0,
+            twist = list(rate_in = 10, right_hand = TRUE), called_crosswind_mph = -5)
+w <- true_wind(req)
+w$mean_crosswind_mph   # negative: from the right
+w$wind_call_factor     # below 1: the call was too strong
+cat(true_wind(req, format = "table", units = "imperial"))
+}
 \seealso{
 \code{\link[=parse_wind_observation]{parse_wind_observation()}}
 }

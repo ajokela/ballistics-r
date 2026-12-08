@@ -26,3 +26,9 @@ A common mistake is to enter a sea-level pressure (or a QNH) as the station pres
 high altitude. This compares your pressure with the ICAO standard pressure at that altitude
 and flags a gross mismatch. It changes nothing; use it to warn.
 }
+\examples{
+# A sea-level pressure entered as the station pressure at 1500 m is flagged
+str(station_pressure_plausibility(station_pressure_pa = 1013.25 * 100, altitude_m = 1500))
+# A real station reading there passes
+station_pressure_plausibility(850 * 100, altitude_m = 1500)$implausible
+}

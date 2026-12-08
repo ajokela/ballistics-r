@@ -20,9 +20,14 @@ table, or use \code{as.data.frame()}.
 The CLI's \verb{ballistics come-ups}.
 }
 \examples{
-come_ups(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
-              mass = 175, diameter = 0.308, sight_height = 1.5, zero_distance = 100,
-              start = 100, end = 1000, step = 100, adjustment_unit = "moa"))
+# Imperial is the default: yards, fps, grains, inches
+card <- come_ups(list(muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+                      drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+                      zero_distance = 100, start = 100, end = 1000, step = 100,
+                      adjustment_unit = "moa"))
+card                      # prints the table
+d <- as.data.frame(card)
+d[d$range \%in\% c(500, 1000), c("range", "drop_adj")]   # MOA to dial
 }
 \seealso{
 \link{card_request}, \code{\link[=range_table]{range_table()}}, \code{\link[=wind_card]{wind_card()}}, \code{\link[=pdf_card]{pdf_card()}}

@@ -24,3 +24,13 @@ temperature for that altitude is used, so the station's altitude equals the dens
 An error is raised for a density altitude no air has (for example 50 000 m with no hot
 temperature given).
 }
+\examples{
+# A density altitude of 1500 m at the standard temperature
+str(station_for_density_altitude(1500))
+# 8000 ft density altitude on a 95 F day
+st <- station_for_density_altitude(8000 * 0.3048, explicit_temperature_c = (95 - 32) * 5 / 9)
+st$altitude_m / 0.3048     # station altitude, feet
+st$pressure_hpa / 33.8639  # station pressure, inHg
+# The FAA rule gives the 8000 ft back
+faa_density_altitude(st$pressure_hpa, temperature_f = 95)
+}

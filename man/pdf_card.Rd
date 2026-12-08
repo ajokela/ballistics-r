@@ -12,14 +12,47 @@ label and font options. See \link{card_request}. It needs \code{drag_model}, als
 \code{stored_card}: a stored request that left it out flew G7, so give \code{drag_model = "g7"}
 to reprint it.}
 
-\item{stored_card}{Optional \code{StoredCardV1} list to render pre-computed rows directly.}
+\item{stored_card}{Optional \code{StoredCardV1} list, to print rows you solved and saved
+earlier instead of solving again: \code{list(card = , engine_version = )}, where \code{card} is
+the list \code{\link[=range_table]{range_table()}} returned (\code{unclass()} it) and \code{engine_version} the
+\code{\link[=engine_version]{engine_version()}} that solved it.}
 
 \item{file}{Optional file path to write the generated PDF bytes to disk.}
 }
 \value{
-Named list with \code{pdf_bytes} (R \code{raw}), \code{page_count}, \code{row_count},
-\code{source}, \code{unprintable_title_chars}, \code{truncation}.
+A named list with:
+\itemize{
+\item \code{pdf_bytes}: the PDF file's bytes, an R \code{raw} vector (the same bytes written to
+\code{file}).
+\item \code{page_count}: the number of pages, an integer.
+\item \code{row_count}: the number of rows printed, an integer.
+\item \code{source}: \code{"solve"} when the rows were solved by this call, \code{"stored_rows"} when they
+came from \code{stored_card}.
+\item \code{unprintable_title_chars}: the characters of \code{pdf$title} the card's font cannot draw,
+as one string; \code{""} when the title printed in full.
+\item \code{truncation}: \code{NULL}, or, when the bullet fell short of \code{end}, a list of
+\code{requested_end}, \code{last_row} and \code{reach} (in the distance unit), as under
+\link{card_request}.
+}
 }
 \description{
-Printable PDF dope card
+The CLI's \verb{ballistics trajectory -o pdf}: solves the card's rows for the request and prints
+them on a Letter-size dope card, with the elevation (Drop), the wind (Wind) and the lead
+for a moving target (Lead) at each range. To print rows you already have, use
+\code{\link[=generate_dope_card_pdf]{generate_dope_card_pdf()}}.
+}
+\examples{
+req <- list(units = "imperial", muzzle_velocity = 2650, ballistic_coefficient = 0.262,
+            drag_model = "g7", mass = 175, diameter = 0.308, sight_height = 1.5,
+            zero_distance = 100, start = 100, end = 1000, step = 50)
+f <- file.path(tempdir(), "dope-card.pdf")
+card <- pdf_card(modifyList(req, list(pdf = list(title = ".308 175 gr",
+                                                 location = "Home range"))), file = f)
+card$page_count
+card$row_count
+file.exists(f)
+unlink(f)
+# Reprint rows solved earlier, without solving again
+saved <- list(card = unclass(range_table(req)), engine_version = engine_version())
+pdf_card(req, stored_card = saved)$source
 }

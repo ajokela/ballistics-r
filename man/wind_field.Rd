@@ -72,3 +72,16 @@ FROM: 0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Ev
 here depends only on the height \code{y}; the time, \code{x} and \code{z} are ignored, and the vertical
 wind is 0 (except for \code{"constant"}).
 }
+\examples{
+# 10 mph from the right (90), measured 10 m above short grass
+f <- wind_field("log", reference_speed_mps = 10 * 0.44704, reference_height_m = 10,
+                roughness_m = 0.03, direction_from_deg = 90)
+round(f$wind_at_altitudes(c(1, 2, 10, 50)), 3)   # wz < 0: the air moves left
+# With y = 0 at a bore 1.5 m above the ground: the wind 500 m downrange, at the bore
+fb <- f$with_height_offset(1.5)
+round(fb$wind(0, c(500, 0, 0)), 3)               # m/s
+# A sounding at three heights
+snd <- data.frame(altitude_m = c(0, 100, 300), speed_mps = c(3, 6, 9),
+                  direction_from_deg = c(90, 100, 120))
+round(wind_field("profile", levels = snd)$wind_at_altitudes(c(50, 200)), 3)
+}

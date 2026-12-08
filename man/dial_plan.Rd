@@ -67,6 +67,21 @@ A missing optional field means "not known", not "unlimited": \code{\link[=plan_c
 \code{limits_hit} instead of assuming.
 }
 
+\examples{
+# A 0.1 mil scope with 10 mil of elevation left above the zero, and 5 mil holds
+optic <- list(elevation_click = "0.1mil", windage_click = "0.1mil", zero_stop = TRUE,
+              clicks_per_revolution = 100,
+              elevation_travel = list(down_mil = 0.5, up_mil = 10),
+              windage_travel = list(down_mil = 5, up_mil = 5),
+              reticle_hold_bounds = list(up_mil = 5, down_mil = 5, left_mil = 5,
+                                         right_mil = 5))
+# At 1000 yd the impact must move 12.4 mil up and 1.3 mil left
+dp <- dial_plan(list(correction = list(elevation_mil = 12.4, windage_mil = -1.3),
+                     optic = optic, range_yd = 1000))
+best <- dp$plans[[1]]
+best$strategy
+str(best$instructions[[1]][c("direction", "delta_clicks", "hold_mil")])   # elevation
+}
 \seealso{
 \code{\link[=plan_corrections]{plan_corrections()}}, \code{\link[=tall_target]{tall_target()}}
 }

@@ -30,6 +30,14 @@
 #'   each `list(mach = , dsf = )`) with the columns `mach` and `dsf`, both required, both
 #'   without a unit.
 #' @return An opaque handle of class `"DsfTableHandle"` with the methods above.
+#' @examples
+#' tab <- dsf_table(data.frame(mach = c(0.9, 1.0), dsf = c(1.04, 1.02)))
+#' tab$points()
+#' # Below the lowest point, between the two, above the highest, and at Mach 1.2
+#' tab$factor_at(c(0.8, 0.95, 1.1, 1.2))
+#' # A new point within 0.05 Mach of an existing one replaces it
+#' tab$upsert(mach = 0.92, dsf = 1.05)
+#' tab$points()
 #' @export
 dsf_table <- function(points = NULL) {
   DsfTableHandle$from_points(points)
@@ -81,6 +89,17 @@ dsf_table <- function(points = NULL) {
 #' * `iterations`: number of solver iterations used (integer).
 #' * `muzzle_velocity_mps`: the same velocity in m/s; only present when `units = "metric"`.
 #' @seealso [true_velocity()] and [multi_observation_truing()] for velocity truing from drop.
+#' @examples
+#' # The chronograph, 15 ft in front of the muzzle, read 2620 fps. Reference load:
+#' # 175 gr .308, G7 BC 0.262. (Metric is the default; the screen distance is in metres.)
+#' mv <- correct_chrono_velocity(measured_velocity = 2620, screen_distance_m = 15 * 0.3048,
+#'                               bc = 0.262, drag_model = "G7", mass = 175, diameter = 0.308,
+#'                               units = "imperial")
+#' mv$muzzle_velocity_fps
+#' # The same reading in metric units: m/s, kg and metres
+#' correct_chrono_velocity(2620 * 0.3048, screen_distance_m = 15 * 0.3048, bc = 0.262,
+#'                         drag_model = "G7", mass = 175 * 0.00006479891,
+#'                         diameter = 0.308 * 0.0254)$muzzle_velocity_mps
 #' @export
 correct_chrono_velocity <- function(measured_velocity,
                                     screen_distance_m = 3.0,
@@ -336,6 +355,14 @@ multi_observation_truing <- function(observations,
 #' @return A named list `list(near_m, far_m)`, both in metres: `near_m` is 0.9 times the input
 #'   and `far_m` is the input. `NULL` when the input is `NULL`.
 #' @seealso [dsf_window_start()]
+#' @examples
+#' # Fit the reference load (175 gr .308, G7 BC 0.262) to drops measured in mil
+#' obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.40, 4.58, 9.10))
+#' fit <- multi_observation_truing(obs, bc_input = 0.262, drag_model = "G7", mass_gr = 175,
+#'                                 sight_in = 1.5)
+#' w <- mv_calibration_window(fit$mach_1_2_distance_m)
+#' unlist(w)            # metres
+#' unlist(w) / 0.9144   # yards
 #' @export
 mv_calibration_window <- function(mach_1_2_distance_m) {
   rust_mv_calibration_window(mach_1_2_distance_m)
@@ -350,6 +377,14 @@ mv_calibration_window <- function(mach_1_2_distance_m) {
 #'   `NULL` is allowed.
 #' @return A number: 0.9 times the input, in metres. `NULL` when the input is `NULL`.
 #' @seealso [mv_calibration_window()], [derive_dsf_point()]
+#' @examples
+#' # Where the reference load slows below Mach 0.9
+#' load <- ballistic_inputs(muzzle_velocity = 2650, bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175, bullet_diameter = 0.308, sight_height = 1.5)
+#' traj <- solve_trajectory(load, max_range = 1600, units = "imperial")
+#' m09 <- traj$mach_0_9_distance_yd * 0.9144   # yards to metres
+#' dsf_window_start(m09)            # metres
+#' dsf_window_start(m09) / 0.9144   # yards
 #' @export
 dsf_window_start <- function(mach_0_9_distance_m) {
   rust_dsf_window_start(mach_0_9_distance_m)
@@ -365,6 +400,11 @@ dsf_window_start <- function(mach_0_9_distance_m) {
 #' @param step_yd Step in yards. Must be positive.
 #' @return A numeric vector of candidate ranges in yards, from `start_yd` in steps of
 #'   `step_yd`, never past `end_yd`.
+#' @examples
+#' # Every 100 yd from 300 to 1200 yd
+#' discretize_truing_ranges(start_yd = 300, end_yd = 1200, step_yd = 100)
+#' # A step that does not divide the interval stops short of the end
+#' discretize_truing_ranges(300, 1050, 100)
 #' @export
 discretize_truing_ranges <- function(start_yd, end_yd, step_yd) {
   rust_discretize_truing_range_interval(start_yd, end_yd, step_yd)
@@ -432,6 +472,19 @@ discretize_truing_ranges <- function(start_yd, end_yd, step_yd) {
 #'   combinations).
 #' * `warnings`: character vector of limits of the plan.
 #' @seealso [multi_observation_truing()], [uncertainty_truing()]
+#' @examples
+#' # The reference load: 175 gr .308, G7 BC 0.262, 2650 fps, 1.5 in sight, 100 yd zero
+#' model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+#'               mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+#'               sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+#' # Pick 3 of the ranges 300 to 1200 yd, at least 200 yd apart; drops read to 0.1 mil
+#' plan <- plan_truing_experiment(list(model = model,
+#'   candidate_ranges_yd = discretize_truing_ranges(300, 1200, 100),
+#'   observation_count = 3, minimum_separation_yd = 200,
+#'   measurement_sigma_1sd = 0.1, drop_unit = "mil"))
+#' plan$mode
+#' sapply(plan$selected_stations, `[[`, "range_yd")   # shoot at these ranges, yards
+#' plan$information$condition_number
 #' @export
 plan_truing_experiment <- function(request) {
   rust_plan_truing_experiment(request)
@@ -499,6 +552,21 @@ plan_truing_experiment <- function(request) {
 #'   approximation is unavailable.
 #' * `warnings`: list of `list(code = , message = )`, the problems found in the fit.
 #' @seealso [multi_observation_truing()], [plan_truing_experiment()]
+#' @examples
+#' model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+#'               mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+#'               sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+#' # Drops in mil at three ranges, a chronograph prior on MV (2650 +/- 25 fps), none on BC
+#' r <- uncertainty_truing(list(model = model, drop_unit = "mil",
+#'   observations = list(list(range_yd = 700, drop = 5.9, sigma = 0.1),
+#'                       list(range_yd = 900, drop = 9.1, sigma = 0.1),
+#'                       list(range_yd = 1200, drop = 15.8, sigma = 0.15)),
+#'   priors = list(muzzle_velocity_fps = list(mean = 2650, sigma = 25),
+#'                 ballistic_coefficient = NULL),
+#'   predictions = list(list(range_yd = 1000, future_observation_sigma = 0.1))))
+#' c(mv_fps = r$map_muzzle_velocity_fps, bc = r$map_ballistic_coefficient)
+#' unlist(r$approximation$details$muzzle_velocity_interval_95[c("lower", "upper")])  # fps
+#' unlist(r$predictive_bands[[1]]$latent_interval_95[c("lower", "upper")])  # mil, 1000 yd
 #' @export
 uncertainty_truing <- function(request) {
   rust_run_uncertainty_truing(request)
@@ -573,6 +641,19 @@ uncertainty_truing <- function(request) {
 #'
 #' With `format` set, a character string.
 #' @seealso [parse_wind_observation()]
+#' @examples
+#' # Group centres landed 8.5 in left at 600 yd and 15 in left at 800 yd, after a call of
+#' # 5 mph from the right (-5). Reference load, 1:10 right-hand twist.
+#' req <- list(observations = list(parse_wind_observation("600:-8.5:1.5"),
+#'                                 parse_wind_observation("800:-15:2")),
+#'             muzzle_velocity_fps = 2650, bc = 0.262, drag_model = "g7", mass_gr = 175,
+#'             diameter_in = 0.308, zero_distance_yd = 100, sight_height_in = 1.5,
+#'             humidity_pct = 50, altitude_ft = 0,
+#'             twist = list(rate_in = 10, right_hand = TRUE), called_crosswind_mph = -5)
+#' w <- true_wind(req)
+#' w$mean_crosswind_mph   # negative: from the right
+#' w$wind_call_factor     # below 1: the call was too strong
+#' cat(true_wind(req, format = "table", units = "imperial"))
 #' @export
 true_wind <- function(request, format = NULL, units = c("metric", "imperial")) {
   units <- match.arg(units)
@@ -594,6 +675,11 @@ true_wind <- function(request, format = NULL, units = c("metric", "imperial")) {
 #' @return A named list in metres: `miss_right_m` (positive right), `range_m` and `sigma_m`
 #'   (`NULL` when the string had no sigma).
 #' @seealso [true_wind()]
+#' @examples
+#' # 600 yd; the group centre 8.5 in LEFT of the aim, measured to 1.5 in (one sigma)
+#' str(parse_wind_observation("600:-8.5:1.5"))   # metres
+#' # A range in metres; the miss is still in inches
+#' str(parse_wind_observation("550:-8.5", units = "metric"))
 #' @export
 parse_wind_observation <- function(spec, units = c("imperial", "metric")) {
   units <- match.arg(units)
@@ -668,6 +754,18 @@ tall_target <- function(request) {
 #'   point is less reliable when the flight ended early (the 100 s flight-time limit) close
 #'   past a subsonic `range_yd`.
 #' @seealso [dsf_table()], [apply_dsf_trajectory()], [dsf_window_start()]
+#' @examples
+#' model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+#'               mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+#'               sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+#' # At 1200 yd the bullet landed 15.9 mil below the line of sight
+#' p <- derive_dsf_point(list(model = model, range_yd = 1200, observed_drop = 15.9,
+#'                            drop_unit = "mil"))
+#' unlist(p[c("mach", "dsf", "predicted_drop", "observed_drop")])
+#' # Keep it in a table
+#' tab <- dsf_table()
+#' tab$upsert(p$mach, p$dsf)
+#' tab$points()
 #' @export
 derive_dsf_point <- function(request) {
   rust_derive_dsf_point(request)
@@ -699,6 +797,20 @@ derive_dsf_point <- function(request) {
 #' @return A named list in the same form as [plan_corrections()] returns; see "Result fields"
 #'   there. Its `range_m` is `range_yd` converted to metres.
 #' @seealso [plan_corrections()], [tall_target()]
+#' @examples
+#' # A 0.1 mil scope with 10 mil of elevation left above the zero, and 5 mil holds
+#' optic <- list(elevation_click = "0.1mil", windage_click = "0.1mil", zero_stop = TRUE,
+#'               clicks_per_revolution = 100,
+#'               elevation_travel = list(down_mil = 0.5, up_mil = 10),
+#'               windage_travel = list(down_mil = 5, up_mil = 5),
+#'               reticle_hold_bounds = list(up_mil = 5, down_mil = 5, left_mil = 5,
+#'                                          right_mil = 5))
+#' # At 1000 yd the impact must move 12.4 mil up and 1.3 mil left
+#' dp <- dial_plan(list(correction = list(elevation_mil = 12.4, windage_mil = -1.3),
+#'                      optic = optic, range_yd = 1000))
+#' best <- dp$plans[[1]]
+#' best$strategy
+#' str(best$instructions[[1]][c("direction", "delta_clicks", "hold_mil")])   # elevation
 #' @export
 dial_plan <- function(request) {
   rust_dial_plan(request)
@@ -711,6 +823,11 @@ dial_plan <- function(request) {
 #' point. Only the vertical position changes. Distances, windage, velocity, energy and time,
 #' and the summary values such as `max_range`, `time_of_flight` and `impact_velocity`, are
 #' not touched.
+#'
+#' It does not zero the rifle (like [solve_trajectory()] with its default
+#' `auto_zero = FALSE`): it flies the `muzzle_angle` in `inputs`, 0 by default, the bore
+#' parallel to the line of sight. For a zeroed rifle, set `muzzle_angle` to the angle
+#' [calculate_zero_angle()] returns.
 #'
 #' @param inputs A `BallisticInputs` list from [ballistic_inputs()], in SI units (see that page
 #'   for the fields). Default `ballistic_inputs()`.
@@ -725,6 +842,19 @@ dial_plan <- function(request) {
 #' @return An object of class `"ballistics_trajectory"` in metric units, the same object
 #'   [solve_trajectory()] returns (see that page for its fields), with the DSF-adjusted drops.
 #' @seealso [dsf_table()], [derive_dsf_point()]
+#' @examples
+#' # The reference load in SI units, zeroed at 100 yd
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
+#'                          bullet_mass = 175 * 0.00006479891,   # grains to kg
+#'                          muzzle_velocity = 2650 * 0.3048,     # fps to m/s
+#'                          bullet_diameter = 0.308 * 0.0254,    # inches to m
+#'                          sight_height = 1.5 * 0.0254)
+#' load$muzzle_angle <- calculate_zero_angle(load, target_distance = 100 * 0.9144)
+#' dsf <- data.frame(mach = c(0.9, 1.0), dsf = c(1.04, 1.02))
+#' tr <- apply_dsf_trajectory(load, dsf_points = dsf, max_range_m = 1000)
+#' plain <- solve_trajectory(load, max_range = 1000)
+#' # Drop below the line of sight at 1000 m, in metres, with and without the table
+#' c(dsf = tail(tr$points$drop, 1), plain = tail(plain$points$drop, 1))
 #' @export
 apply_dsf_trajectory <- function(inputs = ballistic_inputs(),
                                  dsf_points,

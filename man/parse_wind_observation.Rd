@@ -24,6 +24,12 @@ Turns the text form of an observation, as the CLI's \code{true-wind --miss} take
 list \code{\link[=true_wind]{true_wind()}} wants. Mixed units: the range is in yards or metres, the miss and sigma
 are in inches, and the result is in metres.
 }
+\examples{
+# 600 yd; the group centre 8.5 in LEFT of the aim, measured to 1.5 in (one sigma)
+str(parse_wind_observation("600:-8.5:1.5"))   # metres
+# A range in metres; the miss is still in inches
+str(parse_wind_observation("550:-8.5", units = "metric"))
+}
 \seealso{
 \code{\link[=true_wind]{true_wind()}}
 }

@@ -29,3 +29,12 @@ wind-FROM angle you can give them (0 = headwind, 90 = from the right, 180 = tail
 270 = from the left). For example, a wind from the east (90) on a shot fired due north
 (0) is from the right: \code{compass_to_shooter_bearing(90, 0)} is 90.
 }
+\examples{
+# A wind from the east (90) on a shot fired due north (0): from the right
+compass_to_shooter_bearing(bearing = 90, shot_azimuth = 0)
+# A wind from the southwest (225), shooting west-northwest (300): from the front left
+rel <- compass_to_shooter_bearing(225, 300)
+rel
+# Use it as a wind segment's angle: 8 mph out to 1000 yd
+data.frame(speed_kmh = 8 * 1.609344, angle_deg = rel, until_m = 1000 * 0.9144)
+}

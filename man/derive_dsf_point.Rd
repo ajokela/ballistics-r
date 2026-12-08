@@ -63,6 +63,19 @@ standard (ICAO) temperature for \code{altitude_ft} is used.
 }
 }
 
+\examples{
+model <- list(muzzle_velocity_fps = 2650, ballistic_coefficient = 0.262, drag_model = "g7",
+              mass_gr = 175, diameter_in = 0.308, zero_distance_yd = 100,
+              sight_height_in = 1.5, humidity_pct = 50, altitude_ft = 0)
+# At 1200 yd the bullet landed 15.9 mil below the line of sight
+p <- derive_dsf_point(list(model = model, range_yd = 1200, observed_drop = 15.9,
+                           drop_unit = "mil"))
+unlist(p[c("mach", "dsf", "predicted_drop", "observed_drop")])
+# Keep it in a table
+tab <- dsf_table()
+tab$upsert(p$mach, p$dsf)
+tab$points()
+}
 \seealso{
 \code{\link[=dsf_table]{dsf_table()}}, \code{\link[=apply_dsf_trajectory]{apply_dsf_trajectory()}}, \code{\link[=dsf_window_start]{dsf_window_start()}}
 }

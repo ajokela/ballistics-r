@@ -22,3 +22,10 @@ possible range (above 100 in fog, below 0 in very dry air), so a reading within 
 points of the range is accepted and clamped. A value further out is almost always a unit
 mistake (a percent given as a fraction, or the reverse) and is an error.
 }
+\examples{
+str(validate_relative_humidity(45))                        # a percent
+str(validate_relative_humidity(0.45, is_fraction = TRUE))  # a fraction
+str(validate_relative_humidity(103))                       # fog: read as 100
+# Too far out to be a sensor reading
+try(validate_relative_humidity(120))
+}

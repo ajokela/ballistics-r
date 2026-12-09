@@ -1,4 +1,4 @@
-# ballistics (development version)
+# ballistics 0.53.0
 
 ## Newly erroring calls
 
@@ -253,7 +253,7 @@ CLI prints for the same shot where it has the command.
   5 mph crossing target at 500 yd with 175 gr G7 0.262 at 2650 ft/s, the CLI's `lead`; 11.911
   SMOA). New arguments, each as the CLI's flag of the same name: `windage_cf`, the scope's
   windage tracking correction factor, strictly between 0.5 and 1.5, divides every angular lead
-  and the clicks but not the linear lead (`windage_cf = 0.97` gives 3.411 mil); 
+  and the clicks but not the linear lead (`windage_cf = 0.97` gives 3.411 mil);
   `windage_click_value` (such as `"0.25moa"`) adds `lead_clicks`, the lead in whole turret
   clicks (47 there); `target_length` (inches in imperial, mm in metric) adds `bodies`, the
   lead in target lengths (1.99 for a 30 in target).

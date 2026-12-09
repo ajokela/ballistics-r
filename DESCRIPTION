@@ -1,6 +1,6 @@
 Package: ballistics
 Title: High-Performance Exterior Ballistics Trajectory Engine
-Version: 0.52.0
+Version: 0.53.0
 Authors@R: c(
     person("Alex", "Jokela", , "email@tinycomputers.io", role = c("aut", "cre"))
   )

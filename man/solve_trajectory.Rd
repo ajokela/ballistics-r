@@ -69,7 +69,10 @@ every \code{sample_interval}: \code{distance_m}, \code{drop_m} (below the line o
 \code{wind_drift_m} (the sideways position, positive right), \code{velocity_mps},
 \code{energy_j}, \code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex},
 \code{mach_transition}; \code{zero_crossing} marks the sample nearest each crossing of the line
-of sight, as the CLI's \code{--sample-trajectory}). In imperial they are
+of sight, as the CLI's \code{--sample-trajectory}. A crossing is found only where the drop
+changes sign between two samples, so a coarse interval can miss both: a 100 yd zero
+with a 2 in sight height, sampled every 100 yd, crosses twice before the 100 yd
+sample, which is 0.0024 in low, and no sample is flagged). In imperial they are
 \code{distance_yd}, \code{drop_in}, \code{wind_drift_in}, \code{velocity_fps}, \code{energy_ftlb}.
 \item \code{max_range}: the distance the solve reached; \code{max_height}: the highest \code{y};
 \code{time_of_flight} (s); \code{impact_velocity} and \code{impact_energy}: speed and energy at the

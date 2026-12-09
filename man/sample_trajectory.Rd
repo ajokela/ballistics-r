@@ -30,7 +30,9 @@ A \code{data.frame}, one row every \code{step_m} from the muzzle, interpolated l
 between the rows of \code{trajectory}: \code{distance_m}, \code{drop_m} (below the line of sight,
 positive below), \code{wind_drift_m} (\code{z}, positive right), \code{velocity_mps}, \code{energy_j},
 \code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex}, \code{mach_transition};
-\code{zero_crossing} marks the sample nearest each crossing of the line of sight).
+\code{zero_crossing} marks the sample nearest each crossing of the line of sight; a crossing
+is found only where the drop changes sign between two samples, so two crossings between
+the same two samples flag none).
 }
 \description{
 Sample a solved state trajectory at regular distance intervals

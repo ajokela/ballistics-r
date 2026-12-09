@@ -97,7 +97,10 @@ CLI prints for the same shot where it has the command.
   0.53.0); it marked the first sample past it. Distances, drops, drifts and times do not move.
   For 168 gr, G1 0.475 at 2700 ft/s, 1.5 in sight height, zeroed at 200 yd and sampled every
   100 yd, the flags move from the 100 and 300 yd samples (the latter 8.44 in low) to the 0 and
-  200 yd ones, the samples the CLI's `trajectory --sample-trajectory` flags.
+  200 yd ones, the samples the CLI's `trajectory --sample-trajectory` flags. A crossing is
+  still found only where the drop changes sign between two samples, so a coarse interval can
+  miss both: zeroed at 100 yd with a 2 in sight height and sampled every 100 yd, the bullet
+  crosses twice before the 100 yd sample, which is 0.0024 in low, and no sample is flagged.
 
 ## The inputs list's air and wind are flown
 

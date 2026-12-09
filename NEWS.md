@@ -118,6 +118,43 @@
   to `t_span[2]`; RK45 a row every `target_distance_m / 50` downrange (20 m by default) and
   none at `t_span[2]` unless the flight ends on one of them.
 
+## Miss radii
+
+- **new** `radial_dispersion(wind_drift, drop)` gives a group's miss radii about its own
+  centre, as Ballistipedia and the `mcgs` tool report a group (engine 0.53.0's
+  `monte_carlo::radial_dispersion`). It gives the measured mean radius, R50 (the CEP, equal
+  to `calculate_cep()` bit for bit), R90, R95 and R99, beside the Rayleigh (circular normal)
+  figures fitted to every shot and their sigma, Ballistipedia's unbiased estimate. Its fields
+  are those of the CLI's `monte-carlo -o json` `dispersion` object, in the units of the
+  input. `measured_supported` says which measured percentiles have at least 10 shots beyond
+  them: R50 needs 20 shots, R90 100, R95 200 and R99 1000. The print method marks the others
+  with `*`: on a small group a measured R90 to R99 runs low, not just noisy (over 10-shot
+  circular groups the measured R99 averages 0.724 of the true R99, the Rayleigh R99 1.000),
+  so read the Rayleigh figure there. It refuses `NA`, `NaN`, infinite, mismatched and
+  single-shot input.
+
+## Aerodynamic jump
+
+- **new** `crosswind_jump_sensitivity()` and `aerodynamic_jump()` take the twist as
+  `twist_rate_inches`, inches per turn, as every other twist argument in the package does.
+  It is converted with the bullet's diameter: `twist_rate_calibers = twist_rate_inches *
+  0.0254 / caliber_m`. Give it or `twist_rate_calibers`, not both; the new argument comes
+  last, so calls that pass `twist_rate_calibers` by name or by position give the same numbers
+  as before. `crosswind_jump_sensitivity()` with neither stops with "needs the barrel twist";
+  `aerodynamic_jump()` with neither keeps its 32.5-caliber default. The help examples use
+  `twist_rate_inches`.
+
+## Vignettes
+
+- **new** "Is this rifle system precise?" (`vignette("rifle-system")`) judges or designs a
+  rifle system from what the engine computes: Sg across a grid of twists and muzzle
+  velocities with `stability_report()`; the handbook's first-round hit probability on a 12 in
+  plate at 800 yd, its sensitivity analysis and its factory-against-handload comparison, with
+  `run_monte_carlo()`, `wilson_interval()`, `p_hit_bivariate()` and `error_budget()`, and
+  which R argument each CLI flag becomes; the miss radii of the simulated shots and of a
+  10-shot group with `radial_dispersion()`; and what the engine does not model. "Getting
+  started" links to it.
+
 ## Release binaries
 
 - The binaries attached to a GitHub release are installed from the source tarball, so they

@@ -69,10 +69,10 @@ bullet reaches \code{target_distance_m} (that row placed exactly there) or when 
 \itemize{
 \item \code{"RK4"} saves every step, so a flight that runs to \code{t_span[2]} ends with a row there.
 \item \code{"RK45"} saves a row each time the bullet has gone another \code{target_distance_m / 50}
-downrange (20 m by default), and the target crossing. Its final state is saved only
-when it is one of those, so a flight that ends at \code{t_span[2]} (or at the ground)
-between two of them has no row there: its last row is the last one saved before it.
-Use \code{"RK4"}, or a \code{target_distance_m} the bullet reaches, for a row at the end.
+downrange (20 m by default), the target crossing, and the state the flight ends in,
+at \code{t_span[2]} or below \code{ground_threshold}. Up to engine 0.52.0 that last state was a
+row only when it was one of the others, so the last row could fall up to
+\code{target_distance_m / 50} short of where the flight ended.
 }
 }
 \description{

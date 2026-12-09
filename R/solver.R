@@ -1060,10 +1060,10 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'   `ground_threshold`, whichever comes first.
 #'   * `"RK4"` saves every step, so a flight that runs to `t_span[2]` ends with a row there.
 #'   * `"RK45"` saves a row each time the bullet has gone another `target_distance_m / 50`
-#'     downrange (20 m by default), and the target crossing. Its final state is saved only
-#'     when it is one of those, so a flight that ends at `t_span[2]` (or at the ground)
-#'     between two of them has no row there: its last row is the last one saved before it.
-#'     Use `"RK4"`, or a `target_distance_m` the bullet reaches, for a row at the end.
+#'     downrange (20 m by default), the target crossing, and the state the flight ends in,
+#'     at `t_span[2]` or below `ground_threshold`. Up to engine 0.52.0 that last state was a
+#'     row only when it was one of the others, so the last row could fall up to
+#'     `target_distance_m / 50` short of where the flight ended.
 #' @examples
 #' # SI throughout. The .308 175 gr load (G7 0.262) at 2650 fps, launched 1.137 mrad up
 #' v0 <- 2650 * 0.3048

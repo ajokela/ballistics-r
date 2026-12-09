@@ -188,7 +188,10 @@ test_that("calculate_zero_angle() reads the list's target_distance, and both zer
   sampled <- function(...) load(enable_trajectory_sampling = TRUE, sample_interval = 100, ...)
   tr <- solve_trajectory(sampled(), units = "imperial", auto_zero = TRUE, max_range = 500)
   expect_equal(far_crossing(tr), 100.0194971, tolerance = 1e-8)
-  expect_equal(tr$sampled_points$drop_in[6], 59.85489316, tolerance = 1e-8)
+  # 0.53.0 CLI: trajectory -v 2650 -b 0.262 --drag-model g7 -m 175 -d 0.308 --sight-height 1.5
+  # --auto-zero 100 --bore-height 0 --ignore-ground-impact --max-range 500 --sample-trajectory
+  # -o json, the 500 yd drop (59.85489316 before 0.53.0's exact unit constants).
+  expect_equal(tr$sampled_points$drop_in[6], 59.854891809434854, tolerance = 1e-8)
   expect_identical(tr$sampled_points,
                    solve_trajectory(sampled(target_distance = 100), units = "imperial",
                                     auto_zero = TRUE, max_range = 500)$sampled_points)

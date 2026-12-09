@@ -76,7 +76,10 @@ test_that("a drag_table() handle is a custom_drag_table wherever a data.frame is
   expect_identical(by_handle$points,
                    solve_trajectory(load(df), units = "imperial", max_range = 500,
                                     auto_zero = TRUE)$points)
-  expect_equal(by_handle$impact_velocity, 1860.597005, tolerance = 1e-9)
+  # 0.53.0 CLI: trajectory -v 2650 -b 0.262 --drag-model g7 -m 175 -d 0.308 --sight-height 1.5
+  # --auto-zero 100 --bore-height 0 --ignore-ground-impact --max-range 500 --drag-table <the
+  # drag-curve --drag-model g7 csv> -o json: impact_velocity (1860.597005 before 0.53.0).
+  expect_equal(by_handle$impact_velocity, 1860.597050257993, tolerance = 1e-9)
   expect_identical(calculate_zero_angle(load(dt), units = "imperial"),
                    calculate_zero_angle(load(df), units = "imperial"))
   expect_identical(ballistics_solver(load(dt))$solve()$points,
@@ -122,10 +125,14 @@ test_that("velocity-banded BC segments are flown when given, as the CLI's --bc-s
   }
   # 0.52.0 flew the segments only with use_bc_segments = TRUE: without it the drop was the
   # plain BC's 387.268 in.
+  # 0.53.0 CLI: trajectory with the same load and --bore-height 0 --ignore-ground-impact
+  # --max-range 1000 --bc-segment 0:1800:0.24 --bc-segment 1800:2400:0.255
+  # --bc-segment 2400:4000:0.262 --sample-trajectory -o json, drop at 1000 yd (and without
+  # the segments). 0.52.0: 396.3415670 and 387.2682075.
   given <- drop_1000(load(bc_segments_data = segs))
-  expect_equal(given, 396.3415670, tolerance = 1e-9)
+  expect_equal(given, 396.3415472363308, tolerance = 1e-9)
   expect_identical(given, drop_1000(load(bc_segments_data = segs, use_bc_segments = TRUE)))
-  expect_equal(drop_1000(load()), 387.2682075, tolerance = 1e-9)
+  expect_equal(drop_1000(load()), 387.2681886702741, tolerance = 1e-9)
   # A use_bc_segments = FALSE given is still obeyed.
   expect_identical(drop_1000(load(bc_segments_data = segs, use_bc_segments = FALSE)),
                    drop_1000(load()))

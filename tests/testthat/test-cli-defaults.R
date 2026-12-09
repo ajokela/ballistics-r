@@ -1,5 +1,6 @@
 # A default left out flies the CLI's value wherever leaving it out of the CLI gives another
-# answer for the same load. The pinned numbers come from the 0.51.0 CLI, run as noted. The
+# answer for the same load. The pinned numbers come from the 0.51.0 CLI, run as noted, or the
+# 0.53.0 CLI where 0.53.0 moved them (the comment says which). The
 # CLI reads `-b` without `--drag-model` as G1; R refuses a BC without its model, so the R
 # calls name G1.
 
@@ -17,23 +18,24 @@ rd_text <- function(topic) {
 }
 
 test_that("the truing functions, given a G1 BC, give the CLI's numbers", {
-  # ballistics true-velocity --offline --measured-drop 3.65 --range 600 --bc 0.475 -m 168
-  # -d 0.308: effective_velocity 2906.25.
+  # 0.53.0 CLI: ballistics true-velocity --offline --measured-drop 3.65 --range 600 --bc 0.475
+  # -m 168 -d 0.308: effective_velocity 2901.9012451171875 (0.51.0: 2906.25).
   tv <- true_velocity(3.65, 600, 0.475, drag_model = "G1", units = "imperial")
-  expect_equal(tv[["effective_velocity_fps"]], 2906.25, tolerance = 1e-6)
+  expect_equal(tv[["effective_velocity_fps"]], 2901.9012451171875, tolerance = 1e-6)
 
-  # ... --chrono-velocity 2650 --chrono-distance 10: effective_velocity 2906.25 and
-  # velocity_adjustment 249.8556671503402, so the screen reading back-solves to 2656.394.
+  # ... --chrono-velocity 2650 --chrono-distance 10: effective_velocity 2901.9012451171875 and
+  # velocity_adjustment 245.50664592792918, so the screen reading back-solves to 2656.395.
   cc <- correct_chrono_velocity(2650, screen_distance_m = 3.048, bc = 0.475, drag_model = "G1",
                                 units = "imperial")
-  expect_equal(cc[["muzzle_velocity_fps"]], 2906.25 - 249.8556671503402, tolerance = 1e-6)
+  expect_equal(cc[["muzzle_velocity_fps"]], 2901.9012451171875 - 245.50664592792918,
+               tolerance = 1e-6)
 
-  # ... --measured-drop 1.15 --range 300 --observed 600:3.65 --observed 900:6.7:
-  # fitted_muzzle_velocity 2654.9599019458606, fitted_bc 0.917421147071092.
+  # ... --measured-drop 1.15 --range 300 --observed 600:3.65 --observed 900:6.7 (0.53.0):
+  # fitted_muzzle_velocity 2654.959902590803, fitted_bc 0.9174593324820616.
   obs <- data.frame(range_yd = c(300, 600, 900), drop = c(1.15, 3.65, 6.7))
   fit <- multi_observation_truing(obs, bc_input = 0.475, drag_model = "G1")
-  expect_equal(fit[["fitted_mv_fps"]], 2654.9599019458606, tolerance = 1e-6)
-  expect_equal(fit[["fitted_bc"]], 0.917421147071092, tolerance = 1e-6)
+  expect_equal(fit[["fitted_mv_fps"]], 2654.959902590803, tolerance = 1e-6)
+  expect_equal(fit[["fitted_bc"]], 0.9174593324820616, tolerance = 1e-6)
   expect_true(fit[["bc_fitted"]])
 
   # Each default BC goes with the model it is a BC of: 0.5 is a G1 BC and 0.25 a G7 BC for the
@@ -165,13 +167,15 @@ test_that("range_table blows a wind speed without a direction from 90, come_ups 
               mass = 168, diameter = 0.308, zero_distance = 100, start = 600, end = 600,
               step = 100, wind_speed = 10)
   # ballistics range-table -v 2700 -b 0.475 -m 168 -d 0.308 --zero-distance 100 --start 600
-  # --end 600 --step 100 --wind-speed 10: wind_adj -1.469724450725938 (R gave 0).
+  # --end 600 --step 100 --wind-speed 10: wind_adj -1.4698008958731672 on 0.53.0 (R gave 0;
+  # 0.51.0 -1.469724450725938, before the 1013.25 hPa default pressure).
   rt <- as.data.frame(range_table(req))
-  expect_equal(rt[["wind_adj"]], -1.469724450725938, tolerance = 1e-9)
+  expect_equal(rt[["wind_adj"]], -1.4698008958731672, tolerance = 1e-9)
   expect_identical(rt, as.data.frame(range_table(c(req, list(wind_direction_deg = 90)))))
-  # ballistics come-ups ... --wind-speed 10: come_up 4.372640909138055, a headwind.
+  # ballistics come-ups ... --wind-speed 10: come_up 4.372727785754953 on 0.53.0
+  # (4.372640909138055 on 0.51.0), a headwind.
   cu <- as.data.frame(come_ups(req))
-  expect_equal(cu[["drop_adj"]], 4.372640909138055, tolerance = 1e-9)
+  expect_equal(cu[["drop_adj"]], 4.372727785754953, tolerance = 1e-9)
   expect_identical(cu, as.data.frame(come_ups(c(req, list(wind_direction_deg = 0)))))
   # ?card_request says so.
   cards <- rd_text("card_request")

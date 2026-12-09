@@ -39,10 +39,10 @@ test_that("a card request without a drag model is refused, as ?card_request says
   g1 <- as.data.frame(range_table(c(req, list(drag_model = "G1"))))
   g7 <- as.data.frame(range_table(c(req, list(drag_model = "g7"))))
   # The CLI's `range-table -v 2700 -b 0.475 -m 168 -d 0.308 --zero-distance 100
-  # --wind-speed 0`, whose -b without --drag-model is G1, prints 4.349 MIL at 1679 fps at
-  # 600 yd; G7 is 3.490 at 2151.
+  # --wind-speed 0`, whose -b without --drag-model is G1, prints 4.349 MIL at 1678 fps at
+  # 600 yd (1679 before 0.53.0 flew the omitted pressure as 1013.25 hPa); G7 is 3.490 at 2151.
   expect_equal(g1$drop_adj, 4.349, tolerance = 0.0005 / 4.349)
-  expect_equal(round(g1$velocity), 1679)
+  expect_equal(round(g1$velocity), 1678)
   expect_gt(g1$drop_adj - g7$drop_adj, 0.8)
   expect_identical(as.data.frame(come_ups(c(req, list(drag_model = "G1")))),
                    as.data.frame(come_ups(c(req, list(drag_model = "g1")))))

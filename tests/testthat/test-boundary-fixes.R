@@ -34,19 +34,23 @@ test_that("solve_robust_hold flies temperature_c / pressure_hpa as typed", {
   a <- hold_row(modifyList(hold_base, list(temperature_c = 15, altitude_m = 1500)))
   b <- hold_row(modifyList(hold_base, list(temperature = 15, altitude_m = 1500)))
   expect_equal(unname(a), unname(b), tolerance = 1e-12)
-  expect_equal(a[["elev"]], 7.963777927866389, tolerance = 1e-9)
-  expect_equal(a[["wind"]], -2.509330333785411, tolerance = 1e-9)
+  # 0.53.0 CLI: -u metric hold-corridor --scenarios <scen_json> --ranges 800 -v 800 -b 0.25
+  # --drag-model g7 -m 11 -d 7.82 --zero-distance 100 --sight-height 38.1 --humidity 50
+  # --temperature 15 --altitude 1500 -o json (then --temperature 20 --pressure 1013.25).
+  expect_equal(a[["elev"]], 7.963777655383919, tolerance = 1e-9)
+  expect_equal(a[["wind"]], -2.5093301195521347, tolerance = 1e-9)
   p <- hold_row(modifyList(hold_base, list(pressure_hpa = 1013.25, temperature_c = 20, altitude_m = 1500)))
-  expect_equal(p[["elev"]], 8.796460928466287, tolerance = 1e-9)
-  expect_equal(p[["wind"]], -3.1594667963040552, tolerance = 1e-9)
+  expect_equal(p[["elev"]], 8.796460551808673, tolerance = 1e-9)
+  expect_equal(p[["wind"]], -3.1594665086377978, tolerance = 1e-9)
 })
 
 test_that("solve_robust_hold defaults to a 50 mm sight (2 in imperial)", {
   a <- hold_row(hold_min)
   b <- hold_row(modifyList(hold_min, list(sight_height_m = 0.05)))
   expect_equal(unname(a), unname(b), tolerance = 1e-12)
-  expect_equal(a[["elev"]], 16.437678318627952, tolerance = 1e-9)
-  expect_equal(a[["wind"]], -7.414229442985591, tolerance = 1e-9)
+  # 0.53.0 CLI: the same with --drag-model g1 and no sight height, humidity or air.
+  expect_equal(a[["elev"]], 16.43767716553113, tolerance = 1e-9)
+  expect_equal(a[["wind"]], -7.414228945784248, tolerance = 1e-9)
   # imperial default is 2 in = 0.0508 m
   ai <- hold_row(hold_min, units = "imperial")
   bi <- hold_row(modifyList(hold_min, list(sight_height_m = 0.0508)), units = "imperial")
@@ -490,7 +494,9 @@ test_that("come_ups mil with a mil click, and the CLI default sight heights", {
 
   tv <- true_velocity(measured_drop_mil = 4.9, range = 600, bc = 0.243, drag_model = "G7",
                       units = "imperial")
-  expect_equal(tv$effective_velocity_fps, 2568.42, tolerance = 1e-4)
+  # 0.53.0 CLI: true-velocity --offline --measured-drop 4.9 --range 600 --bc 0.243
+  # --drag-model g7 -m 168 -d 0.308 -o json (2568.42 before 0.53.0's search reproduced the drop).
+  expect_equal(tv$effective_velocity_fps, 2561.2335205078125, tolerance = 1e-9)
 
   base <- list(velocity_mps = 2650 * 0.3048, bc = 0.243, mass_kg = 168 * 0.00006479891,
                diameter_m = 0.308 * 0.0254, drag_model = "G7", zero_distance_m = 100 * 0.9144)
@@ -521,13 +527,15 @@ test_that("estimate_bc() gives rms_error in the unit of the points", {
                    drag_model = "G7", mode = "drop", zero_range = 100, sight_height = 1.5,
                    units = "imperial")
   expect_equal(d$bc, 0.262)
-  expect_equal(d$rms_error, 0.003875660633, tolerance = 1e-8)
+  # 0.53.0's exact unit constants moved this from 0.003875660633; the CLI prints 3 decimals.
+  expect_equal(d$rms_error, 0.0038767597283355243, tolerance = 1e-8)
   expect_equal(round(d$rms_error, 3), 0.004)
   # ... --velocity-data "0,2650;300,2154.7;600,1715.3": fit_rms 0.019 fps (0.52.0: 0.00578 m/s).
   speeds <- data.frame(range_yd = c(0, 300, 600), velocity_fps = c(2650, 2154.7, 1715.3))
   v <- estimate_bc(velocity = 2650, mass = 175, diameter = 0.308, points = speeds,
                    drag_model = "G7", mode = "velocity", units = "imperial")
-  expect_equal(v$rms_error, 0.01895494048, tolerance = 1e-8)
+  # 0.01895494048 before 0.53.0's exact m/s to fps.
+  expect_equal(v$rms_error, 0.018943151716480727, tolerance = 1e-8)
   expect_equal(round(v$rms_error, 3), 0.019)
   # Metric points keep their metres and m/s.
   vm <- estimate_bc(velocity = 807.72, mass = 175 * 0.00006479891, diameter = 0.0078232,

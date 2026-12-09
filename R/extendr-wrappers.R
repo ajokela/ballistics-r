@@ -391,7 +391,9 @@ rust_lead_from_tof <- function(speed_mps, angle_deg, tof_s, range_m) .Call(wrap_
 
 rust_mover_ring <- function(target_speed_mps, time_s, downrange_m) .Call(wrap__rust_mover_ring, target_speed_mps, time_s, downrange_m)
 
-rust_calculate_lead <- function(inputs, wind, atmosphere, speed_mps, angle_deg, range_m) .Call(wrap__rust_calculate_lead, inputs, wind, atmosphere, speed_mps, angle_deg, range_m)
+rust_calculate_lead <- function(inputs, wind, atmosphere, speed_mps, angle_deg, range, units, windage_cf, windage_click_value, target_length) .Call(wrap__rust_calculate_lead, inputs, wind, atmosphere, speed_mps, angle_deg, range, units, windage_cf, windage_click_value, target_length)
+
+rust_lead_table <- function(inputs, wind, atmosphere, speed_mps, angle_deg, start, end, step, units, adjustment_unit, windage_cf, windage_click_value, target_length) .Call(wrap__rust_lead_table, inputs, wind, atmosphere, speed_mps, angle_deg, start, end, step, units, adjustment_unit, windage_cf, windage_click_value, target_length)
 
 rust_free_recoil <- function(bullet_mass_kg, charge_mass_kg, muzzle_velocity_mps, firearm_mass_kg, firearm_type, gas_velocity_factor, gas_velocity_fixed_mps) .Call(wrap__rust_free_recoil, bullet_mass_kg, charge_mass_kg, muzzle_velocity_mps, firearm_mass_kg, firearm_type, gas_velocity_factor, gas_velocity_fixed_mps)
 

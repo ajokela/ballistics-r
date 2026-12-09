@@ -1,6 +1,10 @@
 use crate::convert::*;
 use crate::mappers::*;
-use ballistics_engine::adjustment;
+use ballistics_engine::adjustment::{self, AdjustmentUnit, ClickBase, ClickValue};
+use ballistics_engine::atmosphere::StationAtmospherePresence;
+use ballistics_engine::cli_api::UnitSystem;
+use ballistics_engine::terminal_commands::UnitConverter;
+use ballistics_engine::{AtmosphericConditions, BallisticInputs, WindConditions};
 use ballistics_engine::bridge;
 use ballistics_engine::moving_target;
 use ballistics_engine::power_factor;
@@ -213,30 +217,281 @@ fn rust_mover_ring(target_speed_mps: f64, time_s: f64, downrange_m: f64) -> Robj
     list!(radius_m = r_m, radius_mil = opt_f64_to_robj(r_mil)).into()
 }
 
+/// The CLI `lead`'s output options (`handle_lead`): the unit system the ranges and the target
+/// length are in, the windage tracking CF every dial unit is divided by, the turret click
+/// graduation for clicks, and the target length for body-length holds, in metres.
+struct LeadOptions {
+    units: UnitSystem,
+    windage_cf: f64,
+    click: Option<ClickValue>,
+    target_length_m: Option<f64>,
+}
+
+fn lead_options(
+    units: &str,
+    windage_cf: f64,
+    windage_click_value: Nullable<String>,
+    target_length: Nullable<f64>,
+) -> Result<LeadOptions> {
+    let units = parse_unit_system(units)?;
+    // MBA-1358, as the CLI's --windage-cf: strictly between 0.5 and 1.5.
+    if !adjustment::tracking_cf_in_range(windage_cf) {
+        return Err(err_msg(format!(
+            "windage_cf must be a tracking correction factor strictly between 0.5 and 1.5 (got \
+             {windage_cf}); derive it from a tall-target test (tall_target())"
+        )));
+    }
+    // A malformed graduation is refused whatever the unit, as the CLI refuses one.
+    let click = match opt_string(windage_click_value) {
+        Some(s) => Some(adjustment::parse_click_value(&s).map_err(err_msg)?),
+        None => None,
+    };
+    // The CLI's --target-length range, inches in imperial and mm in metric.
+    let target_length_m = match opt_f64(target_length) {
+        Some(len) => {
+            if !(len.is_finite() && (0.001..=10000.0).contains(&len)) {
+                let unit = match units {
+                    UnitSystem::Imperial => "inches",
+                    UnitSystem::Metric => "mm",
+                };
+                return Err(err_msg(format!(
+                    "target_length must be a number from 0.001 to 10000 ({unit}); got {len}"
+                )));
+            }
+            Some(match units {
+                UnitSystem::Imperial => len * 0.0254,
+                UnitSystem::Metric => len / 1000.0,
+            })
+        }
+        None => None,
+    };
+    Ok(LeadOptions {
+        units,
+        windage_cf,
+        click,
+        target_length_m,
+    })
+}
+
+/// One range's lead as the CLI's `lead` gives it (`handle_lead`): every dial unit divided by
+/// the windage CF exactly once, the linear lead never; SMOA (= IPHY) from the MIL lead; clicks
+/// from the linear lead over the range as typed; bodies the lead over the target length.
+struct LeadDials {
+    lead_disp: f64,
+    mil: f64,
+    moa: f64,
+    smoa: f64,
+    clicks: Option<i64>,
+    intercept_disp: f64,
+    bodies: Option<f64>,
+}
+
+fn lead_dials(sol: &moving_target::LeadSolution, range_disp: f64, o: &LeadOptions) -> LeadDials {
+    let lead_disp = UnitConverter::distance_from_metric(sol.lead_m, o.units);
+    let smoa_per_mil =
+        adjustment::adjustment_factor(ClickBase::Smoa) / adjustment::adjustment_factor(ClickBase::Mil);
+    LeadDials {
+        lead_disp,
+        mil: sol.lead_mil / o.windage_cf,
+        moa: sol.lead_moa / o.windage_cf,
+        smoa: sol.lead_mil * smoa_per_mil / o.windage_cf,
+        clicks: o
+            .click
+            .map(|c| adjustment::clicks_for(lead_disp / o.windage_cf, range_disp, &c)),
+        intercept_disp: UnitConverter::distance_from_metric(sol.corrected_range_m, o.units),
+        bodies: o
+            .target_length_m
+            .filter(|len| *len > 0.0)
+            .map(|len| sol.lead_m / len),
+    }
+}
+
+/// The inputs, wind, air and its presence a lead solve flies, resolved once.
+fn lead_flight(
+    inputs: &Robj,
+    wind: &Robj,
+    atmosphere: &Robj,
+) -> Result<(
+    BallisticInputs,
+    WindConditions,
+    AtmosphericConditions,
+    StationAtmospherePresence,
+)> {
+    let mut inp = robj_to_ballistic_inputs(inputs)?;
+    let w = resolve_wind(wind, inputs)?;
+    let (a, presence, air_given) = resolve_atmosphere(atmosphere, inputs)?;
+    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
+    Ok((inp, w, a, presence))
+}
+
 #[extendr]
+#[allow(clippy::too_many_arguments)]
 fn rust_calculate_lead(
     inputs: Robj,
     wind: Robj,
     atmosphere: Robj,
     speed_mps: f64,
     angle_deg: f64,
-    range_m: f64,
+    range: f64,
+    units: &str,
+    windage_cf: f64,
+    windage_click_value: Nullable<String>,
+    target_length: Nullable<f64>,
 ) -> Result<Robj> {
-    let mut inp = robj_to_ballistic_inputs(&inputs)?;
-    let w = resolve_wind(&wind, &inputs)?;
-    let (a, presence, air_given) = resolve_atmosphere(&atmosphere, &inputs)?;
-    sync_powder_air_temperature(&mut inp, air_given, &a, presence);
+    let o = lead_options(units, windage_cf, windage_click_value, target_length)?;
+    let (inp, w, a, presence) = lead_flight(&inputs, &wind, &atmosphere)?;
+    let range_m = UnitConverter::distance_to_metric(range, o.units);
     let sol = moving_target::calculate_lead_with_station_presence(
         inp, w, a, speed_mps, angle_deg, range_m, presence,
     )
     .map_err(|e| err_msg(e.to_string()))?;
+    let d = lead_dials(&sol, range, &o);
+    let mut out = List::from_pairs(vec![
+        ("time_of_flight_s", Robj::from(sol.time_of_flight_s)),
+        ("lead_m", Robj::from(sol.lead_m)),
+        ("lead_mil", Robj::from(d.mil)),
+        ("lead_moa", Robj::from(d.moa)),
+        ("corrected_range_m", Robj::from(sol.corrected_range_m)),
+        ("iterations", Robj::from(sol.iterations as i32)),
+        ("lead_smoa", Robj::from(d.smoa)),
+        ("lead_iphy", Robj::from(d.smoa)),
+    ]);
+    let mut extra: Vec<(&str, Robj)> = Vec::new();
+    if let Some(c) = d.clicks {
+        extra.push(("lead_clicks", Robj::from(c as i32)));
+    }
+    if let Some(b) = d.bodies {
+        extra.push(("bodies", Robj::from(b)));
+    }
+    if !extra.is_empty() {
+        let mut pairs: Vec<(String, Robj)> = out
+            .iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+        pairs.extend(extra.into_iter().map(|(k, v)| (k.to_string(), v)));
+        out = List::from_pairs(pairs);
+    }
+    Ok(out.into())
+}
+
+/// The CLI `lead`'s table: one row per range from `start` while it is at most `end + 0.1`,
+/// stepping `step`, each as `handle_lead` computes it, the one dial column in
+/// `adjustment_unit`. A range that cannot be solved carries its error and no numbers.
+#[extendr]
+#[allow(clippy::too_many_arguments)]
+fn rust_lead_table(
+    inputs: Robj,
+    wind: Robj,
+    atmosphere: Robj,
+    speed_mps: f64,
+    angle_deg: f64,
+    start: f64,
+    end: f64,
+    step: f64,
+    units: &str,
+    adjustment_unit: &str,
+    windage_cf: f64,
+    windage_click_value: Nullable<String>,
+    target_length: Nullable<f64>,
+) -> Result<Robj> {
+    let unit = match adjustment_unit.trim().to_ascii_lowercase().as_str() {
+        "mil" => AdjustmentUnit::Mil,
+        "moa" => AdjustmentUnit::Moa,
+        "smoa" => AdjustmentUnit::Smoa,
+        "iphy" => AdjustmentUnit::Iphy,
+        "clicks" => AdjustmentUnit::Clicks,
+        other => {
+            return Err(err_msg(format!(
+                "adjustment_unit must be one of mil, moa, smoa, iphy or clicks; got '{other}'"
+            )))
+        }
+    };
+    let o = lead_options(units, windage_cf, windage_click_value, target_length)?;
+    if unit == AdjustmentUnit::Clicks && o.click.is_none() {
+        return Err(err_msg(
+            "adjustment_unit = \"clicks\" requires a turret click graduation: pass \
+             windage_click_value, e.g. \"0.25moa\" or \"0.1mil\"",
+        ));
+    }
+    // The CLI's --step range.
+    if !(step.is_finite() && (0.001..=100000.0).contains(&step)) {
+        return Err(err_msg(format!(
+            "step must be a number from 0.001 to 100000 (yards in imperial, metres in metric); \
+             got {step}"
+        )));
+    }
+    if !start.is_finite() || !end.is_finite() {
+        return Err(err_msg(format!(
+            "start and end must be finite ranges; got start = {start}, end = {end}"
+        )));
+    }
+    let (inp, w, a, presence) = lead_flight(&inputs, &wind, &atmosphere)?;
+    let mut range = Vec::new();
+    let mut tof = Vec::new();
+    let mut lead = Vec::new();
+    let mut lead_adj = Vec::new();
+    let mut intercept = Vec::new();
+    let mut iterations: Vec<Rint> = Vec::new();
+    let mut bodies = Vec::new();
+    let mut error: Vec<Option<String>> = Vec::new();
+    let mut current = start;
+    while current <= end + 0.1 {
+        let range_m = UnitConverter::distance_to_metric(current, o.units);
+        range.push(Rfloat::from(current));
+        match moving_target::calculate_lead_with_station_presence(
+            inp.clone(),
+            w.clone(),
+            a.clone(),
+            speed_mps,
+            angle_deg,
+            range_m,
+            presence,
+        ) {
+            Ok(sol) => {
+                let d = lead_dials(&sol, current, &o);
+                tof.push(Rfloat::from(sol.time_of_flight_s));
+                lead.push(Rfloat::from(d.lead_disp));
+                lead_adj.push(Rfloat::from(match unit {
+                    AdjustmentUnit::Mil => d.mil,
+                    AdjustmentUnit::Moa => d.moa,
+                    AdjustmentUnit::Smoa | AdjustmentUnit::Iphy => d.smoa,
+                    AdjustmentUnit::Clicks => d.clicks.map(|c| c as f64).unwrap_or(d.mil),
+                }));
+                intercept.push(Rfloat::from(d.intercept_disp));
+                iterations.push(Rint::from(sol.iterations as i32));
+                bodies.push(opt_f64_to_rfloat(d.bodies));
+                error.push(None);
+            }
+            Err(e) => {
+                tof.push(Rfloat::na());
+                lead.push(Rfloat::na());
+                lead_adj.push(Rfloat::na());
+                intercept.push(Rfloat::na());
+                iterations.push(Rint::na());
+                bodies.push(Rfloat::na());
+                error.push(Some(e.to_string()));
+            }
+        }
+        current += step;
+    }
+    let error: Strings = error
+        .into_iter()
+        .map(|e| match e {
+            Some(s) => Rstr::from(s),
+            None => Rstr::na(),
+        })
+        .collect();
     Ok(list!(
-        time_of_flight_s = sol.time_of_flight_s,
-        lead_m = sol.lead_m,
-        lead_mil = sol.lead_mil,
-        lead_moa = sol.lead_moa,
-        corrected_range_m = sol.corrected_range_m,
-        iterations = sol.iterations as i32
+        range = Doubles::from_values(range),
+        tof_s = Doubles::from_values(tof),
+        lead = Doubles::from_values(lead),
+        lead_adj = Doubles::from_values(lead_adj),
+        intercept = Doubles::from_values(intercept),
+        iterations = Integers::from_values(iterations),
+        bodies = Doubles::from_values(bodies),
+        error = error,
+        has_bodies = o.target_length_m.is_some(),
+        unit_label = adjustment::adjustment_unit_label(unit).to_lowercase()
     )
     .into())
 }
@@ -434,6 +689,7 @@ extendr_module! {
     fn rust_lead_from_tof;
     fn rust_mover_ring;
     fn rust_calculate_lead;
+    fn rust_lead_table;
     fn rust_free_recoil;
     fn rust_power_factor;
     fn rust_power_factor_evaluate;

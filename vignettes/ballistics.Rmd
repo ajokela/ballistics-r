@@ -363,9 +363,19 @@ round(unlist(lead), 3)
 A 5 mph target crossing at 500 yd needs `r round(lead$lead_in, 1)` in of lead, or
 `r round(lead$lead_mil, 2)` mil, held in its direction of travel. The bullet takes
 `r round(lead$time_of_flight_s, 3)` s to get there. The fields ending in `_m` are metres in
-both unit systems; imperial adds `lead_in` and `corrected_range_yd`. A target moving toward
+both unit systems; imperial adds `lead_in` and `corrected_range_yd`, and `lead_smoa` and
+`lead_iphy` give the lead in shooter's MOA (inches per hundred yards). A target moving toward
 or away from you changes the range during the flight, and `corrected_range_m` gives the range
 where the bullet meets it.
+
+`lead_table()` gives the CLI's `lead` table over a series of ranges. Here it is in quarter-MOA
+turret clicks, holding in lengths of a 30 in target (`windage_cf` would correct the clicks
+for a scope that does not track true):
+
+```{r}
+lead_table(load, speed = 5, start = 300, end = 600, units = "imperial",
+           adjustment_unit = "clicks", windage_click_value = "0.25moa", target_length = 30)
+```
 
 ## Stability
 

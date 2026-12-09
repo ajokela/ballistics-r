@@ -309,7 +309,9 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #'
 #' Runs a trajectory to get the time of flight, then works out the lead. If the target moves
 #' toward or away from you, the range changes while the bullet flies, so the range is adjusted
-#' and the solve repeated until the change is under 0.1 m.
+#' and the solve repeated until the change is under 0.1 m. It gives the lead the CLI's `lead`
+#' prints at one range, in every unit it offers: MIL, MOA, SMOA, IPHY and, given a click
+#' graduation, turret clicks. [lead_table()] gives the CLI's table over a series of ranges.
 #'
 #' @param inputs A `BallisticInputs` list from [ballistic_inputs()]. Its numbers must be in the
 #'   unit system named by `units` (for `"imperial"`: fps, grains, inches, yards, degrees F, inHg,
@@ -321,8 +323,9 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #' @param range Distance to the target: metres when `units = "metric"`, yards when
 #'   `"imperial"` (default 500).
 #' @param wind Optional `WindConditions` list. Its `speed` and `vertical_speed` are in m/s
-#'   (metric) or mph (imperial). See [wind_conditions()] for the other fields. Left out, the wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names
-#'   neither. Given, it is flown instead of the list's.
+#'   (metric) or mph (imperial). See [wind_conditions()] for the other fields. Left out, the
+#'   wind `inputs` names (`wind_speed`, `wind_angle`), or no wind if it names neither. Given, it
+#'   is flown instead of the list's.
 #' @param atmosphere Optional `AtmosphericConditions` list. `temperature` is in degrees C
 #'   (metric) or F (imperial), `pressure` in hPa (metric) or inHg (imperial), `altitude` in
 #'   metres (metric) or feet (imperial) and `humidity` is a percent from 0 to 100 in both.
@@ -331,18 +334,42 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #'   instead of the list's.
 #' @param units Unit system of the inputs above: `"metric"` (the default) or `"imperial"`.
 #'   The returned `_m` and `time_of_flight_s` values are the same in both.
+#' @param windage_cf The scope's windage tracking correction factor from a tall-target test
+#'   (see [tall_target()]): measured travel over dialed travel, dimensionless, strictly between
+#'   0.5 and 1.5 (default 1, a scope that tracks true), as the CLI's `--windage-cf`. The lead
+#'   is a dialed (or held) quantity, so every angular lead and the clicks are divided by it; the
+#'   linear lead (`lead_m`, `lead_in`) is not.
+#' @param windage_click_value Optional turret click graduation, as text with its unit:
+#'   `"0.1mil"`, `"0.25moa"`, `"0.125smoa"` or `"0.25iphy"`, as the CLI's
+#'   `--windage-click-value`. Given, the result carries `lead_clicks`. A malformed one is an
+#'   error.
+#' @param target_length Optional length of the target along its direction of travel, for a
+#'   hold in body lengths: inches when `units = "imperial"`, millimetres when `"metric"`, from
+#'   0.001 to 10000, as the CLI's `--target-length`. Given, the result carries `bodies`.
 #' @return A named list. Positive lead means hold in the target's direction of travel. It is
 #'   an error if the target would reach you before the shot, or the iteration does not settle.
 #'   * `time_of_flight_s`: bullet time of flight to the intercept range, in seconds.
 #'   * `lead_m`: lead in metres.
-#'   * `lead_mil`: lead in milliradians.
-#'   * `lead_moa`: lead in minutes of angle (`lead_m / corrected_range_m * 3438`).
+#'   * `lead_mil`: lead in milliradians, divided by `windage_cf`.
+#'   * `lead_moa`: lead in minutes of angle (`lead_m / corrected_range_m * 3438`), divided by
+#'     `windage_cf`.
 #'   * `corrected_range_m`: the range at the point of intercept, in metres. It equals `range`
 #'     (in metres) when the target moves straight across.
 #'   * `iterations`: whole number of repeats used (0 when the target has no motion toward or
 #'     away from you).
-#'   With `units = "imperial"` these are added: `lead_in` (lead in inches) and
-#'   `corrected_range_yd` (yards).
+#'   * With `units = "imperial"`: `lead_in` (lead in inches) and `corrected_range_yd` (yards).
+#'   * `lead_smoa`: lead in shooter's MOA (1 inch at 100 yards), `lead_mil * 3.6`, divided by
+#'     `windage_cf`.
+#'   * `lead_iphy`: lead in inches per hundred yards, the same number as `lead_smoa`.
+#'   * `lead_clicks` (only with `windage_click_value`): the lead in whole turret clicks (an
+#'     integer), from the linear lead over `range`, divided by `windage_cf`, as the CLI's
+#'     `--adjustment-unit clicks`.
+#'   * `bodies` (only with `target_length`): the lead in target lengths (dimensionless).
+#'
+#'   These are the numbers the CLI's `lead --start R --end R` prints for the range `R` (it
+#'   prints the dial value to 3 decimals, the linear lead and bodies to 2).
+#' @seealso [lead_table()] for the CLI's table over a series of ranges, [lead_from_tof()]
+#'   for a lead from a known time of flight.
 #' @examples
 #' # .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd
 #' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
@@ -357,6 +384,11 @@ mover_ring <- function(target_speed_mps, time_s, downrange_m) {
 #' # Walking away at 45 degrees: the range grows while the bullet flies
 #' r45 <- calculate_lead(load, speed = 5, angle_deg = 45, range = 400, units = "imperial")
 #' r45[c("lead_mil", "corrected_range_yd", "iterations")]
+#' # In SMOA, in 1/4 MOA clicks on a scope that tracks 3 % short, and in lengths of a
+#' # 30 in target
+#' rc <- calculate_lead(load, speed = 5, range = 400, units = "imperial", windage_cf = 0.97,
+#'                      windage_click_value = "0.25moa", target_length = 30)
+#' rc[c("lead_smoa", "lead_clicks", "bodies")]
 #' @export
 calculate_lead <- function(inputs = ballistic_inputs(),
                            speed,
@@ -364,19 +396,98 @@ calculate_lead <- function(inputs = ballistic_inputs(),
                            range = 500,
                            wind = NULL,
                            atmosphere = NULL,
-                           units = c("metric", "imperial")) {
+                           units = c("metric", "imperial"),
+                           windage_cf = 1,
+                           windage_click_value = NULL,
+                           target_length = NULL) {
   units <- match.arg(units)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
   spd_mps <- if (units == "imperial") speed * 0.44704 else speed
-  rng_m <- if (units == "imperial") range * 0.9144 else range
-  res <- rust_calculate_lead(inp_si, w_si, a_si, spd_mps, angle_deg, rng_m)
+  res <- rust_calculate_lead(inp_si, w_si, a_si, spd_mps, angle_deg, range, units,
+                             windage_cf, windage_click_value, target_length)
   if (units == "imperial") {
-    res[["lead_in"]] <- res[["lead_m"]] / 0.0254
-    res[["corrected_range_yd"]] <- res[["corrected_range_m"]] / 0.9144
+    first <- c("time_of_flight_s", "lead_m", "lead_mil", "lead_moa", "corrected_range_m",
+               "iterations")
+    res <- c(res[first],
+             list(lead_in = res[["lead_m"]] / 0.0254,
+                  corrected_range_yd = res[["corrected_range_m"]] / 0.9144),
+             res[setdiff(names(res), first)])
   }
   res
+}
+
+#' Moving-target lead table over a series of ranges, as the CLI's `lead`
+#'
+#' The table the CLI's `lead` prints: for each range from `start` to `end` in steps of
+#' `step`, the time of flight, the linear lead, the lead in one dial unit, the intercept range
+#' and, given a target length, the lead in target lengths. Each row is the lead
+#' [calculate_lead()] gives at that range, the same numbers.
+#'
+#' @inheritParams calculate_lead
+#' @param start,end,step The ranges: from `start` while the range is at most `end + 0.1`,
+#'   stepping `step`, as the CLI's `--start`, `--end` and `--step` (defaults 100, 600 and 100):
+#'   yards when `units = "imperial"`, metres when `"metric"`. `step` is from 0.001 to 100000.
+#' @param adjustment_unit The unit of the dial column, as the CLI's `--adjustment-unit`:
+#'   `"mil"` (the default), `"moa"`, `"smoa"`, `"iphy"` or `"clicks"`. `"clicks"` needs
+#'   `windage_click_value` and is an error without it.
+#' @param windage_click_value Turret click graduation for `adjustment_unit = "clicks"`, as
+#'   text with its unit: `"0.1mil"`, `"0.25moa"`, `"0.125smoa"` or `"0.25iphy"`, as the CLI's
+#'   `--windage-click-value`. A malformed one is an error whatever the unit.
+#' @return A `data.frame`, one row per range, with the CLI's `lead -o csv` columns, `<d>` being
+#'   `yd` in imperial and `m` in metric and `<unit>` the `adjustment_unit`:
+#'   * `range_<d>`: the range.
+#'   * `tof_s`: time of flight to the intercept, seconds.
+#'   * `lead_<d>`: the linear lead, in yards or metres (not divided by `windage_cf`).
+#'   * `lead_<unit>`: the lead in the dial unit, divided by `windage_cf`: milliradians, MOA,
+#'     shooter's MOA or inches per hundred yards (the same number), or whole clicks.
+#'   * `intercept_<d>`: the range at the point of intercept.
+#'   * `iterations`: the whole number of repeats the intercept took.
+#'   * `bodies` (only with `target_length`): the lead in target lengths (dimensionless).
+#'   * `error`: `NA`, or why the row has no solution (its numbers are then `NA`), as the
+#'     CLI prints a row it cannot solve.
+#'
+#'   Positive lead means hold in the target's direction of travel. The CLI prints the dial
+#'   column to 3 decimals, the leads and bodies to 2, the intercept to 1 and the time to 3.
+#' @seealso [calculate_lead()] for one range in every unit.
+#' @examples
+#' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,
+#'                          muzzle_velocity = 2650, bullet_diameter = 0.308, sight_height = 1.5)
+#' # A 5 mph crossing target from 100 to 600 yd, in MIL (the CLI's `lead` defaults)
+#' lead_table(load, speed = 5, units = "imperial")
+#' # In 1/4 MOA clicks, holding in lengths of a 30 in target
+#' lead_table(load, speed = 5, start = 200, end = 500, units = "imperial",
+#'            adjustment_unit = "clicks", windage_click_value = "0.25moa", target_length = 30)
+#' @export
+lead_table <- function(inputs = ballistic_inputs(),
+                       speed,
+                       angle_deg = 90,
+                       start = 100,
+                       end = 600,
+                       step = 100,
+                       wind = NULL,
+                       atmosphere = NULL,
+                       units = c("metric", "imperial"),
+                       adjustment_unit = c("mil", "moa", "smoa", "iphy", "clicks"),
+                       windage_click_value = NULL,
+                       windage_cf = 1,
+                       target_length = NULL) {
+  units <- match.arg(units)
+  adjustment_unit <- match.arg(adjustment_unit)
+  inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
+  w_si <- .to_si_wind(wind, units)
+  a_si <- .to_si_atmosphere(atmosphere, units)
+  spd_mps <- if (units == "imperial") speed * 0.44704 else speed
+  res <- rust_lead_table(inp_si, w_si, a_si, spd_mps, angle_deg, start, end, step, units,
+                         adjustment_unit, windage_cf, windage_click_value, target_length)
+  d <- if (units == "imperial") "yd" else "m"
+  cols <- res[c("range", "tof_s", "lead", "lead_adj", "intercept", "iterations")]
+  names(cols) <- c(paste0("range_", d), "tof_s", paste0("lead_", d),
+                   paste0("lead_", res[["unit_label"]]), paste0("intercept_", d), "iterations")
+  if (isTRUE(res[["has_bodies"]])) cols[["bodies"]] <- res[["bodies"]]
+  cols[["error"]] <- res[["error"]]
+  as.data.frame(cols, stringsAsFactors = FALSE)
 }
 
 #' SAAMI free-recoil momentum-balance calculator

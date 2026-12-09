@@ -11,7 +11,10 @@ calculate_lead(
   range = 500,
   wind = NULL,
   atmosphere = NULL,
-  units = c("metric", "imperial")
+  units = c("metric", "imperial"),
+  windage_cf = 1,
+  windage_click_value = NULL,
+  target_length = NULL
 )
 }
 \arguments{
@@ -29,8 +32,9 @@ toward you and 270 is crossing right to left.}
 \code{"imperial"} (default 500).}
 
 \item{wind}{Optional \code{WindConditions} list. Its \code{speed} and \code{vertical_speed} are in m/s
-(metric) or mph (imperial). See \code{\link[=wind_conditions]{wind_conditions()}} for the other fields. Left out, the wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names
-neither. Given, it is flown instead of the list's.}
+(metric) or mph (imperial). See \code{\link[=wind_conditions]{wind_conditions()}} for the other fields. Left out, the
+wind \code{inputs} names (\code{wind_speed}, \code{wind_angle}), or no wind if it names neither. Given, it
+is flown instead of the list's.}
 
 \item{atmosphere}{Optional \code{AtmosphericConditions} list. \code{temperature} is in degrees C
 (metric) or F (imperial), \code{pressure} in hPa (metric) or inHg (imperial), \code{altitude} in
@@ -41,6 +45,21 @@ instead of the list's.}
 
 \item{units}{Unit system of the inputs above: \code{"metric"} (the default) or \code{"imperial"}.
 The returned \verb{_m} and \code{time_of_flight_s} values are the same in both.}
+
+\item{windage_cf}{The scope's windage tracking correction factor from a tall-target test
+(see \code{\link[=tall_target]{tall_target()}}): measured travel over dialed travel, dimensionless, strictly between
+0.5 and 1.5 (default 1, a scope that tracks true), as the CLI's \code{--windage-cf}. The lead
+is a dialed (or held) quantity, so every angular lead and the clicks are divided by it; the
+linear lead (\code{lead_m}, \code{lead_in}) is not.}
+
+\item{windage_click_value}{Optional turret click graduation, as text with its unit:
+\code{"0.1mil"}, \code{"0.25moa"}, \code{"0.125smoa"} or \code{"0.25iphy"}, as the CLI's
+\code{--windage-click-value}. Given, the result carries \code{lead_clicks}. A malformed one is an
+error.}
+
+\item{target_length}{Optional length of the target along its direction of travel, for a
+hold in body lengths: inches when \code{units = "imperial"}, millimetres when \code{"metric"}, from
+0.001 to 10000, as the CLI's \code{--target-length}. Given, the result carries \code{bodies}.}
 }
 \value{
 A named list. Positive lead means hold in the target's direction of travel. It is
@@ -48,20 +67,32 @@ an error if the target would reach you before the shot, or the iteration does no
 \itemize{
 \item \code{time_of_flight_s}: bullet time of flight to the intercept range, in seconds.
 \item \code{lead_m}: lead in metres.
-\item \code{lead_mil}: lead in milliradians.
-\item \code{lead_moa}: lead in minutes of angle (\code{lead_m / corrected_range_m * 3438}).
+\item \code{lead_mil}: lead in milliradians, divided by \code{windage_cf}.
+\item \code{lead_moa}: lead in minutes of angle (\code{lead_m / corrected_range_m * 3438}), divided by
+\code{windage_cf}.
 \item \code{corrected_range_m}: the range at the point of intercept, in metres. It equals \code{range}
 (in metres) when the target moves straight across.
 \item \code{iterations}: whole number of repeats used (0 when the target has no motion toward or
 away from you).
-With \code{units = "imperial"} these are added: \code{lead_in} (lead in inches) and
-\code{corrected_range_yd} (yards).
+\item With \code{units = "imperial"}: \code{lead_in} (lead in inches) and \code{corrected_range_yd} (yards).
+\item \code{lead_smoa}: lead in shooter's MOA (1 inch at 100 yards), \code{lead_mil * 3.6}, divided by
+\code{windage_cf}.
+\item \code{lead_iphy}: lead in inches per hundred yards, the same number as \code{lead_smoa}.
+\item \code{lead_clicks} (only with \code{windage_click_value}): the lead in whole turret clicks (an
+integer), from the linear lead over \code{range}, divided by \code{windage_cf}, as the CLI's
+\verb{--adjustment-unit clicks}.
+\item \code{bodies} (only with \code{target_length}): the lead in target lengths (dimensionless).
 }
+
+These are the numbers the CLI's \verb{lead --start R --end R} prints for the range \code{R} (it
+prints the dial value to 3 decimals, the linear lead and bodies to 2).
 }
 \description{
 Runs a trajectory to get the time of flight, then works out the lead. If the target moves
 toward or away from you, the range changes while the bullet flies, so the range is adjusted
-and the solve repeated until the change is under 0.1 m.
+and the solve repeated until the change is under 0.1 m. It gives the lead the CLI's \code{lead}
+prints at one range, in every unit it offers: MIL, MOA, SMOA, IPHY and, given a click
+graduation, turret clicks. \code{\link[=lead_table]{lead_table()}} gives the CLI's table over a series of ranges.
 }
 \examples{
 # .308 175 gr, G7 0.262, 2650 fps, 1.5 in sight height, zeroed at 100 yd
@@ -77,4 +108,13 @@ r$time_of_flight_s
 # Walking away at 45 degrees: the range grows while the bullet flies
 r45 <- calculate_lead(load, speed = 5, angle_deg = 45, range = 400, units = "imperial")
 r45[c("lead_mil", "corrected_range_yd", "iterations")]
+# In SMOA, in 1/4 MOA clicks on a scope that tracks 3 \% short, and in lengths of a
+# 30 in target
+rc <- calculate_lead(load, speed = 5, range = 400, units = "imperial", windage_cf = 0.97,
+                     windage_click_value = "0.25moa", target_length = 30)
+rc[c("lead_smoa", "lead_clicks", "bodies")]
+}
+\seealso{
+\code{\link[=lead_table]{lead_table()}} for the CLI's table over a series of ranges, \code{\link[=lead_from_tof]{lead_from_tof()}}
+for a lead from a known time of flight.
 }

@@ -216,6 +216,26 @@ CLI prints for the same shot where it has the command.
   `aerodynamic_jump()` with neither keeps its 32.5-caliber default. The help examples use
   `twist_rate_inches`.
 
+## Moving targets
+
+- **new** `calculate_lead()` gives the CLI `lead`'s output options. It adds `lead_smoa` and
+  `lead_iphy` (shooter's MOA and inches per hundred yards, the same number) to every result,
+  after the fields it had, whose names and values do not change (0.677 s and 3.309 mil for a
+  5 mph crossing target at 500 yd with 175 gr G7 0.262 at 2650 ft/s, the CLI's `lead`; 11.911
+  SMOA). New arguments, each as the CLI's flag of the same name: `windage_cf`, the scope's
+  windage tracking correction factor, strictly between 0.5 and 1.5, divides every angular lead
+  and the clicks but not the linear lead (`windage_cf = 0.97` gives 3.411 mil); 
+  `windage_click_value` (such as `"0.25moa"`) adds `lead_clicks`, the lead in whole turret
+  clicks (47 there); `target_length` (inches in imperial, mm in metric) adds `bodies`, the
+  lead in target lengths (1.99 for a 30 in target).
+- **new** `lead_table()` is the CLI `lead`'s table: a row per range from `start` to `end` by
+  `step` (100 to 600 by 100 by default), with the columns of `lead -o csv`, the dial column in
+  `adjustment_unit` (`"mil"`, `"moa"`, `"smoa"`, `"iphy"` or `"clicks"`, which needs
+  `windage_click_value`), and `bodies` with `target_length`. A range it cannot solve carries
+  its error, as the CLI prints it. It is a separate function so `calculate_lead()` keeps
+  returning one list. Every row matches the CLI's to the digits it prints: in 1/4 MOA clicks
+  the 100 to 600 yd leads of the load above are 39, 41, 42, 44, 46 and 47 clicks.
+
 ## Vignettes
 
 - **new** "Is this rifle system precise?" (`vignette("rifle-system")`) judges or designs a

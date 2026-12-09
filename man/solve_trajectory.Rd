@@ -68,7 +68,8 @@ downrange; \code{y}, the height in the solver's frame (the muzzle starts at
 every \code{sample_interval}: \code{distance_m}, \code{drop_m} (below the line of sight),
 \code{wind_drift_m} (the sideways position, positive right), \code{velocity_mps},
 \code{energy_j}, \code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex},
-\code{mach_transition}). In imperial they are
+\code{mach_transition}; \code{zero_crossing} marks the sample nearest each crossing of the line
+of sight, as the CLI's \code{--sample-trajectory}). In imperial they are
 \code{distance_yd}, \code{drop_in}, \code{wind_drift_in}, \code{velocity_fps}, \code{energy_ftlb}.
 \item \code{max_range}: the distance the solve reached; \code{max_height}: the highest \code{y};
 \code{time_of_flight} (s); \code{impact_velocity} and \code{impact_energy}: speed and energy at the

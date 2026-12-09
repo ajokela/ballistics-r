@@ -148,3 +148,39 @@ test_that("the package's inHg is the engine's, and an omitted truing pressure is
   expect_equal(tv(units = "imperial")$effective_velocity_fps, 2901.9012451171875,
                tolerance = 1e-12)
 })
+
+test_that("the sampled zero_crossing flag marks the sample nearest each crossing", {
+  load <- ballistic_inputs(bc_value = 0.475, bc_type = "G1", bullet_mass = 168,
+                           muzzle_velocity = 2700, bullet_diameter = 0.308, sight_height = 1.5,
+                           target_distance = 200, enable_trajectory_sampling = TRUE,
+                           sample_interval = 100)
+  sp <- solve_trajectory(load, units = "imperial", auto_zero = TRUE, max_range = 400)$sampled_points
+  # ballistics trajectory -v 2700 -b 0.475 --drag-model g1 -m 168 -d 0.308 --sight-height 1.5
+  # --auto-zero 200 --max-range 400 --sample-trajectory --sample-interval 91.44 -o csv flags
+  # 0 and 200 yd (and 300 yd is 8.44 in low); 0.52.0 flagged 100 and 300 yd.
+  expect_identical(sp$distance_yd[grepl("zero_crossing", sp$flags)], c(0, 200))
+  expect_identical(sprintf("%.2f", sp$drop_in[sp$distance_yd == 300]), "8.44")
+})
+
+test_that("use_bc_segments without a ladder flies the estimated ladder on every path", {
+  si <- function(seg) {
+    ballistic_inputs(bc_value = 0.326, bc_type = "G7", bullet_mass = 140 * 0.00006479891,
+                     muzzle_velocity = 2710 * 0.3048, bullet_diameter = 0.264 * 0.0254,
+                     use_bc_segments = seg)
+  }
+  at500 <- function(seg) {
+    s <- ballistics_solver(si(seg)); s$set_max_range(500 * 0.9144)
+    s$solve()$impact_velocity / 0.3048
+  }
+  fi500 <- function(seg) {
+    v0 <- 2710 * 0.3048
+    fl <- fast_integrate(si(seg), initial_state = c(0, 0, 0, v0, 0, 0), t_span = c(0, 2),
+                         horiz_m = 500 * 0.9144)
+    last <- utils::tail(fl$trajectory, 1)
+    sqrt(last$vx^2 + last$vy^2 + last$vz^2) / 0.3048
+  }
+  # 0.52.0 flew the plain BC there: 2051.11 ft/s at 500 yd on both paths. The CLI's
+  # `trajectory --use-bc-segments` (RK45) gives 2044.81.
+  expect_identical(sprintf("%.2f", c(at500(FALSE), fi500(FALSE))), c("2051.11", "2051.11"))
+  expect_identical(sprintf("%.2f", c(at500(TRUE), fi500(TRUE))), c("2044.72", "2044.72"))
+})

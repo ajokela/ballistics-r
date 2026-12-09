@@ -79,6 +79,25 @@ CLI prints for the same shot where it has the command.
 - **changed** Printing a `run_monte_carlo()` result gives each SD as the population SD, as the
   CLI's `monte-carlo` summary does; it gave the sample SD (n - 1). A seeded 200-trial run's
   impact-velocity SD prints 19.89 m/s, the CLI's Std Dev Velocity, where it printed 19.94.
+- **changed** `use_bc_segments = TRUE` in an inputs list without a BC ladder
+  (`bc_segments_data`) flies the velocity-BC ladder the engine estimates from the bullet on
+  every path (engine 0.53.0): `solve_trajectory()`, `ballistics_solver()`, `fast_integrate()`,
+  `calculate_zero_angle()`, `calculate_lead()` and the other functions that fly an inputs list
+  through `TrajectorySolver` or `fast_integrate`. In 0.52.0 those flew the plain BC there; the
+  RK45 kernel (the CLI's `trajectory --use-bc-segments`, `integrate_trajectory()`) already flew
+  the ladder. For 140 gr, .264 in, G7 0.326 at 2710 ft/s, 1.5 in sight height, zeroed at 100
+  yd: the velocity at 500 yd goes from 2051.11 to 2044.72 ft/s (`solve_trajectory()`,
+  `ballistics_solver()` and `fast_integrate()` alike), the drop at 1000 yd from 319.04 to
+  321.07 in, `calculate_lead()`'s time of flight to 1000 yd from 1.495124 to 1.502201 s and the
+  600 yd zero from 5.034 to 5.044 mrad. The CLI's `trajectory --use-bc-segments` gives 2044.81
+  ft/s and 321.04 in, the difference being its RK45 integrator. `use_bc_segments = FALSE` is
+  unchanged.
+- **changed** The `zero_crossing` flag of `solve_trajectory()`'s `sampled_points` and of
+  `sample_trajectory()` marks the sample nearest each crossing of the line of sight (engine
+  0.53.0); it marked the first sample past it. Distances, drops, drifts and times do not move.
+  For 168 gr, G1 0.475 at 2700 ft/s, 1.5 in sight height, zeroed at 200 yd and sampled every
+  100 yd, the flags move from the 100 and 300 yd samples (the latter 8.44 in low) to the 0 and
+  200 yd ones, the samples the CLI's `trajectory --sample-trajectory` flags.
 
 ## The inputs list's air and wind are flown
 
@@ -259,6 +278,8 @@ CLI prints for the same shot where it has the command.
 
 - `adjusted_muzzle_velocity()`'s title names it: "Adjusted muzzle velocity: the muzzle
   velocity corrected for powder temperature".
+- `solve_trajectory()` and `sample_trajectory()` say which sample the `zero_crossing` flag
+  marks.
 - Every exported function's help page was checked against "Writing R Extensions": each has a
   `\value` section and documents every argument, and each numeric argument now states its
   unit or that it has none. Thirteen did not and now do: `compare_loads()`'s

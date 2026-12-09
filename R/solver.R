@@ -347,7 +347,8 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #'     every `sample_interval`: `distance_m`, `drop_m` (below the line of sight),
 #'     `wind_drift_m` (the sideways position, positive right), `velocity_mps`,
 #'     `energy_j`, `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`,
-#'     `mach_transition`). In imperial they are
+#'     `mach_transition`; `zero_crossing` marks the sample nearest each crossing of the line
+#'     of sight, as the CLI's `--sample-trajectory`). In imperial they are
 #'     `distance_yd`, `drop_in`, `wind_drift_in`, `velocity_fps`, `energy_ftlb`.
 #'   * `max_range`: the distance the solve reached; `max_height`: the highest `y`;
 #'     `time_of_flight` (s); `impact_velocity` and `impact_energy`: speed and energy at the
@@ -1188,7 +1189,8 @@ derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
 #' @return A `data.frame`, one row every `step_m` from the muzzle, interpolated linearly in `x`
 #'   between the rows of `trajectory`: `distance_m`, `drop_m` (below the line of sight,
 #'   positive below), `wind_drift_m` (`z`, positive right), `velocity_mps`, `energy_j`,
-#'   `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`, `mach_transition`).
+#'   `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`, `mach_transition`;
+#'   `zero_crossing` marks the sample nearest each crossing of the line of sight).
 #' @examples
 #' # Integrate the .308 175 gr load (SI), then sample it every 100 yd (91.44 m)
 #' v0 <- 2650 * 0.3048

@@ -29,7 +29,8 @@ Left out, \code{sight_height_m} (a level line of sight).
 A \code{data.frame}, one row every \code{step_m} from the muzzle, interpolated linearly in \code{x}
 between the rows of \code{trajectory}: \code{distance_m}, \code{drop_m} (below the line of sight,
 positive below), \code{wind_drift_m} (\code{z}, positive right), \code{velocity_mps}, \code{energy_j},
-\code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex}, \code{mach_transition}).
+\code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex}, \code{mach_transition};
+\code{zero_crossing} marks the sample nearest each crossing of the line of sight).
 }
 \description{
 Sample a solved state trajectory at regular distance intervals

@@ -88,10 +88,25 @@ legend("topright", legend = paste(speeds, "ft/s"), col = blues, lwd = 2, pch = 1
        title = "Muzzle velocity", bty = "n", cex = 0.8)
 ```
 
+The report also gives the slowest twist that reaches Sg 1.5 and the slowest that reaches 1.0
+(`min_twist_sg1.5` and `min_twist_sg1.0`, inches per turn). They depend on the bullet, its
+speed and the air, not on the twist you put in:
+
+```{r}
+min_twist <- t(sapply(speeds, function(v) {
+  r <- stability_at(10, v)
+  c(velocity_fps = v, sg_1.5 = r[["min_twist_sg1.5"]], sg_1.0 = r[["min_twist_sg1.0"]])
+}))
+min_twist
+```
+
+At 2400 ft/s the slowest twist for Sg 1.5 is 1:`r min_twist[1, "sg_1.5"]`, so 1:12 is fully
+stable at every speed in the grid and 1:13 is not, as the grid showed. A faster load can take
+a slightly slower twist.
+
 To evaluate your own rifle, put in its twist and the velocity your chronograph measured. To
-design one, find the slowest twist that keeps your bullet above 1.5 at the slowest velocity
-you expect, from a cold day or a shorter barrel; a finer grid of twists narrows it down.
-Section 4 says what Sg does not tell you.
+design one, read the slowest twist for Sg 1.5 at the slowest velocity you expect, from a cold
+day or a shorter barrel. Section 4 says what Sg does not tell you.
 
 ## 2. First-round hit probability
 

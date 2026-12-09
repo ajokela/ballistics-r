@@ -376,7 +376,8 @@ barrel's twist, which the load above does not give. Here the bullet is 1.24 in l
 barrel turns once in 10 in.
 
 `stability_report()` returns one string, so wrap it in `cat()`. Leave the air out to get
-standard air (59 °F and 29.92 inHg):
+standard air at the `altitude` you give, sea level by default (59 °F and 1013.25 hPa, which is
+29.92 inHg):
 
 ```{r}
 cat(stability_report(mass = 175, diameter = 0.308, length = 1.24,

@@ -13,6 +13,50 @@
   `solve_trajectory()` and `use_rk4 = FALSE` in the inputs. The methods are now `"RK45"` (the
   default) and `"RK4"`.
 
+## Results that move
+
+Engine 0.53.0 and this version's fixes move these results. Each "now" number is what the 0.53.0
+CLI prints for the same shot where it has the command.
+
+- **changed** `stability_report()` flies standard air at `altitude` when `temperature` and
+  `pressure` are left out, as the CLI's `stability` does: both now default to `NULL`, the
+  ICAO standard value at `altitude`. In 0.52.0 they defaulted to 59 F and 29.92 inHg (15 C
+  and 1013.25 hPa) at any altitude, so `altitude` alone changed nothing. For 175 gr, 1.24 in,
+  1:10 in twist and 2650 ft/s at `altitude = 5000`, Sg goes from 2.42 to 2.80 and the
+  minimum twists for Sg 1.5 and 1.0 from 12.7 and 15.5 in to 13.7 and 16.7 in, the CLI's
+  `stability --altitude 5000`. A temperature or pressure you give is flown as given.
+- **changed** Card requests without a pressure (`range_table()`, `come_ups()`,
+  `wind_card()`, the bridge's card service) and `compare_loads()` fly 1013.25 hPa, engine
+  0.53.0's omitted imperial pressure, where they flew 29.92 inHg (1013.2079 hPa). For 168 gr,
+  G1 0.475 at 2700 ft/s zeroed at 100 yd, the 600 yd elevation goes from 4.3487383 to
+  4.3488237 mil and the velocity from 1678.519 to 1678.483 ft/s (printed 1679 and now 1678);
+  a 10 mph crosswind's hold from -1.4697245 to -1.4698009 mil. A `compare_loads()` row moves
+  in its last printed digit (57.85 to 57.86 in at 500 yd for 175 gr G7 0.262 at 2650 ft/s).
+  Pass `pressure = 29.92` for the old air.
+- **changed** `true_velocity()`, `correct_chrono_velocity()` and
+  `multi_observation_truing()` fly an omitted pressure as 1013.25 hPa, as the CLI's
+  `true-velocity` does; the binding filled in 29.92 inHg. With a G1 0.475 168 gr .308,
+  `correct_chrono_velocity(2650, screen_distance_m = 3.048)` goes from 2656.39433 to
+  2656.39460 ft/s, and the joint fit of drops 1.15, 3.65 and 6.7 mil at 300, 600 and 900 yd
+  from BC 0.9174211 to 0.9174593.
+- **changed** `true_velocity()` finds the velocity that reproduces the measured drop
+  (engine 0.53.0 reads the drop exactly at the range; it read it at the first integration
+  step past it). 3.65 mil at 600 yd with G1 0.475, 168 gr, goes from 2906.25 to
+  2901.90 ft/s; 4.9 mil with G7 0.243 from 2568.42 to 2561.23 ft/s.
+- **changed** Every unit conversion uses its exact constant: m/s to ft/s is 1 / 0.3048
+  (engine 0.53.0; it was 3.28084) and the inch of mercury 33.86388640341 hPa, in the engine
+  and in this package, which used 33.863886666667 (inputs lists, atmospheres, the truing
+  functions' metric pressure) and 33.8639 (`unit_convert()` from hPa to inHg, the dope card
+  PDF's header). Results move in their last digits, about 1e-8 relative: the time of flight
+  to 600 yd for 168 gr G1 0.475 at 2700 ft/s goes from 0.847055138 to 0.847055124 s, and
+  `unit_convert(1013.25, "pressure", "from_metric", "imperial")` from 29.9212436 to
+  29.9212556 inHg. A dope card PDF given no pressure heads its standard air with DA 0 ft,
+  where it read DA 1 ft.
+- **changed** `integrate_trajectory(method = "RK45")`'s last row is the state the flight
+  ended in, at `t_span[2]` or below `ground_threshold` (engine 0.53.0). It was the last row
+  saved every `target_distance_m / 50`: for a G1 0.475 bullet launched at 823 m/s and flown
+  for 1.5 s, the last row moves from 835.468 m (at 1.4905 s) to 839.179 m (at 1.5 s).
+
 ## The inputs list's air and wind are flown
 
 - **changed** The air and wind an inputs list names (`altitude`, `temperature`, `pressure`,
@@ -32,12 +76,12 @@
   wind gives the same numbers as before. From a run of 0.52.0 against this version (175 gr,
   G7 0.262, 2650 ft/s, 1.5 in sight height, `units = "imperial"`, zeroed at 100 yd):
   - `temperature = 95, pressure = 25.5, altitude = 5000, humidity_percent = 20`: at 600 yd
-    the drop below the line of sight goes from 96.0816 to 90.7423 in and the velocity from
-    1717.70 to 1875.18 fps, the numbers `atmosphere = atmospheric_conditions(95, 25.5, 20,
+    the drop below the line of sight goes from 96.8171 to 89.6307 in and the velocity from
+    1715.31 to 1878.58 fps, the numbers `atmosphere = atmospheric_conditions(95, 25.5, 20,
     5000)` gave in 0.52.0. The 300 yd zero goes from 2.510071 to 2.444458 mrad, and
     `calculate_lead()`'s time of flight to 500 yd from 0.676769 to 0.652345 s.
   - `wind_speed = 10, wind_angle = pi / 2` (10 mph from the right): the drift at 600 yd goes
-    from 0 to -28.9656 in. `wind_speed = 40, wind_angle = 0` (a 40 mph headwind) moves the
+    from 0 to -29.1533 in. `wind_speed = 40, wind_angle = 0` (a 40 mph headwind) moves the
     300 yd zero from 2.510071 to 2.520752 mrad.
   - With the same air and wind and the CLI's 60 in muzzle height, the 500 yd point matches
     `ballistics trajectory --temperature 95 --pressure 25.5 --altitude 5000 --humidity 20
@@ -80,6 +124,15 @@
   word. For the load above zeroed at 100 yd, with G7 0.24 below 1800 ft/s, 0.255 to 2400 ft/s
   and 0.262 above, the drop at 1000 yd goes from 387.268 in (the plain 0.262) to 396.342 in.
   `use_bc_segments = FALSE` still flies the plain BC.
+- **new** A `compare_loads()` load (a list) takes the rest of a saved profile's drag, as the
+  CLI's `compare --profile` flies it: `use_bc_segments` (the schedule the solver estimates
+  from `bc`), `bc_reference_standard` (`"icao"` or `"asm"`) and `dsf_points` (a
+  `dsf_table()` handle or a data frame of `mach` and `dsf`). In 0.52.0 they were ignored and
+  the load flew its plain BC. For 175 gr G7 0.262 at 2650 ft/s, 59 F, 29.92 inHg and a 10 mph
+  crosswind, the 1200 yd drop is 657.66 in plain, 669.98 in with `use_bc_segments`, 669.29 in
+  with `"asm"` and 679.99 in with DSF 1.04 at Mach 0.9 and 1.02 at Mach 1.0, the CLI's numbers
+  for the same profiles. `notes` names a load's DSF table, and says when the estimator, which
+  knows G1 and G7 only, estimates another model's schedule as G1.
 - **changed** `recommend_bc_family()` and `analyze_bc_segments()` try the CLI's candidates,
   G1 and G7, by default; 0.52.0 also tried G8. For G1 bands of 0.45 (2000 to 2500 ft/s) and
   0.475 (2500 to 3000 ft/s) the recommendation goes from G8 to G7 (BC 0.231894), as
@@ -90,8 +143,8 @@
 - **fixed** `estimate_bc(units = "imperial")` gives `rms_error` in the unit of the points,
   inches for drops and ft/s for velocities, as the CLI's Fit RMS. 0.52.0 gave metres and m/s:
   for drops of 14.83, 59.85 and 145.63 in at 300, 500 and 700 yd it reported 9.844e-05 and
-  now reports 0.003876 in (the CLI prints 0.004 in); for velocities of 2650, 2154.7 and
-  1715.3 ft/s at 0, 300 and 600 yd, 0.005777 became 0.018955 ft/s (the CLI's 0.019 fps).
+  now reports 0.003877 in (the CLI prints 0.004 in); for velocities of 2650, 2154.7 and
+  1715.3 ft/s at 0, 300 and 600 yd, 0.005777 became 0.018943 ft/s (the CLI's 0.019 fps).
   Metric does not change.
 - **fixed** A metric profile without `temperature` or `pressure` is read as 15 C and
   1013.25 hPa. 0.52.0 filled in the imperial 59 and 29.92, read as 59 C and 29.92 hPa, so
@@ -115,8 +168,8 @@
   `$set_time_step()`, `$set_wind_segments()` and `$set_atmo_segments()` of
   `ballistics_solver()`.
 - `integrate_trajectory()`'s help says which rows each method returns: RK4 a row per step up
-  to `t_span[2]`; RK45 a row every `target_distance_m / 50` downrange (20 m by default) and
-  none at `t_span[2]` unless the flight ends on one of them.
+  to `t_span[2]`; RK45 a row every `target_distance_m / 50` downrange (20 m by default), the
+  target crossing, and the state the flight ends in.
 
 ## Miss radii
 
@@ -132,6 +185,12 @@
   circular groups the measured R99 averages 0.724 of the true R99, the Rayleigh R99 1.000),
   so read the Rayleigh figure there. It refuses `NA`, `NaN`, infinite, mismatched and
   single-shot input.
+- **new** `run_monte_carlo()` returns `dispersion`, the miss radii of the shots that reached
+  the target plane about their own centre (`radial_dispersion()`'s fields, metres, lateral
+  as x and vertical as y), the CLI's `monte-carlo -o json` `dispersion` object: for the same
+  seed and inputs the two agree to the last digit. It is `NULL` when fewer than two shots
+  arrive. The print method gives R50 and R95 from it. `run_monte_carlo_adaptive()` and
+  `solve_trajectory_mc()` keep running totals rather than each shot, so they have none.
 
 ## Aerodynamic jump
 

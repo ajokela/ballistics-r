@@ -72,6 +72,8 @@ test_that("compare_loads() flies use_bc_segments, bc_reference_standard and dsf_
                           use.names = FALSE),
                    c(116.87, 117.49, 117.84, 116.87))
   expect_identical(r$notes, "load 'dsf': its DSF table (2 points, Mach 0.90-1.00) scales the drop")
+  # The zero row reads 0.00 (engine 0.53.0's csv printed -0.00 there).
+  expect_false(grepl("-0.00", r$text, fixed = TRUE))
   # The DSF table as a data.frame flies the same.
   loads[[4]][["dsf_points"]] <- dsf
   expect_identical(run(loads, start = 100, end = 1200, step = 550)$text, r$text)
@@ -118,8 +120,14 @@ test_that("run_monte_carlo()'s dispersion is the CLI's, for the same seed", {
   expect_identical(d$measured_supported, c(r50 = TRUE, r90 = TRUE, r95 = TRUE, r99 = FALSE))
   # The CLI's "cep", the median miss about the aim point rather than the group's centre.
   expect_equal(r$target_plane_cep, 0.23167984336403774, tolerance = 1e-9)
-  expect_match(paste(utils::capture.output(print(r)), collapse = "\n"),
-               "Miss radii about the group's centre: R50 0.2257 m, R95 0.5281 m", fixed = TRUE)
+  printed <- paste(utils::capture.output(print(r)), collapse = "\n")
+  expect_match(printed, "Miss radii about the group's centre: R50 0.2257 m, R95 0.5281 m",
+               fixed = TRUE)
+  # The CLI's summary prints "Std Dev Velocity: 19.89 m/s", the population SD; its JSON
+  # std_impact_velocity is 19.890875141545074. stats::sd() (n - 1) would print 19.94.
+  expect_match(printed, "Impact velocity: mean 578.2 m/s, SD 19.89 m/s", fixed = TRUE)
+  expect_equal(ballistics:::.population_sd(r$impact_velocities), 19.890875141545074,
+               tolerance = 1e-12)
 
   # Fewer than two arrivals: no dispersion, as the CLI's JSON null.
   none <- run_monte_carlo(ballistic_inputs(muzzle_velocity = 800, bc_value = 0.25,

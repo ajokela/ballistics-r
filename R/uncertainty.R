@@ -179,6 +179,12 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'     `hit_radius` of the point of aim. Trials that fell short count as misses.
 #'   * `hit_probability_wilson_95`: a 95 percent Wilson confidence interval for
 #'     `hit_probability`, a list with `p_hat` (the estimate), `lower`, `upper` and `trials`.
+#'
+#'   Printed, it summarises the run: the trial counts, the spread at the target plane (the
+#'   SD of `impacts$y` and `impacts$z` over the trials that reached it), the CEP and miss
+#'   radii, the mean and SD of `impact_velocities`, and the hit probability. Each SD is the
+#'   population SD (divided by n, not n - 1), as the CLI's `monte-carlo` summary prints its
+#'   Std Dev; [stats::sd()] gives the sample SD, slightly larger.
 #' @examples
 #' load <- ballistic_inputs(bc_value = 0.243, bc_type = "G7", bullet_mass = 0.010886,
 #'                          muzzle_velocity = 807.72, bullet_diameter = 0.0078232,

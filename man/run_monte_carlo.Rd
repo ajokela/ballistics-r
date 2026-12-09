@@ -108,6 +108,12 @@ the plane.
 \item \code{hit_probability_wilson_95}: a 95 percent Wilson confidence interval for
 \code{hit_probability}, a list with \code{p_hat} (the estimate), \code{lower}, \code{upper} and \code{trials}.
 }
+
+Printed, it summarises the run: the trial counts, the spread at the target plane (the
+SD of \code{impacts$y} and \code{impacts$z} over the trials that reached it), the CEP and miss
+radii, the mean and SD of \code{impact_velocities}, and the hit probability. Each SD is the
+population SD (divided by n, not n - 1), as the CLI's \code{monte-carlo} summary prints its
+Std Dev; \code{\link[stats:sd]{stats::sd()}} gives the sample SD, slightly larger.
 }
 \description{
 Fires the same shot many times. Each time, the muzzle velocity, launch angle, aim

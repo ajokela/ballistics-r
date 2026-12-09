@@ -718,9 +718,9 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'     bullet is below the line of sight), `Drift` (the wind drift in `windage_unit`:
 #'     positive is the bullet pushed to the RIGHT, negative to the LEFT, so a wind from
 #'     the right gives a negative drift) and `Vel` (the speed at that range, in fps or
-#'     m/s). A value that rounds to zero prints as `0.00` in the table; the csv can print it
-#'     as `-0.00`, which is zero too. The json and csv give the linear drop and drift in
-#'     inches (mm), the energy in ft-lb (J) and the time of flight in seconds.
+#'     m/s). A value that rounds to zero prints as `0.00`, never `-0.00`, in the table and
+#'     the csv. The json and csv give the linear drop and drift in inches (mm), the energy
+#'     in ft-lb (J) and the time of flight in seconds.
 #'   * `warnings`: a character vector of warnings (empty if none).
 #'   * `notes`: a character vector of notes (empty if none).
 #' @examples

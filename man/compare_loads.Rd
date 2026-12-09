@@ -125,9 +125,9 @@ each load, \code{Drop} (the elevation in \code{adjustment_unit}: positive is hol
 bullet is below the line of sight), \code{Drift} (the wind drift in \code{windage_unit}:
 positive is the bullet pushed to the RIGHT, negative to the LEFT, so a wind from
 the right gives a negative drift) and \code{Vel} (the speed at that range, in fps or
-m/s). A value that rounds to zero prints as \code{0.00} in the table; the csv can print it
-as \code{-0.00}, which is zero too. The json and csv give the linear drop and drift in
-inches (mm), the energy in ft-lb (J) and the time of flight in seconds.
+m/s). A value that rounds to zero prints as \code{0.00}, never \code{-0.00}, in the table and
+the csv. The json and csv give the linear drop and drift in inches (mm), the energy
+in ft-lb (J) and the time of flight in seconds.
 \item \code{warnings}: a character vector of warnings (empty if none).
 \item \code{notes}: a character vector of notes (empty if none).
 }

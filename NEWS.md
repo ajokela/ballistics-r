@@ -56,6 +56,9 @@ CLI prints for the same shot where it has the command.
   ended in, at `t_span[2]` or below `ground_threshold` (engine 0.53.0). It was the last row
   saved every `target_distance_m / 50`: for a G1 0.475 bullet launched at 823 m/s and flown
   for 1.5 s, the last row moves from 835.468 m (at 1.4905 s) to 839.179 m (at 1.5 s).
+- **changed** Printing a `run_monte_carlo()` result gives each SD as the population SD, as the
+  CLI's `monte-carlo` summary does; it gave the sample SD (n - 1). A seeded 200-trial run's
+  impact-velocity SD prints 19.89 m/s, the CLI's Std Dev Velocity, where it printed 19.94.
 
 ## The inputs list's air and wind are flown
 

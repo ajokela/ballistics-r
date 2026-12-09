@@ -76,6 +76,13 @@ plot.ballistics_trajectory <- function(x,
   invisible(x)
 }
 
+# The population standard deviation (divided by n, not n - 1), as the CLI's `monte-carlo`
+# summary computes its Std Dev: the mean, then the root of the mean squared deviation.
+.population_sd <- function(v) {
+  m <- sum(v) / length(v)
+  sqrt(sum((v - m)^2) / length(v))
+}
+
 #' @export
 print.ballistics_mc <- function(x, ...) {
   n <- nrow(x[["impacts"]])
@@ -85,7 +92,7 @@ print.ballistics_mc <- function(x, ...) {
   hit <- x[["impacts"]][x[["impacts"]][["reached_target"]] %in% TRUE, , drop = FALSE]
   if (nrow(hit) > 1L) {
     cat(sprintf("  Spread at target: SD vertical %s m, SD lateral %s m (about the mean point)\n",
-                .fmt_sig(stats::sd(hit[["y"]])), .fmt_sig(stats::sd(hit[["z"]]))))
+                .fmt_sig(.population_sd(hit[["y"]])), .fmt_sig(.population_sd(hit[["z"]]))))
   }
   if (!is.null(x[["target_plane_cep"]])) {
     cat(sprintf("  CEP (median miss): %s m\n", .fmt_sig(x[["target_plane_cep"]])))
@@ -105,7 +112,8 @@ print.ballistics_mc <- function(x, ...) {
   }
   if (length(x[["impact_velocities"]]) > 1L) {
     cat(sprintf("  Impact velocity: mean %s m/s, SD %s m/s (where each trial landed)\n",
-                .fmt_sig(mean(x[["impact_velocities"]])), .fmt_sig(stats::sd(x[["impact_velocities"]]))))
+                .fmt_sig(mean(x[["impact_velocities"]])),
+                .fmt_sig(.population_sd(x[["impact_velocities"]]))))
   }
   cat(sprintf(
     "  Hit probability: %.2f%% (95%% Wilson: [%.2f%%, %.2f%%])\n",

@@ -443,6 +443,11 @@ points(0, 0, pch = 3, cex = 2)
 
 ## Where to go next
 
+To judge or design a whole rifle system, read `vignette("rifle-system")`, "Is this rifle
+system precise?". It runs the stability of this bullet across twists and muzzle velocities,
+the first-round hit probability on a plate at 800 yd and what drives it, and the miss radii
+of a group, this one included, with `radial_dispersion()`.
+
 Each family below has its own help pages:
 
 * **Uncertainty and Monte Carlo**: how far real shots scatter when the inputs are uncertain.

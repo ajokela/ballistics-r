@@ -1,0 +1,429 @@
+---
+title: "Is this rifle system precise?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Is this rifle system precise?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4,
+  fig.align = "center"
+)
+```
+
+A rifle system is a barrel, a bullet and a load. This guide asks whether one is precise
+enough for a job, using only what the engine can compute: whether the bullet is stable at the
+twist and speed you have, how often the first shot hits a plate at long range, and how far
+its misses land. Run the same steps with a different twist, load or bullet and they become a
+way to design a system rather than judge one.
+
+It assumes you have read `vignette("ballistics")`, which covers units, zeroing and the
+inputs list.
+
+```{r}
+library(ballistics)
+engine_version()
+```
+
+Every number below is computed when this page is built. Every simulation takes a fixed
+`seed`, so a rebuild gives the same numbers.
+
+## 1. Twist, velocity and stability
+
+The bullet is the one from "Getting started": a 175 grain .308 bullet, 1.24 in long. Its
+gyroscopic stability factor, Sg, depends on how fast the barrel spins it (the twist) and how
+fast it leaves the muzzle. An Sg of 1.5 or more is fully stable, 1.0 to 1.5 is marginal, and
+under 1.0 the bullet can tumble.
+
+`stability_report(format = "csv")` gives one row a data frame can read. Here it runs over a
+grid of twists from 1:8 to 1:14 and muzzle velocities from 2400 to 2900 ft/s, in standard
+air:
+
+```{r}
+twists <- 8:14                              # inches per turn: 1:8 to 1:14
+speeds <- seq(2400, 2900, by = 125)         # muzzle velocity, ft/s
+
+stability_at <- function(twist, velocity) {
+  read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
+                                   twist_rate = twist, velocity = velocity,
+                                   units = "imperial", format = "csv"))
+}
+
+grid <- expand.grid(twist = twists, velocity = speeds)
+grid$sg <- mapply(function(t, v) stability_at(t, v)$sg, grid$twist, grid$velocity)
+sg <- matrix(grid$sg, nrow = length(twists),
+             dimnames = list(twist = paste0("1:", twists), velocity_fps = speeds))
+sg
+```
+
+Each row is a twist and each column a muzzle velocity. A faster twist (a smaller number of
+inches per turn) raises Sg much more than a faster load does. At 1:8 the bullet reads Sg
+`r sg["1:8", "2400"]` at 2400 ft/s and `r sg["1:8", "2900"]` at 2900 ft/s. At 1:14 it reads
+`r sg["1:14", "2400"]` and `r sg["1:14", "2900"]`.
+
+Which twists keep the bullet fully stable at every speed in the grid?
+
+```{r}
+fully_stable <- apply(sg >= 1.5, 1, all)
+rownames(sg)[fully_stable]
+```
+
+The slowest of them is `r rownames(sg)[max(which(fully_stable))]`. The dashed lines in the
+plot are Sg 1.0 and 1.5. Each line is one muzzle velocity, darker for faster:
+
+```{r sg-plot}
+blues <- c("#84b9f3", "#519ced", "#257de0", "#1b64be", "#0e3d7e")  # slow to fast
+matplot(twists, sg, type = "o", lty = 1, lwd = 2, pch = 16, cex = 0.8, col = blues,
+        xlab = "Twist (inches per turn)", ylab = "Sg", las = 1,
+        ylim = range(0, sg))
+abline(h = c(1, 1.5), lty = 2, col = "gray45")
+text(min(twists), c(1, 1.5), c("Sg 1.0", "Sg 1.5"), pos = 3, cex = 0.8, col = "gray30")
+legend("topright", legend = paste(speeds, "ft/s"), col = blues, lwd = 2, pch = 16,
+       title = "Muzzle velocity", bty = "n", cex = 0.8)
+```
+
+To evaluate your own rifle, put in its twist and the velocity your chronograph measured. To
+design one, find the slowest twist that keeps your bullet above 1.5 at the slowest velocity
+you expect, from a cold day or a shorter barrel; a finer grid of twists narrows it down.
+Section 4 says what Sg does not tell you.
+
+## 2. First-round hit probability
+
+The scenario comes from the Monte Carlo chapter of the engine's handbook. A competitor has
+one shot at a 12 in steel plate at 800 yd. The rifle is a 6.5 Creedmoor firing a 140 grain
+bullet with a G7 BC of 0.326 at 2710 ft/s, under a scope 1.5 in above the bore. The question
+is how often the first shot hits. The answer depends on what is uncertain:
+
+* The handload's muzzle velocity varies with an SD of 12 ft/s.
+* The bullet's BC varies with an SD of 0.005.
+* The wind is a full-value 8 mph from the right, and the shooter's read of it is good to
+  an SD of 2 mph.
+* The rifle and shooter together point with an SD of 0.005 degree vertically (0.3 MOA) and
+  half that sideways.
+
+### Setup
+
+The handbook drives the CLI's `monte-carlo` command. Each of its flags has an R argument:
+
+| CLI | R |
+|---|---|
+| `ballistics zero --target-distance 800` | `calculate_zero_angle(load, 800, units = "imperial")` |
+| `--velocity`, `--bc`, `--drag-model`, `--mass`, `--diameter` | `ballistic_inputs()`: `muzzle_velocity`, `bc_value`, `bc_type`, `bullet_mass`, `bullet_diameter` |
+| `--angle` (degrees) | `load$muzzle_angle` (radians) |
+| `--num-sims`, `--target-distance` | `params$num_simulations`, `params$target_distance` |
+| `--velocity-std`, `--bc-std`, `--wind-std` | `params$velocity_std_dev`, `params$bc_std_dev`, `params$wind_speed_std_dev` |
+| `--angle-std` (degrees; half of it applied sideways) | `params$angle_std_dev` and `params$azimuth_std_dev` (radians; give both) |
+| `--wind-speed`, `--wind-direction` (degrees) | `wind = list(speed, direction)` (direction in radians) |
+| `--target-radius` (yards) | `hit_radius` (inches in imperial) |
+| `--seed` | `seed` |
+| `--adaptive` | `run_monte_carlo_adaptive()` |
+
+The simulation does not zero the rifle, so the bore angle comes first:
+
+```{r}
+cm65 <- ballistic_inputs(bc_value = 0.326, bc_type = "G7", bullet_mass = 140,
+                         muzzle_velocity = 2710, bullet_diameter = 0.264,
+                         sight_height = 1.5)
+cm65$muzzle_angle <- calculate_zero_angle(cm65, target_distance = 800, units = "imperial")
+cm65$muzzle_angle * 180 / pi   # degrees, the CLI's --angle
+```
+
+Then 5000 shots. Each one draws its own muzzle velocity, BC, wind speed and pointing error,
+and flies to the plate:
+
+```{r}
+aim_sd <- 0.005 * pi / 180   # 0.005 degree, in radians
+
+plate <- run_monte_carlo(
+  cm65, units = "imperial", seed = 1,
+  wind = list(speed = 8, direction = pi / 2),   # 8 mph from the right
+  hit_radius = 6,                               # a 12 in plate, so a 6 in radius
+  params = list(num_simulations = 5000, target_distance = 800,
+                velocity_std_dev = 12, bc_std_dev = 0.005, wind_speed_std_dev = 2,
+                angle_std_dev = aim_sd, azimuth_std_dev = aim_sd / 2)
+)
+plate
+```
+
+### Interpreting the results
+
+The printout is in metres whatever `units` says. `impacts` holds every shot's miss at the
+plate, measured from where the undisturbed bullet lands (the point of aim, since the rifle
+is dialled for 800 yd). In inches:
+
+```{r}
+arrived <- plate$impacts[plate$impacts$reached_target, ]
+up_in <- arrived$y / 0.0254      # positive = high
+right_in <- arrived$z / 0.0254   # positive = right
+spread <- c(sd_vertical_in = sd(up_in), sd_horizontal_in = sd(right_in),
+            cep_in = plate$target_plane_cep / 0.0254)
+round(spread, 2)
+```
+
+Half the shots land within `r round(spread[["cep_in"]], 1)` in of the point of aim, so half
+fall inside a circle `r round(2 * spread[["cep_in"]], 1)` in across. The plate is 12 in
+across and catches `r round(100 * plate$hit_probability, 1)` % of them. The pattern is not
+round: the wind read spreads the shots `r round(spread[["sd_horizontal_in"]], 1)` in sideways
+(one SD), against `r round(spread[["sd_vertical_in"]], 1)` in vertically.
+
+`hit_probability_wilson_95` is a 95 % confidence interval for that hit rate. It covers only
+the sampling error of a finite number of shots, not errors in the model or in the SDs you
+gave. `wilson_interval()` gives it at other levels:
+
+```{r}
+shots <- nrow(plate$impacts)
+hits <- round(plate$hit_probability * shots)
+rbind(p95 = wilson_interval(hits, shots), p99 = wilson_interval(hits, shots, "p99"))
+```
+
+`p_hit_bivariate()` gets nearly the same answer from the spreads alone, without the shots. It
+assumes a bell-shaped spread centred on the group's mean, where the simulation counts each
+shot against the point of aim:
+
+```{r}
+p_hit_bivariate(var_drop = var(arrived$y), var_wind = var(arrived$z),
+                cov = cov(arrived$y, arrived$z), target = list(radius_m = 6 * 0.0254))
+```
+
+### Sensitivity analysis
+
+Which uncertainty costs the most hits? Give the simulation one source at a time and set the
+others to 0 (a spread left out of `params` is 0). The velocity, BC and pointing runs fly in
+still air, as the handbook's do:
+
+```{r}
+one_source <- function(spreads, wind_mph = 0) {
+  mc <- run_monte_carlo(cm65, units = "imperial", seed = 1, hit_radius = 6,
+                        wind = list(speed = wind_mph, direction = pi / 2),
+                        params = c(list(num_simulations = 2000, target_distance = 800),
+                                   spreads))
+  hit <- mc$impacts$reached_target
+  c(sd_vertical_in = sd(mc$impacts$y[hit]) / 0.0254,
+    sd_horizontal_in = sd(mc$impacts$z[hit]) / 0.0254,
+    cep_in = mc$target_plane_cep / 0.0254,
+    hit_percent = 100 * mc$hit_probability)
+}
+alone <- rbind(
+  wind = one_source(list(wind_speed_std_dev = 2), wind_mph = 8),
+  velocity = one_source(list(velocity_std_dev = 12)),
+  bc = one_source(list(bc_std_dev = 0.005)),
+  pointing = one_source(list(angle_std_dev = aim_sd, azimuth_std_dev = aim_sd / 2))
+)
+round(alone, 2)
+```
+
+The 2 mph wind read alone spreads the shots
+`r round(alone["wind", "sd_horizontal_in"], 1)` in sideways. Velocity and BC together spread
+them `r round(sqrt(alone["velocity", "sd_vertical_in"]^2 + alone["bc", "sd_vertical_in"]^2), 1)`
+in vertically, about
+`r round(alone["wind", "sd_horizontal_in"] / sqrt(alone["velocity", "sd_vertical_in"]^2 + alone["bc", "sd_vertical_in"]^2), 1)`
+times less. At this range a better wind call buys more hits than a tighter velocity spread.
+
+`error_budget()` reaches the same ranking without simulating. It takes the slope of the
+impact against each input and adds the variances, so it is quick but first-order. It takes a
+`solve_request_v1()` in SI units. It zeroes the rifle again for each changed input, so give
+it the rifle's own zero, 100 yd here, not the target's range: zeroed at 800 yd, every
+vertical error would cancel at 800 yd.
+
+```{r}
+req <- solve_request_v1(mass_kg = 140 * 0.00006479891, diameter_m = 0.264 * 0.0254,
+                        drag_model = "g7", ballistic_coefficient = 0.326,
+                        muzzle_velocity_mps = 2710 * 0.3048, sight_height_m = 1.5 * 0.0254,
+                        zero_distance_m = 100 * 0.9144, max_range_m = 900 * 0.9144,
+                        wind = list(speed_mps = 8 * 0.44704, direction_from_rad = pi / 2))
+budget <- error_budget(req, ranges_m = 800 * 0.9144, target = list(radius_m = 6 * 0.0254),
+                       sources = c(muzzle_velocity_mps = 12 * 0.3048,
+                                   ballistic_coefficient = 0.005, wind_speed = 2 * 0.44704))
+budget
+```
+
+```{r, include = FALSE}
+row800 <- budget$rows[[1]]
+wind_share <- Filter(function(s) s$axis == "wind_speed", row800$sources)[[1]]$variance_share
+```
+
+Its vertical SD, `r round(row800$sigma_drop_m / 0.0254, 1)` in, is close to the
+`r round(sqrt(alone["velocity", "sd_vertical_in"]^2 + alone["bc", "sd_vertical_in"]^2), 1)` in
+the simulation found for velocity and BC, and it gives the wind
+`r round(100 * wind_share)` % of the impact variance. Its hit probability, `r round(100 * row800$p_hit, 1)` %, is not the
+simulation's `r round(100 * plate$hit_probability, 1)` %: it leaves out the pointing error,
+which this request does not carry.
+
+### Factory ammunition or a handload
+
+Is handloading worth the hours? Move the target to 1000 yd, re-zero, and compare a handload
+(velocity SD 10 ft/s, BC SD 0.003) with factory match ammunition (25 ft/s, 0.010). Both get
+the same 8 mph wind read to 3 mph, the same pointing error and the default hit radius,
+0.3 m (11.8 in):
+
+```{r}
+cm65_1000 <- cm65
+cm65_1000$muzzle_angle <- calculate_zero_angle(cm65, target_distance = 1000,
+                                               units = "imperial")
+fire <- function(velocity_sd, bc_sd) {
+  mc <- run_monte_carlo(cm65_1000, units = "imperial", seed = 1,
+                        wind = list(speed = 8, direction = pi / 2),
+                        params = list(num_simulations = 3000, target_distance = 1000,
+                                      velocity_std_dev = velocity_sd, bc_std_dev = bc_sd,
+                                      wind_speed_std_dev = 3, angle_std_dev = aim_sd,
+                                      azimuth_std_dev = aim_sd / 2))
+  hit <- mc$impacts$reached_target
+  c(sd_vertical_in = sd(mc$impacts$y[hit]) / 0.0254,
+    sd_horizontal_in = sd(mc$impacts$z[hit]) / 0.0254,
+    cep_in = mc$target_plane_cep / 0.0254,
+    hit_percent = 100 * mc$hit_probability,
+    wilson_low = 100 * mc$hit_probability_wilson_95$lower,
+    wilson_high = 100 * mc$hit_probability_wilson_95$upper)
+}
+ammo <- rbind(handload = fire(10, 0.003), factory = fire(25, 0.010))
+round(ammo, 1)
+```
+
+The factory ammunition's vertical spread is
+`r round(ammo["factory", "sd_vertical_in"] / ammo["handload", "sd_vertical_in"], 1)` times
+the handload's. The sideways spread is the same for both, because both shoot in the same
+wind. So the CEP grows by only
+`r round(100 * (ammo["factory", "cep_in"] / ammo["handload", "cep_in"] - 1))` %, and the
+hit rate falls from `r round(ammo["handload", "hit_percent"], 1)` % to
+`r round(ammo["factory", "hit_percent"], 1)` %. Whether that is worth the work is your
+call; the simulation gives you the numbers to make it.
+
+### What the simulation assumes
+
+* **Every input varies on its own.** In the field some move together: a hot day raises the
+  muzzle velocity (the powder burns faster) and thins the air. To see that, run the
+  simulation once for each temperature you expect rather than widening one SD.
+* **Every spread is a bell curve.** Gusts and a mix of two ammunition lots are not. A wider
+  SD stands in for heavier tails; two lots are better run as two simulations.
+* **More shots, less noise.** Each shot is a full trajectory solve, and a few thousand take
+  about a second. Rerun with another seed: if the hit rate moves outside its Wilson
+  interval, use more shots.
+
+## 3. Miss radii
+
+The CEP is one radius. `radial_dispersion()` gives the rest: the mean radius and the R90,
+R95 and R99 radii that hold 90, 95 and 99 % of the shots, all measured from the group's own
+centre. It gives each two ways. The **measured** figures read the group's own radii. The
+**Rayleigh** figures fit a round bell-shaped (circular normal) pattern to every shot and read
+the radii off the fit.
+
+### The simulated group
+
+The 5000 shots at the 800 yd plate, in inches:
+
+```{r}
+sim <- radial_dispersion(wind_drift = right_in, drop = up_in)
+sim
+```
+
+With `r sim$n` shots every measured figure is supported: at least `r sim$min_shots_beyond`
+shots lie beyond each, so none is marked. The two columns disagree because this group is
+not round, which is what Rayleigh assumes. The wind read stretched it sideways:
+`confidence_ellipse()` puts its long axis at
+`r round(with(confidence_ellipse(right_in, up_in), semi_major / semi_minor), 1)` times its
+short one. For a pattern like this, read the measured figures.
+
+### A 10-shot group on paper
+
+Now the 10-shot group from "Getting started", in inches right of the aim point and below
+it:
+
+```{r}
+right <- c(0.4, -0.3, 0.9, -0.6, 0.1, 0.5, -0.2, -0.8, 0.3, 0.0)
+low <- c(-0.2, 0.6, 0.1, -0.5, 0.9, -0.7, 0.3, 0.2, -0.4, -0.1)
+paper <- radial_dispersion(right, low)
+paper
+```
+
+Every measured figure is marked. A measured R95 rests on the shots that lie beyond it,
+about `n * (1 - 0.95)`: here half a shot. Sort the ten radii and R90, R95 and R99 all fall
+between the two largest:
+
+```{r}
+radii <- sqrt((right - paper$center_x)^2 + (low - paper$center_y)^2)
+round(tail(sort(radii), 2), 3)
+round(unlist(paper[c("r90", "r95", "r99")]), 3)
+```
+
+A radius read from the group can never pass its farthest shot, so on a small group the
+measured figure runs low, not just noisy. Simulate many 10-shot groups from a round pattern
+whose true radii are known (sigma 1) and compare:
+
+```{r}
+set.seed(7)
+truth <- c(r95 = sqrt(-2 * log(0.05)), r99 = sqrt(-2 * log(0.01)))
+groups <- replicate(4000, {
+  d <- radial_dispersion(rnorm(10), rnorm(10))
+  c(d$r95, d$rayleigh_r95, d$r99, d$rayleigh_r99)
+})
+true <- rep(truth, each = 2)
+data.frame(
+  figure = c("measured R95", "Rayleigh R95", "measured R99", "Rayleigh R99"),
+  mean_over_true = round(rowMeans(groups) / true, 3),
+  rms_error_over_true = round(sqrt(rowMeans((groups - true)^2)) / true, 3)
+)
+```
+
+On average the measured R99 of a 10-shot group is
+`r round(mean(groups[3, ]) / truth[["r99"]], 2)` of the true R99, and its typical error is
+larger than the Rayleigh figure's. So on this group read the Rayleigh column: its R95 is
+`r round(paper$rayleigh_r95, 2)` in, where the measured R95 says
+`r round(paper$r95, 2)` in. A measured R95 needs `r 20 * paper$min_shots_beyond` shots to
+rest on `r paper$min_shots_beyond` beyond it; see `?radial_dispersion` for the rule and its
+source.
+
+The Rayleigh figures assume the group is round: equal, uncorrelated horizontal and vertical
+spreads about one centre. Check that before trusting them on a larger group, as the
+simulated one above shows.
+
+The plot shows the shots, the Rayleigh R50 and R95 circles about the group's centre, the
+measured R95 (dotted, pinned to the farthest shot) and the aim point (+). The vertical axis
+runs downward, so a low shot plots low:
+
+```{r group-plot, fig.width = 5, fig.height = 5}
+t <- seq(0, 2 * pi, length.out = 200)
+circle <- function(r) cbind(paper$center_x + r * cos(t), paper$center_y + r * sin(t))
+outer <- circle(paper$rayleigh_r95)
+plot(right, low, asp = 1, pch = 19, las = 1,
+     xlim = range(outer[, 1]), ylim = rev(range(outer[, 2])),
+     xlab = "Right of aim (in)", ylab = "Below aim (in)")
+lines(circle(paper$rayleigh_r50), col = "#519ced", lwd = 2)
+lines(outer, col = "#0e3d7e", lwd = 2)
+lines(circle(paper$r95), lty = 3, col = "gray40")
+points(0, 0, pch = 3, cex = 2)
+legend("top", inset = c(0, -0.1), xpd = TRUE, horiz = TRUE, bty = "n", cex = 0.8,
+       lwd = c(2, 2, 1), lty = c(1, 1, 3), col = c("#519ced", "#0e3d7e", "gray40"),
+       legend = c("Rayleigh R50", "Rayleigh R95", "measured R95"))
+```
+
+## 4. What the engine does not model
+
+* **Stability does not set group size.** Nothing links Sg to how big a group is. In the
+  engine, Sg feeds only spin drift and aerodynamic jump, which move where the group lands,
+  not how much it scatters. In the simulation a bullet at Sg 1.1 scatters as much as one at
+  Sg 2.5, because the scatter comes only from the SDs you give it. If a marginal bullet
+  groups badly, measure that group and use it.
+* **Barrel length matters only through muzzle velocity.** The engine has no barrel. A
+  longer barrel changes nothing unless you change the muzzle velocity you give it. Measure
+  the velocity and its SD with a chronograph from each barrel length, and run sections 1
+  and 2 once for each.
+* **The rifle's own precision is the pointing SD.** How well the rifle, the ammunition and
+  the shooter group with no wind and a perfect load enters only as `angle_std_dev` and
+  `azimuth_std_dev`. A measured group from the bench, through `radial_dispersion()`, is a
+  good place to get it.
+
+## Try this
+
+1. **How many shots are enough?** Run the 800 yd plate again with `num_simulations` of
+   500, 2000 and 10000, and with `seed = 2`. How far does the hit probability move, and
+   does it stay inside the first run's Wilson interval?
+2. **Velocity spread against group size.** Call `fire()` from the factory-or-handload
+   comparison with velocity SDs of 5, 10, 15, 20 and 30 ft/s and plot the vertical SD and
+   the CEP against them. Which grows in step with the velocity SD, and why does the CEP
+   grow more slowly?

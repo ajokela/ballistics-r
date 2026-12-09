@@ -344,6 +344,42 @@ print.ballistics_tolerance <- function(x, ...) {
   invisible(x)
 }
 
+#' @export
+print.ballistics_dispersion <- function(x, ...) {
+  ok <- x[["measured_supported"]]
+  beyond <- x[["min_shots_beyond"]] %||% 10L
+  cat(sprintf("<ballistics_dispersion> Miss radii of %d shots about their centre (input units)\n",
+              as.integer(x[["n"]])))
+  cat(sprintf("  Centre: %s (wind_drift), %s (drop)\n",
+              .fmt_sig(x[["center_x"]]), .fmt_sig(x[["center_y"]])))
+  # The CLI's rows and order; a measured figure the group cannot support carries a "*".
+  label <- c("R50", "Mean radius", "R90", "R95", "R99", "Sigma")
+  m_key <- c("r50", "mean_radius", "r90", "r95", "r99", NA)
+  r_key <- c("rayleigh_r50", "rayleigh_mean_radius", "rayleigh_r90", "rayleigh_r95",
+             "rayleigh_r99", "rayleigh_sigma")
+  m_txt <- vapply(m_key, function(k) if (is.na(k)) "" else .fmt_sig(x[[k]]), character(1))
+  star <- vapply(m_key, function(k) {
+    if (!is.na(k) && k %in% names(ok) && !isTRUE(ok[[k]])) "*" else " "
+  }, character(1))
+  r_txt <- vapply(r_key, function(k) .fmt_sig(x[[k]]), character(1))
+  w_m <- max(nchar(c("Measured", m_txt)))
+  w_r <- max(nchar(c("Rayleigh", r_txt)))
+  cat(sprintf("  %-11s  %*s   %*s\n", "", w_m, "Measured", w_r, "Rayleigh"))
+  cat(sprintf("  %-11s  %*s%s  %*s\n", label, w_m, m_txt, star, w_r, r_txt), sep = "")
+  if (any(!ok)) {
+    cat(strwrap(sprintf(paste0(
+      "* Fewer than %d shots lie beyond this measured radius, so on a group this small it runs ",
+      "low: the Rayleigh figure is the better estimate."
+    ), as.integer(beyond)), width = getOption("width") - 2L, indent = 2L, exdent = 4L),
+    sep = "\n")
+  }
+  cat(strwrap(paste0(
+    "Rayleigh assumes a round group: equal, uncorrelated horizontal and vertical spreads. ",
+    "See ?radial_dispersion."
+  ), width = getOption("width") - 2L, indent = 2L, exdent = 2L), sep = "\n")
+  invisible(x)
+}
+
 # The unit of each perturbation axis, keyed by axis name, from the engine's own table.
 .axis_units <- function() {
   a <- perturbation_axes()

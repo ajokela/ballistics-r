@@ -370,12 +370,18 @@ solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) 
 #' element per shot: holes measured on paper, or the `impacts` of [run_monte_carlo()]. They
 #' are not a trajectory's drop and wind drift at a series of ranges.
 #'
+#' For the other miss radii of the same group (the mean radius, R90, R95 and R99) and their
+#' Rayleigh estimates, use [radial_dispersion()]. Its `r50` is this CEP, bit for bit. It also
+#' says when a group has too few shots for a measured radius: the CEP needs 20 shots to rest on
+#' 10 beyond it, and on a smaller group the Rayleigh R50 is the steadier figure.
+#'
 #' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot. Any
 #'   length unit, but use the same unit as `drop`.
 #' @param drop Numeric vector of vertical positions of the impacts, one per shot, the same
 #'   length as `wind_drift` and in the same unit.
 #' @return A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
 #'   empty or have different lengths.
+#' @seealso [radial_dispersion()] for every miss radius of the group, measured and Rayleigh.
 #' @examples
 #' # A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
 #' # point of aim (right and up are positive)
@@ -434,6 +440,143 @@ calculate_cep <- function(wind_drift, drop) {
 #' @export
 confidence_ellipse <- function(wind_drift, drop) {
   rust_calculate_confidence_ellipse(as.double(wind_drift), as.double(drop))
+}
+
+#' Miss radii of a group about its centre: measured and Rayleigh
+#'
+#' Finds the centre of a group of impacts (the mean of each coordinate) and each impact's
+#' distance from it, its radius. From those radii it reports two sets of figures, as
+#' Ballistipedia and the `mcgs` tool report a group:
+#'
+#' * **Measured**: the group's own mean radius and radius percentiles R50 (the CEP), R90, R95
+#'   and R99. A percentile is read between the sorted radii at rank `p * (n - 1)`, the rule of
+#'   [calculate_cep()] and of [stats::quantile()]'s default, so `r50` equals
+#'   `calculate_cep(wind_drift, drop)` bit for bit.
+#' * **Rayleigh**: the circular normal model fitted to all `n` shots. Its `rayleigh_sigma` is
+#'   the per-axis standard deviation, estimated with Ballistipedia's unbiased estimator for radii
+#'   measured from the group's own centre, `c_G(2n - 1) * sqrt(sum(r^2) / (2 * (n - 1)))`. Every
+#'   Rayleigh radius follows from it: R_p = `sigma * sqrt(-2 * log(1 - p))` (1.17741, 2.14597,
+#'   2.44775 and 3.03485 sigma for R50, R90, R95 and R99), and the mean radius is
+#'   `sigma * sqrt(pi / 2)` (1.25331 sigma).
+#'
+#' The inputs are the positions of the individual shots of ONE group on the target, one element
+#' per shot: holes measured on paper, or the `impacts` of [run_monte_carlo()]. They are not a
+#' trajectory's drop and wind drift at a series of ranges. It measures spread, not accuracy: the
+#' radii are about the group's centre, wherever it landed.
+#'
+#' @section Which figures to read:
+#' A measured R_p rests on the roughly `n * (1 - p)` shots that lie beyond it. On a small group
+#' that is very few: in a 10-shot group R90, R95 and R99 all lie between the two farthest shots.
+#' Such a figure is not just noisy, it runs LOW, because a radius read from the group can never
+#' pass its farthest shot. Over many simulated 10-shot circular normal groups, the measured R99
+#' averages only 0.724 of the true R99, where the Rayleigh R99 averages 1.000; its
+#' root-mean-square error is 0.314 of the true R99, against 0.168 for the Rayleigh R99.
+#'
+#' So the rule here: a measured R_p is supported (`measured_supported`) when at least
+#' `min_shots_beyond` (10) shots lie beyond it, `n * (1 - p) >= 10`. R50 needs 20 shots, R90
+#' 100, R95 200 and R99 1000. For a measured figure that is not supported, read the Rayleigh one:
+#' it uses every shot. The print method marks such a figure with `*`. The measured mean radius
+#' also uses every shot and needs no such rule.
+#'
+#' The Rayleigh figures assume a round group: a circular normal pattern, whose horizontal and
+#' vertical spreads are normal, equal and uncorrelated, about one centre. A group strung out
+#' vertically (by muzzle-velocity spread) or sideways (by wind) breaks that assumption, and
+#' there a supported measured figure describes the group better than the Rayleigh one.
+#' [confidence_ellipse()] shows how elongated a group is.
+#'
+#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot. Any
+#'   length unit, but use the same unit as `drop`.
+#' @param drop Numeric vector of vertical positions of the impacts, one per shot, the same
+#'   length as `wind_drift` and in the same unit.
+#' @return An object of S3 class `"ballistics_dispersion"`: a named list, every radius in the
+#'   unit you passed in. The fields, as the CLI's `monte-carlo -o json` `dispersion` object
+#'   names them:
+#'   * `n`: the number of impacts (an integer).
+#'   * `center_x`, `center_y`: the centre the radii are measured from, the means of
+#'     `wind_drift` and of `drop`.
+#'   * `mean_radius`, `r50`, `r90`, `r95`, `r99`: the measured mean radius and radius
+#'     percentiles. `r50` is the CEP.
+#'   * `rayleigh_sigma`: the estimated circular normal sigma (per-axis standard deviation).
+#'   * `rayleigh_mean_radius`, `rayleigh_r50`, `rayleigh_r90`, `rayleigh_r95`,
+#'     `rayleigh_r99`: the Rayleigh mean radius and radius percentiles.
+#'   * `measured_supported`: a named logical vector (`r50`, `r90`, `r95`, `r99`), `TRUE` where at
+#'     least `min_shots_beyond` shots lie beyond the measured radius (see "Which figures to
+#'     read").
+#'   * `min_shots_beyond`: 10, the shots the rule asks for beyond a measured radius.
+#'
+#'   It is an error when the vectors are not numeric, differ in length, hold fewer than 2 shots,
+#'   or hold an `NA`, `NaN` or infinite value.
+#' @references
+#' Ballistipedia, <https://dbookstaber.github.io/ballistipedia/>, in particular "Closed Form
+#' Precision" (the Rayleigh estimates and the sigma estimator).
+#'
+#' mcgs, a Monte Carlo group-size tool, <https://github.com/lstange/mcgs>.
+#' @seealso [calculate_cep()] for the CEP alone, [confidence_ellipse()] for the group's shape.
+#' @examples
+#' # A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
+#' # point of aim (right and up are positive)
+#' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
+#' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
+#' d <- radial_dispersion(wind_drift = right, drop = up)
+#' d                         # every measured percentile is marked: 10 shots are too few
+#' d$rayleigh_r95            # inches: read this, not d$r95
+#' d$r50 == calculate_cep(right, up)
+#'
+#' # 400 simulated shots support R50, R90 and R95, but not R99 (that needs 1000)
+#' set.seed(1)
+#' big <- radial_dispersion(rnorm(400, sd = 0.3), rnorm(400, sd = 0.3))
+#' big$measured_supported
+#' c(measured = big$r95, rayleigh = big$rayleigh_r95)
+#'
+#' # The group with its R50 and R95 circles (Rayleigh) about its centre
+#' plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
+#' symbols(rep(d$center_x, 2), rep(d$center_y, 2),
+#'         circles = c(d$rayleigh_r50, d$rayleigh_r95), inches = FALSE, add = TRUE)
+#' @export
+radial_dispersion <- function(wind_drift, drop) {
+  .check_group_vectors("radial_dispersion()", wind_drift, drop)
+  res <- rust_radial_dispersion(as.double(wind_drift), as.double(drop))
+  class(res) <- c("ballistics_dispersion", class(res))
+  res
+}
+
+# Refuse a group that has no miss radii: each of `wind_drift` and `drop` must be a numeric
+# vector, one finite position per shot, equal in length, at least 2 shots. `fn` names the caller.
+.check_group_vectors <- function(fn, wind_drift, drop) {
+  vecs <- list(wind_drift = wind_drift, drop = drop)
+  for (nm in names(vecs)) {
+    if (!is.numeric(vecs[[nm]])) {
+      stop(sprintf("%s needs `%s` as a numeric vector, one position per shot; got %s.",
+                   fn, nm, class(vecs[[nm]])[1L]), call. = FALSE)
+    }
+  }
+  if (length(wind_drift) != length(drop)) {
+    stop(sprintf(paste0("%s: `wind_drift` has %d shots and `drop` has %d; give one position ",
+                        "per shot in each, in the same order."),
+                 fn, length(wind_drift), length(drop)), call. = FALSE)
+  }
+  if (length(wind_drift) < 2L) {
+    stop(sprintf(paste0("%s needs at least 2 shots to measure radii about their centre; ",
+                        "got %d."), fn, length(wind_drift)), call. = FALSE)
+  }
+  shots <- function(i) {
+    paste0(paste(utils::head(i, 5L), collapse = ", "), if (length(i) > 5L) ", ..." else "")
+  }
+  for (nm in names(vecs)) {
+    v <- vecs[[nm]]
+    na <- which(is.na(v) & !is.nan(v))
+    if (length(na) > 0L) {
+      stop(sprintf(paste0("%s: `%s` is NA at shot %s. A shot with no position has no radius: ",
+                          "leave it out of both `wind_drift` and `drop`."),
+                   fn, nm, shots(na)), call. = FALSE)
+    }
+    bad <- which(!is.finite(v))
+    if (length(bad) > 0L) {
+      stop(sprintf("%s: `%s` is %s at shot %s; every position must be a finite number.",
+                   fn, nm, format(v[bad[1L]]), shots(bad)), call. = FALSE)
+    }
+  }
+  invisible(NULL)
 }
 
 #' Subsample 2D Monte Carlo impact points for plotting

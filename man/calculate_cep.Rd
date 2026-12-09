@@ -27,6 +27,11 @@ accuracy: it is the same wherever the group lands.
 The inputs are the positions of the individual shots of ONE group on the target, one
 element per shot: holes measured on paper, or the \code{impacts} of \code{\link[=run_monte_carlo]{run_monte_carlo()}}. They
 are not a trajectory's drop and wind drift at a series of ranges.
+
+For the other miss radii of the same group (the mean radius, R90, R95 and R99) and their
+Rayleigh estimates, use \code{\link[=radial_dispersion]{radial_dispersion()}}. Its \code{r50} is this CEP, bit for bit. It also
+says when a group has too few shots for a measured radius: the CEP needs 20 shots to rest on
+10 beyond it, and on a smaller group the Rayleigh R50 is the steadier figure.
 }
 \examples{
 # A 10-shot group at 100 yd: each hole's position on the paper, in inches from the
@@ -38,4 +43,7 @@ calculate_cep(wind_drift = right, drop = up)   # inches: half the holes are this
 plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
 symbols(mean(right), mean(up), circles = calculate_cep(right, up),
         inches = FALSE, add = TRUE)
+}
+\seealso{
+\code{\link[=radial_dispersion]{radial_dispersion()}} for every miss radius of the group, measured and Rayleigh.
 }

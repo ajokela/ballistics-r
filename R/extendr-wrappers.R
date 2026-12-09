@@ -233,6 +233,8 @@ rust_calculate_cep <- function(wind_drift_values, drop_values) .Call(wrap__rust_
 
 rust_calculate_confidence_ellipse <- function(wind_drift_values, drop_values) .Call(wrap__rust_calculate_confidence_ellipse, wind_drift_values, drop_values)
 
+rust_radial_dispersion <- function(wind_drift_values, drop_values) .Call(wrap__rust_radial_dispersion, wind_drift_values, drop_values)
+
 rust_sample_points_for_visualization <- function(wind_drift_values, drop_values, max_points) .Call(wrap__rust_sample_points_for_visualization, wind_drift_values, drop_values, max_points)
 
 rust_mc_percentile <- function(sorted_values, p) .Call(wrap__rust_mc_percentile, sorted_values, p)

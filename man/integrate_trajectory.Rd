@@ -57,7 +57,9 @@ span). The engine's kernel has no Euler method, so \code{"Euler"} is an error; i
 silently ran RK45. For Euler steps, solve with \code{\link[=solve_trajectory]{solve_trajectory()}} and
 \code{use_rk4 = FALSE} in the inputs.}
 
-\item{tolerance}{Relative/absolute error tolerance for adaptive RK45.}
+\item{tolerance}{Error tolerance for adaptive RK45, dimensionless: each step's error in a
+state component is measured against \verb{1 + |value|}, so it acts as an absolute tolerance in
+that component's own unit (m or m/s) near zero and a relative one for large values.}
 
 \item{max_step}{Maximum integration step size (s).}
 }

@@ -781,7 +781,7 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'   `custom_drag_table` is given.
 #' @param mass Bullet mass (kg in metric, grains in imperial).
 #' @param diameter Bullet diameter (m in metric, inches in imperial).
-#' @param num_sims Monte Carlo trials per range (default 200).
+#' @param num_sims Monte Carlo trials per range, a whole number (a count; default 200).
 #' @param velocity_std Muzzle velocity SD (m/s metric, fps imperial). Default 0, off (the
 #'   CLI's `--velocity-std`: 1.0).
 #' @param angle_std SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
@@ -816,8 +816,8 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #'   0 or more) and `cd` (the drag coefficient, above 0). With it, the error-source columns
 #'   are unavailable (`attribution_unavailable` is `TRUE` on every row); `p_hit` is not
 #'   affected.
-#' @param cd_scale Multiplier on the whole drag curve of `custom_drag_table` (1 = no
-#'   change). It has no effect without a custom table.
+#' @param cd_scale Multiplier on the whole drag curve of `custom_drag_table`, dimensionless
+#'   (1 = no change). It has no effect without a custom table.
 #' @param cant Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
 #'   Not converted by `units`.
 #' @param sight_offset_lateral_m Sideways distance from bore to sight, in metres in both

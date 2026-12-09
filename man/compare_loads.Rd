@@ -62,15 +62,17 @@ velocity, energy and time do not change. \code{notes} names the table, as the CL
 }
 }}
 
-\item{zero_distance}{Zero distance for every load. Default 100.}
+\item{zero_distance}{Zero distance for every load: yards when \code{units = "imperial"}, metres
+when \code{"metric"}. Default 100.}
 
-\item{start}{First range of the table. Default 100.}
+\item{start}{First range of the table, in yards (imperial) or metres (metric). Default 100.}
 
-\item{end}{Last range of the table. Default 1000.}
+\item{end}{Last range of the table, in yards (imperial) or metres (metric). Default 1000.}
 
-\item{step}{Spacing of the ranges, from 0.001 to 100000. Default 100.}
+\item{step}{Spacing of the ranges, in yards (imperial) or metres (metric), from 0.001 to
+100000. Default 100.}
 
-\item{wind_speed}{Wind speed. Default 0 (no wind).}
+\item{wind_speed}{Wind speed: mph (imperial) or m/s (metric). Default 0 (no wind).}
 
 \item{wind_direction}{The direction the wind blows FROM, in degrees (not radians):
 0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Default 90.}
@@ -92,12 +94,14 @@ otherwise. Default \code{NULL}.}
 and below 1.5 (not a percentage): the number printed is the true angle divided by it.
 Default 1 (the turret moves exactly what it says).}
 
-\item{sight_height}{Height of the sight above the bore. Default 2 inches if \code{units} is
-\code{"imperial"}, 50 mm if \code{"metric"}.}
+\item{sight_height}{Height of the sight above the bore: inches (imperial) or millimetres
+(metric). Default 2 inches if \code{units} is \code{"imperial"}, 50 mm if \code{"metric"}.}
 
-\item{temperature}{Air temperature. Default \code{NULL}: 59 F (15 C).}
+\item{temperature}{Air temperature: degrees F (imperial) or C (metric). Default \code{NULL}:
+59 F (15 C).}
 
-\item{pressure}{Air pressure. Station pressure (the barometer reading at the site)
+\item{pressure}{Air pressure: inHg (imperial) or hPa (metric). Station pressure (the
+barometer reading at the site)
 unless \code{pressure_type} says otherwise. Default \code{NULL}: 1013.25 hPa (29.9213 inHg). A
 temperature or pressure you give flies as given at \code{altitude}; if you omit it, the
 standard atmosphere at \code{altitude} is used.}
@@ -108,7 +112,8 @@ station pressure using \code{altitude}).}
 
 \item{humidity}{Relative humidity, a percentage from 0 to 100. Default \code{NULL}: 50.}
 
-\item{altitude}{Site altitude above sea level. Default \code{NULL}: 0.}
+\item{altitude}{Site altitude above sea level: feet (imperial) or metres (metric).
+Default \code{NULL}: 0.}
 
 \item{units}{\code{"metric"} (the default) or \code{"imperial"}. It selects the unit of every
 number in the table above.}

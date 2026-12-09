@@ -7,7 +7,8 @@
 interpolate_powder_curve(curve, temps_c)
 }
 \arguments{
-\item{curve}{2-column \code{data.frame} or matrix of \verb{(temperature_c, velocity_mps)}.}
+\item{curve}{2-column \code{data.frame} or matrix of \verb{(temperature_c, velocity_mps)}: powder
+temperatures in degrees Celsius and muzzle velocities in m/s.}
 
 \item{temps_c}{Numeric vector of query temperatures in Celsius.}
 }

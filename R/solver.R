@@ -829,7 +829,8 @@ estimate_bc <- function(velocity,
 
 #' Interpolate a measured powder temperature-to-velocity curve
 #'
-#' @param curve 2-column `data.frame` or matrix of `(temperature_c, velocity_mps)`.
+#' @param curve 2-column `data.frame` or matrix of `(temperature_c, velocity_mps)`: powder
+#'   temperatures in degrees Celsius and muzzle velocities in m/s.
 #' @param temps_c Numeric vector of query temperatures in Celsius.
 #' @return Numeric vector of interpolated muzzle velocities (m/s), linear between the curve's
 #'   points. Outside the curve the velocity at its nearest end is returned (no extrapolation),
@@ -880,8 +881,9 @@ parse_powder_sweep <- function(spec) {
 #'   1 fps per degree F, as the CLI.
 #' @param powder_ref_temp_c Reference powder temperature (C). Default 21.1111, which is 70 F,
 #'   as the CLI.
-#' @param powder_temp_curve Optional 2-column `(temp_c, velocity_mps)` curve. When given it
-#'   replaces the linear model.
+#' @param powder_temp_curve Optional 2-column `(temp_c, velocity_mps)` curve: powder
+#'   temperatures in degrees Celsius and muzzle velocities in m/s. When given it replaces the
+#'   linear model.
 #' @param powder_curve_temp_c Optional explicit powder temperature (C) for curve lookup.
 #' @return Adjusted muzzle velocity in m/s.
 #' @examples
@@ -1052,7 +1054,9 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'   span). The engine's kernel has no Euler method, so `"Euler"` is an error; in 0.52.0 it
 #'   silently ran RK45. For Euler steps, solve with [solve_trajectory()] and
 #'   `use_rk4 = FALSE` in the inputs.
-#' @param tolerance Relative/absolute error tolerance for adaptive RK45.
+#' @param tolerance Error tolerance for adaptive RK45, dimensionless: each step's error in a
+#'   state component is measured against `1 + |value|`, so it acts as an absolute tolerance in
+#'   that component's own unit (m or m/s) near zero and a relative one for large values.
 #' @param max_step Maximum integration step size (s).
 #' @return A `data.frame` with columns `t` (s), `x`, `y`, `z` (m) and `vx`, `vy`, `vz` (m/s),
 #'   one row per saved state, the launch state first. The flight ends at `t_span[2]`, when the

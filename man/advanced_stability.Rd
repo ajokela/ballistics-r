@@ -31,7 +31,8 @@ advanced_stability(
 \item{air_density_kg_m3}{Air density, in kg/m^3. It carries all the weather effect, so pass the
 density for your temperature and pressure.}
 
-\item{temperature_k}{Ignored by the engine's model; kept for compatibility.}
+\item{temperature_k}{Air temperature, in kelvin. Ignored by the engine's model; kept for
+compatibility.}
 
 \item{bullet_type}{Bullet type: \code{"match"} (or \code{"bthp"}), \code{"vld"} (or \code{"very_low_drag"}),
 \code{"hybrid"} or \code{"hunting"}. Any other name is an error.}

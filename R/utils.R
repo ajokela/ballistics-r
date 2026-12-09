@@ -119,7 +119,9 @@ ballistics_constants <- function() {
 #' `temperature_delta` is a temperature DIFFERENCE (for example a powder sensitivity step), so it
 #' has no 32 degree offset: 10 degrees Fahrenheit is 5.56 degrees Celsius.
 #'
-#' @param value Numeric vector of values to convert. `NA` stays `NA`.
+#' @param value Numeric vector of values to convert, in the unit `quantity`, `direction` and
+#'   `units` name: the `units` column's unit for `"to_metric"`, the internal unit for
+#'   `"from_metric"` (see the table above). `NA` stays `NA`.
 #' @param quantity One of `"velocity"`, `"mass"`, `"distance"`, `"diameter"`,
 #'   `"sight_height"`, `"wind"`, `"temperature"`, `"temperature_delta"`,
 #'   `"pressure"`, `"altitude"`.

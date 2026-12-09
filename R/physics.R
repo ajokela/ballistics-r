@@ -1071,7 +1071,7 @@ brent_root_find <- function(f, a, b, x_tolerance = 1e-8, max_iterations = 100) {
   rust_brent_root_find(f, a, b, x_tolerance, max_iterations)
 }
 
-#' Powder-temperature-adjusted muzzle velocity from `BallisticInputs`
+#' Adjusted muzzle velocity: the muzzle velocity corrected for powder temperature
 #'
 #' Muzzle velocity corrected for how hot or cold the powder is. The result is
 #' `muzzle_velocity + powder_temp_sensitivity * (temperature - powder_temp)` when
@@ -1154,8 +1154,9 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #'   `temperature`, or the standard value at its `altitude`), or 15 °C if it names none.
 #' @param pressure_hpa Absolute station pressure, in hPa. Left out, the air `inputs` names (its
 #'   `pressure`, or the standard value at its `altitude`), or 1013.25 hPa if it names none.
-#' @param density_ratio Ignored: the engine's Miller correction reads only the temperature and
-#'   pressure. Kept for compatibility.
+#' @param density_ratio Air density over the standard sea-level density, dimensionless.
+#'   Ignored: the engine's Miller correction reads only the temperature and pressure. Kept for
+#'   compatibility.
 #' @return Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 #' @examples
 #' # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
@@ -1248,7 +1249,8 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
 #' @param length_inches Total bullet length, in inches.
 #' @param air_density_kg_m3 Air density, in kg/m^3. It carries all the weather effect, so pass the
 #'   density for your temperature and pressure.
-#' @param temperature_k Ignored by the engine's model; kept for compatibility.
+#' @param temperature_k Air temperature, in kelvin. Ignored by the engine's model; kept for
+#'   compatibility.
 #' @param bullet_type Bullet type: `"match"` (or `"bthp"`), `"vld"` (or `"very_low_drag"`),
 #'   `"hybrid"` or `"hunting"`. Any other name is an error.
 #' @param has_boat_tail Logical; the bullet has a boat tail.

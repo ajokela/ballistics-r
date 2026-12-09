@@ -49,7 +49,7 @@ be given with it: a BC without its drag model is an error. Not used when
 
 \item{diameter}{Bullet diameter (m in metric, inches in imperial).}
 
-\item{num_sims}{Monte Carlo trials per range (default 200).}
+\item{num_sims}{Monte Carlo trials per range, a whole number (a count; default 200).}
 
 \item{velocity_std}{Muzzle velocity SD (m/s metric, fps imperial). Default 0, off (the
 CLI's \code{--velocity-std}: 1.0).}
@@ -102,8 +102,8 @@ given.}
 are unavailable (\code{attribution_unavailable} is \code{TRUE} on every row); \code{p_hit} is not
 affected.}
 
-\item{cd_scale}{Multiplier on the whole drag curve of \code{custom_drag_table} (1 = no
-change). It has no effect without a custom table.}
+\item{cd_scale}{Multiplier on the whole drag curve of \code{custom_drag_table}, dimensionless
+(1 = no change). It has no effect without a custom table.}
 
 \item{cant}{Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
 Not converted by \code{units}.}

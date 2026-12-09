@@ -31,8 +31,9 @@ here). Fields used:
 \item{pressure_hpa}{Absolute station pressure, in hPa. Left out, the air \code{inputs} names (its
 \code{pressure}, or the standard value at its \code{altitude}), or 1013.25 hPa if it names none.}
 
-\item{density_ratio}{Ignored: the engine's Miller correction reads only the temperature and
-pressure. Kept for compatibility.}
+\item{density_ratio}{Air density over the standard sea-level density, dimensionless.
+Ignored: the engine's Miller correction reads only the temperature and pressure. Kept for
+compatibility.}
 }
 \value{
 Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.

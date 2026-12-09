@@ -13,7 +13,9 @@ unit_convert(
 )
 }
 \arguments{
-\item{value}{Numeric vector of values to convert. \code{NA} stays \code{NA}.}
+\item{value}{Numeric vector of values to convert, in the unit \code{quantity}, \code{direction} and
+\code{units} name: the \code{units} column's unit for \code{"to_metric"}, the internal unit for
+\code{"from_metric"} (see the table above). \code{NA} stays \code{NA}.}
 
 \item{quantity}{One of \code{"velocity"}, \code{"mass"}, \code{"distance"}, \code{"diameter"},
 \code{"sight_height"}, \code{"wind"}, \code{"temperature"}, \code{"temperature_delta"},

@@ -30,8 +30,9 @@ curve is given).}
 \item{powder_ref_temp_c}{Reference powder temperature (C). Default 21.1111, which is 70 F,
 as the CLI.}
 
-\item{powder_temp_curve}{Optional 2-column \verb{(temp_c, velocity_mps)} curve. When given it
-replaces the linear model.}
+\item{powder_temp_curve}{Optional 2-column \verb{(temp_c, velocity_mps)} curve: powder
+temperatures in degrees Celsius and muzzle velocities in m/s. When given it replaces the
+linear model.}
 
 \item{powder_curve_temp_c}{Optional explicit powder temperature (C) for curve lookup.}
 }

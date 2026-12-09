@@ -255,6 +255,21 @@ CLI prints for the same shot where it has the command.
   downrange and 16.478 m/s across, where 0.52.0 gave the logarithmic 15.863 m/s across at
   every height. See "Newly erroring calls" for what it refuses.
 
+## Help pages
+
+- `adjusted_muzzle_velocity()`'s title names it: "Adjusted muzzle velocity: the muzzle
+  velocity corrected for powder temperature".
+- Every exported function's help page was checked against "Writing R Extensions": each has a
+  `\value` section and documents every argument, and each numeric argument now states its
+  unit or that it has none. Thirteen did not and now do: `compare_loads()`'s
+  `zero_distance`, `start`, `end`, `step`, `wind_speed`, `temperature` and `altitude` (yards
+  or metres, mph or m/s, F or C, feet or metres; its `sight_height` and `pressure` say theirs
+  outright too), `compute_wez()`'s `num_sims` (a count) and `cd_scale` (dimensionless),
+  `integrate_trajectory()`'s `tolerance`, `unit_convert()`'s `value`,
+  `stability_coefficient()`'s `density_ratio` and `advanced_stability()`'s `temperature_k`.
+  The powder-curve arguments of `interpolate_powder_curve()` and `resolve_powder_velocity()`
+  spell out the units their column names carry.
+
 ## Vignettes
 
 - **new** "Is this rifle system precise?" (`vignette("rifle-system")`) judges or designs a

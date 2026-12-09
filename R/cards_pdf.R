@@ -676,11 +676,13 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'       `data.frame` of `mach` and `dsf` (see [dsf_table()]). Every drop of the load is
 #'       scaled by the factor at its Mach, as [apply_dsf_trajectory()] does; drift,
 #'       velocity, energy and time do not change. `notes` names the table, as the CLI does.
-#' @param zero_distance Zero distance for every load. Default 100.
-#' @param start First range of the table. Default 100.
-#' @param end Last range of the table. Default 1000.
-#' @param step Spacing of the ranges, from 0.001 to 100000. Default 100.
-#' @param wind_speed Wind speed. Default 0 (no wind).
+#' @param zero_distance Zero distance for every load: yards when `units = "imperial"`, metres
+#'   when `"metric"`. Default 100.
+#' @param start First range of the table, in yards (imperial) or metres (metric). Default 100.
+#' @param end Last range of the table, in yards (imperial) or metres (metric). Default 1000.
+#' @param step Spacing of the ranges, in yards (imperial) or metres (metric), from 0.001 to
+#'   100000. Default 100.
+#' @param wind_speed Wind speed: mph (imperial) or m/s (metric). Default 0 (no wind).
 #' @param wind_direction The direction the wind blows FROM, in degrees (not radians):
 #'   0 = headwind, 90 = from the right, 180 = tailwind, 270 = from the left. Default 90.
 #' @param adjustment_unit The unit of the Drop column: `"mil"` (the default), `"moa"`,
@@ -695,10 +697,12 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #' @param elevation_cf,windage_cf The scope's tracking correction factors, a ratio above 0.5
 #'   and below 1.5 (not a percentage): the number printed is the true angle divided by it.
 #'   Default 1 (the turret moves exactly what it says).
-#' @param sight_height Height of the sight above the bore. Default 2 inches if `units` is
-#'   `"imperial"`, 50 mm if `"metric"`.
-#' @param temperature Air temperature. Default `NULL`: 59 F (15 C).
-#' @param pressure Air pressure. Station pressure (the barometer reading at the site)
+#' @param sight_height Height of the sight above the bore: inches (imperial) or millimetres
+#'   (metric). Default 2 inches if `units` is `"imperial"`, 50 mm if `"metric"`.
+#' @param temperature Air temperature: degrees F (imperial) or C (metric). Default `NULL`:
+#'   59 F (15 C).
+#' @param pressure Air pressure: inHg (imperial) or hPa (metric). Station pressure (the
+#'   barometer reading at the site)
 #'   unless `pressure_type` says otherwise. Default `NULL`: 1013.25 hPa (29.9213 inHg). A
 #'   temperature or pressure you give flies as given at `altitude`; if you omit it, the
 #'   standard atmosphere at `altitude` is used.
@@ -706,7 +710,8 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'   pressure reduced to sea level, as an airport reports it, which is converted to the
 #'   station pressure using `altitude`).
 #' @param humidity Relative humidity, a percentage from 0 to 100. Default `NULL`: 50.
-#' @param altitude Site altitude above sea level. Default `NULL`: 0.
+#' @param altitude Site altitude above sea level: feet (imperial) or metres (metric).
+#'   Default `NULL`: 0.
 #' @param units `"metric"` (the default) or `"imperial"`. It selects the unit of every
 #'   number in the table above.
 #' @param format `"table"` (the default; a text table with Drop, Drift and Velocity for each

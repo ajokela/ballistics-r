@@ -2,7 +2,7 @@
 % Please edit documentation in R/physics.R
 \name{adjusted_muzzle_velocity}
 \alias{adjusted_muzzle_velocity}
-\title{Powder-temperature-adjusted muzzle velocity from \code{BallisticInputs}}
+\title{Adjusted muzzle velocity: the muzzle velocity corrected for powder temperature}
 \usage{
 adjusted_muzzle_velocity(inputs = ballistic_inputs())
 }

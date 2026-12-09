@@ -7,7 +7,9 @@ use ballistics_engine::card::{
     self, AdaptiveBudget, AdaptiveRequest, CardAdjustmentUnit, CardRow,
 };
 use ballistics_engine::card_service::{self, CardRequestV1, StoredCardV1};
-use ballistics_engine::hold_curve::{HoldCurve, HoldCurveLoad, HoldPoint, MarkToRangeOutcome};
+use ballistics_engine::hold_curve::{
+    HoldCurve, HoldCurveLoad, HoldPoint, LoadDrag, MarkToRangeOutcome,
+};
 use ballistics_engine::pdf_dope_card::{self, DopeCardConfig, FontSizePreset, RangeUnit};
 use ballistics_engine::terminal_commands::{
     self, CommandFormat, CompareLoad, CompareRequest, FlownStation, StabilityRequest,
@@ -622,8 +624,13 @@ fn rust_terminal_compare(
                 mass,
                 velocity,
                 diameter,
-                bc_segments_data,
-                custom_drag_table,
+                // As 0.52.0 flew it: the given schedule (flown when given) and drag table, the
+                // ICAO BC reference, no DSF table.
+                drag: LoadDrag {
+                    bc_segments: bc_segments_data,
+                    drag_table: custom_drag_table,
+                    ..LoadDrag::default()
+                },
                 air: None,
             });
         }
@@ -696,6 +703,9 @@ fn rust_terminal_stability(
         temperature,
         pressure,
         altitude,
+        // stability_report() always passes a temperature and a pressure (its defaults are the
+        // standard 59 F / 29.92 inHg, 15 C / 1013.25 hPa), so both fly as given, as in 0.52.0.
+        presence: StationAtmospherePresence::BOTH,
     };
     terminal_commands::stability(req, u, fmt).map_err(|e| err_msg(e.to_string()))
 }

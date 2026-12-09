@@ -9,10 +9,12 @@ test_that("ekman_spiral flies the latitude: the log wind low down, turned above 
   # Below the surface layer's top the Ekman wind is the logarithmic one, at either latitude.
   expect_identical(at(100, "ekman_spiral", latitude_deg = 45), at(100, "logarithmic"))
   expect_identical(at(100, "ekman_spiral", latitude_deg = -45), at(100, "logarithmic"))
-  expect_equal(at(100, "logarithmic")[3], -13.989355588856867, tolerance = 1e-15)
+  # Pinned to 1e-9, not the last bit: these winds pass through log and exp, and each OS's
+  # libm rounds those differently in the last place (Linux gave ...91489 for the 0.443 below).
+  expect_equal(at(100, "logarithmic")[3], -13.989355588856867, tolerance = 1e-9)
   # 300 m up it has turned (a downrange part) and strengthened past the logarithmic wind.
   ek <- at(300, "ekman_spiral", latitude_deg = 45)
-  expect_equal(ek, c(0.44334133650914553, 0, -16.477882916703013), tolerance = 1e-15)
+  expect_equal(ek, c(0.44334133650914553, 0, -16.477882916703013), tolerance = 1e-9)
   expect_lt(ek[3], at(300, "logarithmic")[3])
   # It turns the other way in the southern hemisphere.
   south <- at(300, "ekman_spiral", latitude_deg = -45)

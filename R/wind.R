@@ -404,9 +404,10 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 
 #' Compute the 3D wind vector at a 3D projectile position with optional wind shear
 #'
-#' The wind at one point of the bullet's path: the segment that covers the downrange
-#' distance `x`, optionally strengthened for height by the boundary-layer ratio of
-#' [boundary_layer_speed_ratio()]. Beyond the last segment the wind is `c(0, 0, 0)`.
+#' The wind at one point of the bullet's path, as the trajectory solvers fly it (engine
+#' 0.53.0's `try_get_wind_at_position`): the segment that covers the downrange distance `x`,
+#' changed for height by the wind shear model. Beyond the last segment the wind is
+#' `c(0, 0, 0)`.
 #'
 #' @param position A numeric vector `c(x, y, z)` in metres: `x` the distance downrange (it
 #'   picks the segment: a segment applies up to, but not including, its `until_m`), `y` the
@@ -414,29 +415,42 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 #'   right (not used).
 #' @param wind_segments Wind segments (`speed_kmh`, `angle_deg`, `until_m`, optional
 #'   `vertical_mps`); see [wind_segments].
-#' @param enable_wind_shear Logical. If `TRUE`, the horizontal wind is multiplied by the
-#'   boundary-layer ratio at height `y` (plus an assumed 1.5 m for the bore's height above
-#'   the ground; never less than 1). The vertical wind is not scaled. Default `FALSE`.
+#' @param enable_wind_shear Logical. If `TRUE`, the horizontal wind is changed for height by
+#'   `wind_shear_model` at height `y` plus an assumed 1.5 m for the bore's height above the
+#'   ground. The vertical wind is not changed. Default `FALSE`.
 #' @param wind_shear_model Model name: `"logarithmic"` (or `"log"`), `"power_law"` (or
 #'   `"power-law"`, `"powerlaw"`, `"power"`, `"exponential"`), `"ekman_spiral"` (or
 #'   `"ekman-spiral"`, `"ekmanspiral"`, `"ekman"`), `"custom_layers"` (or `"custom-layers"`,
 #'   `"customlayers"`, `"custom"`) or `"none"`, any case: every name the CLI's
-#'   `--wind-shear-model` takes, and a few more. Any other name is an error (the engine
-#'   itself would fly it as no shear). `"logarithmic"` and `"power_law"` scale the wind.
-#'   This function takes no latitude and no layers, so `"ekman_spiral"` gives the Ekman
-#'   model's surface layer, the `"logarithmic"` wind, at every height: that is the model's
-#'   wind up to the top of its surface layer (104.5 m above the ground for a 10 mph wind at
-#'   45 degrees), but above it the model turns and strengthens the wind, which this function
-#'   does not; [wind_shear_at_altitude()] or [wind_shear_sock_vector()] with a profile's
-#'   `latitude_deg` gives it, as the solvers fly it. `"custom_layers"` and `"none"` leave the
-#'   wind as the segment gives it ([wind_shear_at_altitude()] gives a layered wind).
-#'   Used only when `enable_wind_shear` is `TRUE`, but the name is checked either way.
+#'   `--wind-shear-model` takes, and a few more. Any other name is an error, in the engine's
+#'   words, whether or not the shear is on. Used only when `enable_wind_shear` is `TRUE`:
+#'   * `"logarithmic"` and `"power_law"` scale the wind by the boundary-layer ratio of
+#'     [boundary_layer_speed_ratio()], never below the entered wind.
+#'   * `"ekman_spiral"` needs `latitude_deg`. Up to the top of its surface layer (104.5 m above
+#'     the ground for a 10 mph wind at 45 degrees) it is the `"logarithmic"` wind; above, it
+#'     turns and strengthens the wind toward the geostrophic wind, as the solvers fly it.
+#'   * `"custom_layers"` needs `wind_layers` and replaces the horizontal wind with theirs,
+#'     interpolated at the height; the segments must then be calm (speed 0), as the layers
+#'     are the wind.
+#'   * `"none"` leaves the wind as the segment gives it.
 #' @param shooter_altitude_m Site altitude above sea level, in metres. It is accepted but
 #'   not used: the shear depends on the height above the ground, not above sea level.
+#' @param latitude_deg The shooter's latitude, in degrees (north positive, -90 to 90), for
+#'   `"ekman_spiral"`, which needs it at least 5 degrees from the equator: the turn of the
+#'   wind follows from the Coriolis parameter there. Default `NULL`. Not read by the other
+#'   models.
+#' @param wind_layers The winds by height `"custom_layers"` flies: a `data.frame` with the
+#'   columns `altitude_m` (metres above the ground), `speed_mps` (m/s) and `direction_deg`
+#'   (degrees the wind blows FROM: 0 = headwind, 90 = from the right), one row per layer, as
+#'   [fast_integrate()]'s `params$wind_layers`. Default `NULL`. Layers with another model, or
+#'   with the shear off, are an error.
 #' @return A numeric vector `c(x, y, z)`, the velocity of the air in m/s: `x` downrange
 #'   (negative is a headwind), `y` up (the segment's `vertical_mps`), `z` to the right
 #'   (negative is air moving left, a wind from the right). A 10 m/s wind from the right is
-#'   `c(0, 0, -10)`.
+#'   `c(0, 0, -10)`. It is an error, in the engine's words, when the model cannot be flown as
+#'   asked: `"ekman_spiral"` without a latitude (or within 5 degrees of the equator),
+#'   `"custom_layers"` without valid layers or beside a segment that blows, or layers with
+#'   another model.
 #' @examples
 #' # 10 mph from the right out to 500 yd, then 5 mph from the left out to 1100 yd
 #' segs <- data.frame(speed_kmh = c(10, 5) * 1.609344, angle_deg = c(90, 270),
@@ -446,15 +460,26 @@ wind_shear_at_altitude <- function(profile, altitudes_m) {
 #' round(wind_at_position(c(1200, 0, 0), segs), 3)   # past the last segment: calm
 #' # 10 m above the muzzle, with the logarithmic shear
 #' round(wind_at_position(c(300, 10, 0), segs, enable_wind_shear = TRUE), 3)
+#' # 300 m above the muzzle at 45 degrees north: the Ekman wind has turned and strengthened
+#' round(wind_at_position(c(300, 300, 0), segs, enable_wind_shear = TRUE,
+#'                        wind_shear_model = "ekman_spiral", latitude_deg = 45), 3)
+#' # Layers by height over calm segments
+#' calm <- data.frame(speed_kmh = 0, angle_deg = 0, until_m = 2000)
+#' layers <- data.frame(altitude_m = c(0, 50), speed_mps = c(2, 6), direction_deg = 90)
+#' wind_at_position(c(300, 23.5, 0), calm, enable_wind_shear = TRUE,
+#'                  wind_shear_model = "custom_layers", wind_layers = layers)
 #' @export
 wind_at_position <- function(position,
                              wind_segments,
                              enable_wind_shear = FALSE,
                              wind_shear_model = "logarithmic",
-                             shooter_altitude_m = 0) {
+                             shooter_altitude_m = 0,
+                             latitude_deg = NULL,
+                             wind_layers = NULL) {
   rust_wind_at_position(
     as.double(position), wind_segments, isTRUE(enable_wind_shear),
-    wind_shear_model, shooter_altitude_m
+    wind_shear_model, shooter_altitude_m,
+    if (is.null(latitude_deg)) NULL else as.double(latitude_deg), wind_layers
   )
 }
 

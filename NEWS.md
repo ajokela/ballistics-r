@@ -12,6 +12,14 @@
   and returned RK45's rows under the name Euler. For Euler steps, solve with
   `solve_trajectory()` and `use_rk4 = FALSE` in the inputs. The methods are now `"RK45"` (the
   default) and `"RK4"`.
+- `wind_at_position()` gives the wind the trajectory solvers fly (engine 0.53.0's
+  `try_get_wind_at_position()`), so a shear it cannot fly stops, in the engine's words:
+  `"ekman_spiral"` without the new `latitude_deg` ("wind shear model ekman_spiral needs the
+  latitude: ..."; 0.52.0 gave the logarithmic wind at every height), `"custom_layers"`
+  without the new `wind_layers` ("... needs at least one wind layer; set wind_layers"; 0.52.0
+  gave the segment's wind), and layers beside a segment that blows or with another model. An
+  unknown model name is still an error, now in the engine's words: "unknown wind shear model
+  'garbage': the models are none, logarithmic, power_law, ekman_spiral and custom_layers".
 
 ## Renamed arguments
 
@@ -61,7 +69,9 @@ CLI prints for the same shot where it has the command.
   to 600 yd for 168 gr G1 0.475 at 2700 ft/s goes from 0.847055138 to 0.847055124 s, and
   `unit_convert(1013.25, "pressure", "from_metric", "imperial")` from 29.9212436 to
   29.9212556 inHg. A dope card PDF given no pressure heads its standard air with DA 0 ft,
-  where it read DA 1 ft.
+  where it read DA 1 ft. A wind segment's `speed_kmh` is converted at exactly 1/3.6 m/s per
+  km/h where the integration kernel used 0.2777778: a 36 km/h segment is 10 m/s in
+  `wind_at_position()`, where it was 10.0000008.
 - **changed** `integrate_trajectory(method = "RK45")`'s last row is the state the flight
   ended in, at `t_span[2]` or below `ground_threshold` (engine 0.53.0). It was the last row
   saved every `target_distance_m / 50`: for a G1 0.475 bullet launched at 823 m/s and flown
@@ -235,6 +245,15 @@ CLI prints for the same shot where it has the command.
   its error, as the CLI prints it. It is a separate function so `calculate_lead()` keeps
   returning one list. Every row matches the CLI's to the digits it prints: in 1/4 MOA clicks
   the 100 to 600 yd leads of the load above are 39, 41, 42, 44, 46 and 47 clicks.
+
+## Wind
+
+- **new** `wind_at_position()` takes `latitude_deg`, for `"ekman_spiral"`, and `wind_layers`,
+  for `"custom_layers"` (a `data.frame` of `altitude_m`, `speed_mps` and `direction_deg`, as
+  `fast_integrate()`'s `params$wind_layers`). It gives the wind the solvers fly: 300 m above
+  the muzzle at 45 degrees north, a 10 m/s crosswind from a segment is turned to 0.443 m/s
+  downrange and 16.478 m/s across, where 0.52.0 gave the logarithmic 15.863 m/s across at
+  every height. See "Newly erroring calls" for what it refuses.
 
 ## Vignettes
 

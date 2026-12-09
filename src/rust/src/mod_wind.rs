@@ -414,6 +414,11 @@ fn rust_wind_shear_at_altitude(profile: Robj, altitudes_m: Doubles) -> Result<Ro
     )
 }
 
+/// The wind a trajectory solver flies at `position` (engine 0.53.0's checked
+/// `try_get_wind_at_position`): `ekman_spiral` turns and strengthens it at `latitude_deg`,
+/// `custom_layers` flies `wind_layers`. A name this package spells (`"log"`, `"power"`, ...)
+/// is read as its model; any other is refused in the engine's words, with shear on or off,
+/// as this function always refused it. `shooter_altitude_m` is not read, as before.
 #[extendr]
 fn rust_wind_at_position(
     position: Robj,
@@ -421,17 +426,35 @@ fn rust_wind_at_position(
     enable_wind_shear: bool,
     wind_shear_model: &str,
     shooter_altitude_m: f64,
+    latitude_deg: Nullable<f64>,
+    wind_layers: Robj,
 ) -> Result<Vec<f64>> {
+    let _ = shooter_altitude_m;
     let p = get_vec3(&position, "position")?;
     let segs = parse_wind_segments(&wind_segments)?;
-    let model = canonical_wind_shear_model(wind_shear_model)?;
-    let v = wind_shear::get_wind_at_position(
+    let model = match canonical_wind_shear_model(wind_shear_model) {
+        Ok(model) => model,
+        Err(_) => {
+            return Err(err_msg(
+                wind_shear::WindShearError::UnknownModel(wind_shear_model.to_string()).to_string(),
+            ))
+        }
+    };
+    let layers = parse_wind_layer_columns(
+        &wind_layers,
+        "wind_layers",
+        ["altitude_m", "speed_mps", "direction_deg"],
+        false,
+    )?;
+    let v = wind_shear::try_get_wind_at_position(
         &p,
         &segs,
         enable_wind_shear,
         &model,
-        shooter_altitude_m,
-    );
+        opt_f64(latitude_deg),
+        &layers,
+    )
+    .map_err(|e| err_msg(e.to_string()))?;
     Ok(vec![v.x, v.y, v.z])
 }
 

@@ -83,7 +83,7 @@ rust_boundary_layer_speed_ratio <- function(height_rel_launch_m, model) .Call(wr
 
 rust_wind_shear_at_altitude <- function(profile, altitudes_m) .Call(wrap__rust_wind_shear_at_altitude, profile, altitudes_m)
 
-rust_wind_at_position <- function(position, wind_segments, enable_wind_shear, wind_shear_model, shooter_altitude_m) .Call(wrap__rust_wind_at_position, position, wind_segments, enable_wind_shear, wind_shear_model, shooter_altitude_m)
+rust_wind_at_position <- function(position, wind_segments, enable_wind_shear, wind_shear_model, shooter_altitude_m, latitude_deg, wind_layers) .Call(wrap__rust_wind_at_position, position, wind_segments, enable_wind_shear, wind_shear_model, shooter_altitude_m, latitude_deg, wind_layers)
 
 rust_wind_shear_sock_vector <- function(segments_mps, shear_profile, shooter_altitude_m, position) .Call(wrap__rust_wind_shear_sock_vector, segments_mps, shear_profile, shooter_altitude_m, position)
 

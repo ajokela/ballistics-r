@@ -9,7 +9,9 @@ wind_at_position(
   wind_segments,
   enable_wind_shear = FALSE,
   wind_shear_model = "logarithmic",
-  shooter_altitude_m = 0
+  shooter_altitude_m = 0,
+  latitude_deg = NULL,
+  wind_layers = NULL
 )
 }
 \arguments{
@@ -21,38 +23,56 @@ right (not used).}
 \item{wind_segments}{Wind segments (\code{speed_kmh}, \code{angle_deg}, \code{until_m}, optional
 \code{vertical_mps}); see \link{wind_segments}.}
 
-\item{enable_wind_shear}{Logical. If \code{TRUE}, the horizontal wind is multiplied by the
-boundary-layer ratio at height \code{y} (plus an assumed 1.5 m for the bore's height above
-the ground; never less than 1). The vertical wind is not scaled. Default \code{FALSE}.}
+\item{enable_wind_shear}{Logical. If \code{TRUE}, the horizontal wind is changed for height by
+\code{wind_shear_model} at height \code{y} plus an assumed 1.5 m for the bore's height above the
+ground. The vertical wind is not changed. Default \code{FALSE}.}
 
 \item{wind_shear_model}{Model name: \code{"logarithmic"} (or \code{"log"}), \code{"power_law"} (or
 \code{"power-law"}, \code{"powerlaw"}, \code{"power"}, \code{"exponential"}), \code{"ekman_spiral"} (or
 \code{"ekman-spiral"}, \code{"ekmanspiral"}, \code{"ekman"}), \code{"custom_layers"} (or \code{"custom-layers"},
 \code{"customlayers"}, \code{"custom"}) or \code{"none"}, any case: every name the CLI's
-\code{--wind-shear-model} takes, and a few more. Any other name is an error (the engine
-itself would fly it as no shear). \code{"logarithmic"} and \code{"power_law"} scale the wind.
-This function takes no latitude and no layers, so \code{"ekman_spiral"} gives the Ekman
-model's surface layer, the \code{"logarithmic"} wind, at every height: that is the model's
-wind up to the top of its surface layer (104.5 m above the ground for a 10 mph wind at
-45 degrees), but above it the model turns and strengthens the wind, which this function
-does not; \code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}} or \code{\link[=wind_shear_sock_vector]{wind_shear_sock_vector()}} with a profile's
-\code{latitude_deg} gives it, as the solvers fly it. \code{"custom_layers"} and \code{"none"} leave the
-wind as the segment gives it (\code{\link[=wind_shear_at_altitude]{wind_shear_at_altitude()}} gives a layered wind).
-Used only when \code{enable_wind_shear} is \code{TRUE}, but the name is checked either way.}
+\code{--wind-shear-model} takes, and a few more. Any other name is an error, in the engine's
+words, whether or not the shear is on. Used only when \code{enable_wind_shear} is \code{TRUE}:
+\itemize{
+\item \code{"logarithmic"} and \code{"power_law"} scale the wind by the boundary-layer ratio of
+\code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}, never below the entered wind.
+\item \code{"ekman_spiral"} needs \code{latitude_deg}. Up to the top of its surface layer (104.5 m above
+the ground for a 10 mph wind at 45 degrees) it is the \code{"logarithmic"} wind; above, it
+turns and strengthens the wind toward the geostrophic wind, as the solvers fly it.
+\item \code{"custom_layers"} needs \code{wind_layers} and replaces the horizontal wind with theirs,
+interpolated at the height; the segments must then be calm (speed 0), as the layers
+are the wind.
+\item \code{"none"} leaves the wind as the segment gives it.
+}}
 
 \item{shooter_altitude_m}{Site altitude above sea level, in metres. It is accepted but
 not used: the shear depends on the height above the ground, not above sea level.}
+
+\item{latitude_deg}{The shooter's latitude, in degrees (north positive, -90 to 90), for
+\code{"ekman_spiral"}, which needs it at least 5 degrees from the equator: the turn of the
+wind follows from the Coriolis parameter there. Default \code{NULL}. Not read by the other
+models.}
+
+\item{wind_layers}{The winds by height \code{"custom_layers"} flies: a \code{data.frame} with the
+columns \code{altitude_m} (metres above the ground), \code{speed_mps} (m/s) and \code{direction_deg}
+(degrees the wind blows FROM: 0 = headwind, 90 = from the right), one row per layer, as
+\code{\link[=fast_integrate]{fast_integrate()}}'s \code{params$wind_layers}. Default \code{NULL}. Layers with another model, or
+with the shear off, are an error.}
 }
 \value{
 A numeric vector \code{c(x, y, z)}, the velocity of the air in m/s: \code{x} downrange
 (negative is a headwind), \code{y} up (the segment's \code{vertical_mps}), \code{z} to the right
 (negative is air moving left, a wind from the right). A 10 m/s wind from the right is
-\code{c(0, 0, -10)}.
+\code{c(0, 0, -10)}. It is an error, in the engine's words, when the model cannot be flown as
+asked: \code{"ekman_spiral"} without a latitude (or within 5 degrees of the equator),
+\code{"custom_layers"} without valid layers or beside a segment that blows, or layers with
+another model.
 }
 \description{
-The wind at one point of the bullet's path: the segment that covers the downrange
-distance \code{x}, optionally strengthened for height by the boundary-layer ratio of
-\code{\link[=boundary_layer_speed_ratio]{boundary_layer_speed_ratio()}}. Beyond the last segment the wind is \code{c(0, 0, 0)}.
+The wind at one point of the bullet's path, as the trajectory solvers fly it (engine
+0.53.0's \code{try_get_wind_at_position}): the segment that covers the downrange distance \code{x},
+changed for height by the wind shear model. Beyond the last segment the wind is
+\code{c(0, 0, 0)}.
 }
 \examples{
 # 10 mph from the right out to 500 yd, then 5 mph from the left out to 1100 yd
@@ -63,4 +83,12 @@ round(wind_at_position(c(600, 0, 0), segs), 3)    # 600 m: from the left
 round(wind_at_position(c(1200, 0, 0), segs), 3)   # past the last segment: calm
 # 10 m above the muzzle, with the logarithmic shear
 round(wind_at_position(c(300, 10, 0), segs, enable_wind_shear = TRUE), 3)
+# 300 m above the muzzle at 45 degrees north: the Ekman wind has turned and strengthened
+round(wind_at_position(c(300, 300, 0), segs, enable_wind_shear = TRUE,
+                       wind_shear_model = "ekman_spiral", latitude_deg = 45), 3)
+# Layers by height over calm segments
+calm <- data.frame(speed_kmh = 0, angle_deg = 0, until_m = 2000)
+layers <- data.frame(altitude_m = c(0, 50), speed_mps = c(2, 6), direction_deg = 90)
+wind_at_position(c(300, 23.5, 0), calm, enable_wind_shear = TRUE,
+                 wind_shear_model = "custom_layers", wind_layers = layers)
 }

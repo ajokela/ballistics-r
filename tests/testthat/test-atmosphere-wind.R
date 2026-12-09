@@ -101,23 +101,31 @@ test_that("wind, wind_shear, WindField, and wind_scenarios work", {
 test_that("every wind-shear model name the CLI takes is accepted, with R's own", {
   state <- c(0, 1.5, 0, 823, 30, 0)
   segs <- data.frame(speed_kmh = 36, angle_deg = 90, until_m = 1000)
-  w <- function(m) wind_at_position(c(100, 100, 0), segs, TRUE, m)
+  # 300 m up, where the Ekman wind has turned; ekman_spiral needs the latitude and
+  # custom_layers its layers over calm segments.
+  w <- function(m) wind_at_position(c(100, 300, 0), segs, TRUE, m, latitude_deg = 45)
+  calm <- data.frame(speed_kmh = 0, angle_deg = 0, until_m = 1000)
+  layers <- data.frame(altitude_m = c(0, 400), speed_mps = c(2, 6), direction_deg = 90)
+  wl <- function(m) wind_at_position(c(100, 300, 0), calm, TRUE, m, wind_layers = layers)
   # The CLI's --wind-shear-model aliases, refused before.
   expect_identical(w("exponential"), w("power_law"))
   expect_identical(w("power-law"), w("power_law"))
   expect_identical(w("Power-Law"), w("power_law"))
   expect_identical(w("ekman-spiral"), w("ekman_spiral"))
-  expect_identical(w("custom-layers"), w("custom_layers"))
+  expect_identical(wl("custom-layers"), wl("custom_layers"))
   # R's own names still work.
   expect_identical(w("powerlaw"), w("power_law"))
   expect_identical(w("power"), w("power_law"))
   expect_identical(w("log"), w("logarithmic"))
   expect_identical(w("ekmanspiral"), w("ekman_spiral"))
   expect_identical(w("ekman"), w("ekman_spiral"))
-  expect_identical(w("customlayers"), w("custom_layers"))
-  expect_identical(w("custom"), w("custom_layers"))
+  expect_identical(wl("customlayers"), wl("custom_layers"))
+  expect_identical(wl("custom"), wl("custom_layers"))
   expect_false(identical(w("exponential"), w("logarithmic")))
-  expect_error(w("garbage"), "'power_law' (or 'power-law', 'powerlaw', 'power', 'exponential')",
+  expect_false(identical(w("ekman_spiral"), w("logarithmic")))
+  # Any other name is refused in the engine's words.
+  expect_error(w("garbage"), paste0("unknown wind shear model 'garbage': the models are none, ",
+                                    "logarithmic, power_law, ekman_spiral and custom_layers"),
                fixed = TRUE)
 
   expect_identical(boundary_layer_speed_ratio(c(10, 50), "exponential"),

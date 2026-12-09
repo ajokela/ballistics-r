@@ -63,7 +63,7 @@ test_that("wind_at_position shear model aliases and validation", {
   expect_equal(w("log"), w("logarithmic"), tolerance = 1e-12)
   expect_equal(w("power"), w("power_law"), tolerance = 1e-12)
   expect_equal(w("log")[3], -13.989, tolerance = 1e-4)
-  expect_error(w("garbage"), "Unknown wind shear model")
+  expect_error(w("garbage"), "unknown wind shear model 'garbage'", fixed = TRUE)
 })
 
 test_that("parse_target_spec rect imperial converts inches to metres", {

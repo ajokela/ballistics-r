@@ -30,7 +30,7 @@ str(station_for_density_altitude(1500))
 # 8000 ft density altitude on a 95 F day
 st <- station_for_density_altitude(8000 * 0.3048, explicit_temperature_c = (95 - 32) * 5 / 9)
 st$altitude_m / 0.3048     # station altitude, feet
-st$pressure_hpa / 33.8639  # station pressure, inHg
+st$pressure_hpa / 33.86388640341  # station pressure, inHg
 # The FAA rule gives the 8000 ft back
 faa_density_altitude(st$pressure_hpa, temperature_f = 95)
 }

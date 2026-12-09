@@ -24,9 +24,9 @@ station pressure for that altitude.
 }
 \examples{
 # The airport reports a QNH (altimeter setting) of 30.12 inHg; you shoot at 5000 ft.
-p <- reduce_qnh(qnh_hpa = 30.12 * 33.8639, altitude_m = 5000 * 0.3048)
+p <- reduce_qnh(qnh_hpa = 30.12 * 33.86388640341, altitude_m = 5000 * 0.3048)
 p             # station pressure, hPa
-p / 33.8639   # the same in inHg
+p / 33.86388640341   # the same in inHg
 # A QNH of 1013.25 hPa gives the standard station pressure at each altitude
 reduce_qnh(1013.25, altitude_m = c(0, 1000, 2000))
 }

@@ -60,7 +60,7 @@ zero distance, positive up and right. Default 0, zeroed dead on.
 \item \code{sight_offset_lateral}: sideways offset of the sight from the bore, positive right.
 \item \code{temperature}, \code{pressure}, \code{humidity}, \code{altitude}: the air at the firing point.
 \code{pressure} is station pressure, as a barometer at the site reads it. Defaults: 59 °F
-(15 °C), 29.92 inHg (1013.25 hPa), 50 \% humidity, altitude 0.
+(15 °C), 1013.25 hPa (29.9213 inHg), 50 \% humidity, altitude 0.
 \item \code{wind_speed}, \code{wind_direction_deg}: the wind for \code{\link[=come_ups]{come_ups()}} and \code{\link[=range_table]{range_table()}}.
 The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
 180 = tailwind, 270 = from the left. Default: no wind. A \code{wind_speed} given without a

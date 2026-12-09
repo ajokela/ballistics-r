@@ -122,7 +122,7 @@ correct_chrono_velocity <- function(measured_velocity,
   m_gr <- if (units == "metric") mass / 0.00006479891 else mass
   d_in <- if (units == "metric") diameter / 0.0254 else diameter
   t_f <- if (is.null(temperature)) NULL else if (units == "metric") temperature * 9 / 5 + 32 else temperature
-  p_in <- if (is.null(pressure)) NULL else if (units == "metric") pressure / 33.863886666667 else pressure
+  p_in <- if (is.null(pressure)) NULL else if (units == "metric") pressure / .HPA_PER_INHG else pressure
   a_ft <- if (units == "metric") altitude / 0.3048 else altitude
   res <- rust_correct_chrono_velocity_fps(
     v_fps, screen_distance_m, bc, drag_model, m_gr, d_in,
@@ -216,7 +216,7 @@ true_velocity <- function(measured_drop_mil,
   d_in <- if (units == "metric") diameter / 0.0254 else diameter
   sh_in <- if (units == "metric") sight_height / 0.0254 else sight_height
   t_f <- if (is.null(temperature)) NULL else if (units == "metric") temperature * 9 / 5 + 32 else temperature
-  p_in <- if (is.null(pressure)) NULL else if (units == "metric") pressure / 33.863886666667 else pressure
+  p_in <- if (is.null(pressure)) NULL else if (units == "metric") pressure / .HPA_PER_INHG else pressure
   a_ft <- if (units == "metric") altitude / 0.3048 else altitude
   res <- rust_calculate_true_velocity_local(
     measured_drop_mil, r_yd, bc, drag_model, m_gr, d_in, z_yd, sh_in,

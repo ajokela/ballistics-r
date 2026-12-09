@@ -38,7 +38,7 @@ at or below absolute zero, a pressure of 0 or less, or a humidity far outside \v
 }
 \examples{
 # 50 F, station pressure 25.0 inHg, 40 \% humidity, at 5000 ft
-a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.8639,
+a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.86388640341,
                        humidity_percent = 40, altitude_m = 5000 * 0.3048)
 a$density_kg_m3        # kg/m^3
 a$speed_of_sound_mps   # m/s

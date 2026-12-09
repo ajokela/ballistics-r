@@ -25,5 +25,5 @@ It is the altitude an aircraft altimeter reads when set to 1013.25 hPa.
 pressure_altitude(c(1013.25, 850))                     # metres
 pressure_altitude(c(1013.25, 850), method = "nws_ft")  # feet
 # From a station pressure read in inHg
-pressure_altitude(25.0 * 33.8639, method = "nws_ft")
+pressure_altitude(25.0 * 33.86388640341, method = "nws_ft")
 }

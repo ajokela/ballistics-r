@@ -1084,7 +1084,7 @@ perturbation_with_axis <- function(request, axis, value) {
 #'                         drag_model = "g7", ballistic_coefficient = 0.262,
 #'                         muzzle_velocity_mps = 2650 * 0.3048,
 #'                         sight_height_m = 1.5 * 0.0254, zero_distance_m = 100 * 0.9144,
-#'                         atmosphere = list(pressure_pa = 29.92 * 3386.389,   # 29.92 inHg
+#'                         atmosphere = list(pressure_pa = 29.92 * 3386.388640341,  # 29.92 inHg
 #'                                           pressure_reference = "qnh",
 #'                                           altitude_m = 5000 * 0.3048))
 #' resolved <- solve_v1(req)$resolved_request   # already tagged

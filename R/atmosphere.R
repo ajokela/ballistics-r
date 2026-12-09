@@ -40,7 +40,7 @@
 #' # A range at 5000 ft: 50 F, station pressure 25.0 inHg, 40 % humidity.
 #' # The atmosphere functions are metric, so convert first.
 #' s <- station_air(altitude_m = 5000 * 0.3048, temperature_c = (50 - 32) * 5 / 9,
-#'                  pressure_hpa = 25.0 * 33.8639, humidity_percent = 40)
+#'                  pressure_hpa = 25.0 * 33.86388640341, humidity_percent = 40)
 #' s$density_kg_m3()        # kg/m^3
 #' s$density_ratio()        # 1 is standard sea-level air
 #' s$speed_of_sound_mps()   # m/s
@@ -155,7 +155,7 @@ calculate_atmosphere <- function(altitude_m = 0,
 #'   them has length 1; any other length mismatch is an error. An `NA` input gives `NA`.
 #' @examples
 #' # 59 F and 90 F at a station pressure of 29.92 inHg, 50 % humidity (kg/m^3)
-#' air_density_cipm(temp_c = (c(59, 90) - 32) * 5 / 9, pressure_hpa = 29.92 * 33.8639,
+#' air_density_cipm(temp_c = (c(59, 90) - 32) * 5 / 9, pressure_hpa = 29.92 * 33.86388640341,
 #'                  humidity_percent = 50)
 #' # Damp air is lighter than dry air
 #' air_density_cipm(temp_c = 25, pressure_hpa = 1013.25, humidity_percent = c(0, 100))
@@ -300,9 +300,9 @@ air_at <- function(atmosphere = NULL,
 #'   any other length mismatch is an error. An `NA` input gives `NA`.
 #' @examples
 #' # The airport reports a QNH (altimeter setting) of 30.12 inHg; you shoot at 5000 ft.
-#' p <- reduce_qnh(qnh_hpa = 30.12 * 33.8639, altitude_m = 5000 * 0.3048)
+#' p <- reduce_qnh(qnh_hpa = 30.12 * 33.86388640341, altitude_m = 5000 * 0.3048)
 #' p             # station pressure, hPa
-#' p / 33.8639   # the same in inHg
+#' p / 33.86388640341   # the same in inHg
 #' # A QNH of 1013.25 hPa gives the standard station pressure at each altitude
 #' reduce_qnh(1013.25, altitude_m = c(0, 1000, 2000))
 #' @export
@@ -395,7 +395,7 @@ station_pressure_plausibility <- function(station_pressure_pa, altitude_m) {
 #' pressure_altitude(c(1013.25, 850))                     # metres
 #' pressure_altitude(c(1013.25, 850), method = "nws_ft")  # feet
 #' # From a station pressure read in inHg
-#' pressure_altitude(25.0 * 33.8639, method = "nws_ft")
+#' pressure_altitude(25.0 * 33.86388640341, method = "nws_ft")
 #' @export
 pressure_altitude <- function(station_pressure_hpa, method = c("icao", "nws_ft")) {
   method <- match.arg(method)
@@ -418,7 +418,7 @@ pressure_altitude <- function(station_pressure_hpa, method = c("icao", "nws_ft")
 #' @return Density altitude in feet (a single number).
 #' @examples
 #' # Station pressure 25.0 inHg on an 85 F day (feet)
-#' faa_density_altitude(station_pressure_hpa = 25.0 * 33.8639, temperature_f = 85)
+#' faa_density_altitude(station_pressure_hpa = 25.0 * 33.86388640341, temperature_f = 85)
 #' # Standard sea-level air
 #' faa_density_altitude(1013.25, 59)
 #' @export
@@ -470,7 +470,7 @@ density_matched_altitude <- function(temperature_c, station_pressure_hpa, humidi
 #' # 8000 ft density altitude on a 95 F day
 #' st <- station_for_density_altitude(8000 * 0.3048, explicit_temperature_c = (95 - 32) * 5 / 9)
 #' st$altitude_m / 0.3048     # station altitude, feet
-#' st$pressure_hpa / 33.8639  # station pressure, inHg
+#' st$pressure_hpa / 33.86388640341  # station pressure, inHg
 #' # The FAA rule gives the 8000 ft back
 #' faa_density_altitude(st$pressure_hpa, temperature_f = 95)
 #' @export
@@ -520,7 +520,7 @@ validate_relative_humidity <- function(value, is_fraction = FALSE) {
 #'   * `flown_humidity_percent`: the humidity actually used, percent, after clamping.
 #' @examples
 #' # 50 F, station pressure 25.0 inHg, 40 % humidity, at 5000 ft
-#' a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.8639,
+#' a <- check_station_air(temperature_c = (50 - 32) * 5 / 9, pressure_hpa = 25.0 * 33.86388640341,
 #'                        humidity_percent = 40, altitude_m = 5000 * 0.3048)
 #' a$density_kg_m3        # kg/m^3
 #' a$speed_of_sound_mps   # m/s

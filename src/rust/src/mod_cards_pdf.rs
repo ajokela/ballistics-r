@@ -427,15 +427,17 @@ fn rust_generate_dope_card_pdf(config: Robj, rows: Robj, range_unit: &str) -> Re
     };
     // The header's air must describe one atmosphere: a pressure given in one unit is restated
     // in the other, and an omitted density altitude is derived from that air (the engine's
-    // `HeaderAtmosphere::new`), not left at 0 ft beside non-standard readings.
-    const HPA_PER_INHG: f64 = 33.8639;
+    // `HeaderAtmosphere::new`), not left at 0 ft beside non-standard readings. The engine's
+    // exact inch of mercury, and its standard pressure when neither is given (0.53.0; it was
+    // 33.8639 hPa and 29.92 inHg, so standard air read a density altitude of 1 ft).
+    use ballistics_engine::constants::{HPA_PER_INHG, STANDARD_PRESSURE_HPA, STANDARD_PRESSURE_INHG};
     let temperature_f = get_f64(&m, "temperature_f")?.unwrap_or(59.0);
     let (pressure_inhg, pressure_hpa) =
         match (get_f64(&m, "pressure_inhg")?, get_f64(&m, "pressure_hpa")?) {
             (Some(i), Some(h)) => (i, h),
             (Some(i), None) => (i, i * HPA_PER_INHG),
             (None, Some(h)) => (h / HPA_PER_INHG, h),
-            (None, None) => (29.92, 1013.25),
+            (None, None) => (STANDARD_PRESSURE_INHG, STANDARD_PRESSURE_HPA),
         };
     let density_altitude_ft = match get_f64(&m, "density_altitude_ft")? {
         Some(da) => da,
@@ -754,7 +756,9 @@ fn rust_unit_convert(value: Doubles, quantity: &str, direction: &str, units: &st
             ("pressure", true) => UnitConverter::pressure_to_metric(x, u),
             ("pressure", false) => match u {
                 ballistics_engine::cli_api::UnitSystem::Metric => x,
-                ballistics_engine::cli_api::UnitSystem::Imperial => x / 33.8639,
+                ballistics_engine::cli_api::UnitSystem::Imperial => {
+                    x / ballistics_engine::constants::HPA_PER_INHG
+                }
             },
             ("altitude", true) => UnitConverter::altitude_to_metric(x, u),
             ("altitude", false) => match u {

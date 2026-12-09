@@ -1,6 +1,9 @@
 use crate::convert::*;
 use crate::mappers::*;
 use ballistics_engine::atmosphere::StationAtmospherePresence;
+// An omitted pressure is the standard 1013.25 hPa in inHg, as the CLI's `true-velocity` flies
+// it (0.53.0); 29.92 inHg (1013.2079 hPa) was a different air from the metric default.
+use ballistics_engine::constants::STANDARD_PRESSURE_INHG;
 use ballistics_engine::truing::{
     self, DragModelArg, DropUnit, MultiTruingReport, TruingObservation,
 };
@@ -200,7 +203,7 @@ fn rust_correct_chrono_velocity_fps(
         mass_gr,
         diameter_in,
         t_sup.unwrap_or(59.0),
-        p_sup.unwrap_or(29.92),
+        p_sup.unwrap_or(STANDARD_PRESSURE_INHG),
         humidity_pct,
         altitude_ft,
         &segs,
@@ -249,7 +252,7 @@ fn rust_calculate_true_velocity_local(
         zero_distance_yd,
         sight_height_in,
         t_sup.unwrap_or(59.0),
-        p_sup.unwrap_or(29.92),
+        p_sup.unwrap_or(STANDARD_PRESSURE_INHG),
         humidity_pct,
         altitude_ft,
         &segs,
@@ -318,7 +321,7 @@ fn rust_run_multi_observation_truing(
         zero_yd,
         sight_in,
         t_sup.unwrap_or(59.0),
-        p_sup.unwrap_or(29.92),
+        p_sup.unwrap_or(STANDARD_PRESSURE_INHG),
         humidity_pct,
         altitude_ft,
         &segs,

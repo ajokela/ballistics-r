@@ -10,8 +10,8 @@ ballistics_constants()
 A named list of 35 numbers (all single numbers). The names and meanings are:
 \itemize{
 \item Gravity and unit factors: \code{G_ACCEL_MPS2} (standard gravity, 9.80665 m/s^2), \code{MPS_TO_FPS}
-(3.28084, feet per second in one m/s), \code{FPS_TO_MPS} (0.3048), \code{GRAINS_TO_KG} (kilograms per
-grain), \code{GRAMS_PER_GRAIN}, \code{GRAINS_PER_GRAM}.
+(1 / 0.3048, feet per second in one m/s; 3.28084 before engine 0.53.0), \code{FPS_TO_MPS}
+(0.3048), \code{GRAINS_TO_KG} (kilograms per grain), \code{GRAMS_PER_GRAIN}, \code{GRAINS_PER_GRAM}.
 \item Powder reference temperature: \code{DEFAULT_POWDER_REFERENCE_TEMP_F} (70 degrees Fahrenheit) and
 \code{DEFAULT_POWDER_REFERENCE_TEMP_C} (the same, in degrees Celsius).
 \item Air and drag: \code{STANDARD_AIR_DENSITY} and \code{AIR_DENSITY_SEA_LEVEL} (both 1.225 kg/m^3),

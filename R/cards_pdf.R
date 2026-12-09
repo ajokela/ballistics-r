@@ -266,7 +266,7 @@ render_terminal_chart <- function(series,
 #' * `sight_offset_lateral`: sideways offset of the sight from the bore, positive right.
 #' * `temperature`, `pressure`, `humidity`, `altitude`: the air at the firing point.
 #'   `pressure` is station pressure, as a barometer at the site reads it. Defaults: 59 °F
-#'   (15 °C), 29.92 inHg (1013.25 hPa), 50 % humidity, altitude 0.
+#'   (15 °C), 1013.25 hPa (29.9213 inHg), 50 % humidity, altitude 0.
 #' * `wind_speed`, `wind_direction_deg`: the wind for [come_ups()] and [range_table()].
 #'   The direction is where the wind blows FROM: 0 = headwind, 90 = from the right,
 #'   180 = tailwind, 270 = from the left. Default: no wind. A `wind_speed` given without a
@@ -498,8 +498,8 @@ pdf_card <- function(request, stored_card = NULL, file = NULL) {
 #'   * `location`: text for the header. Default empty.
 #'   * `temperature_f`: air temperature, degrees F. Default 59.
 #'   * `pressure_inhg`, `pressure_hpa`: station pressure, in inHg and in hPa. Give one and
-#'     the other is worked out from it (1 inHg = 33.8639 hPa); give neither for 29.92 inHg
-#'     and 1013.25 hPa.
+#'     the other is worked out from it (1 inHg = 33.86388640341 hPa); give neither for the
+#'     standard 1013.25 hPa (29.9213 inHg).
 #'   * `density_altitude_ft`: density altitude, feet. Default: worked out from
 #'     `temperature_f` and the pressure (close to 0 for standard air).
 #'   * `altitude_ft`: site altitude above sea level, feet. Default 0.

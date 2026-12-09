@@ -20,8 +20,8 @@ rows.
 \item \code{location}: text for the header. Default empty.
 \item \code{temperature_f}: air temperature, degrees F. Default 59.
 \item \code{pressure_inhg}, \code{pressure_hpa}: station pressure, in inHg and in hPa. Give one and
-the other is worked out from it (1 inHg = 33.8639 hPa); give neither for 29.92 inHg
-and 1013.25 hPa.
+the other is worked out from it (1 inHg = 33.86388640341 hPa); give neither for the
+standard 1013.25 hPa (29.9213 inHg).
 \item \code{density_altitude_ft}: density altitude, feet. Default: worked out from
 \code{temperature_f} and the pressure (close to 0 for standard air).
 \item \code{altitude_ft}: site altitude above sea level, feet. Default 0.

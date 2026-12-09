@@ -24,7 +24,7 @@ than dry air, so a higher humidity gives a slightly lower density.
 }
 \examples{
 # 59 F and 90 F at a station pressure of 29.92 inHg, 50 \% humidity (kg/m^3)
-air_density_cipm(temp_c = (c(59, 90) - 32) * 5 / 9, pressure_hpa = 29.92 * 33.8639,
+air_density_cipm(temp_c = (c(59, 90) - 32) * 5 / 9, pressure_hpa = 29.92 * 33.86388640341,
                  humidity_percent = 50)
 # Damp air is lighter than dry air
 air_density_cipm(temp_c = 25, pressure_hpa = 1013.25, humidity_percent = c(0, 100))

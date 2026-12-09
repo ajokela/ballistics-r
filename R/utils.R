@@ -60,8 +60,8 @@ engine_version <- function() {
 #'
 #' @return A named list of 35 numbers (all single numbers). The names and meanings are:
 #'   * Gravity and unit factors: `G_ACCEL_MPS2` (standard gravity, 9.80665 m/s^2), `MPS_TO_FPS`
-#'     (3.28084, feet per second in one m/s), `FPS_TO_MPS` (0.3048), `GRAINS_TO_KG` (kilograms per
-#'     grain), `GRAMS_PER_GRAIN`, `GRAINS_PER_GRAM`.
+#'     (1 / 0.3048, feet per second in one m/s; 3.28084 before engine 0.53.0), `FPS_TO_MPS`
+#'     (0.3048), `GRAINS_TO_KG` (kilograms per grain), `GRAMS_PER_GRAIN`, `GRAINS_PER_GRAM`.
 #'   * Powder reference temperature: `DEFAULT_POWDER_REFERENCE_TEMP_F` (70 degrees Fahrenheit) and
 #'     `DEFAULT_POWDER_REFERENCE_TEMP_C` (the same, in degrees Celsius).
 #'   * Air and drag: `STANDARD_AIR_DENSITY` and `AIR_DENSITY_SEA_LEVEL` (both 1.225 kg/m^3),
@@ -219,6 +219,10 @@ cli_commands <- function() {
   inputs
 }
 
+# hPa in one inch of mercury: the engine's exact constants::HPA_PER_INHG (0.53.0), which its
+# unit conversions use. A test holds it to unit_convert(1, "pressure", "to_metric", "imperial").
+.HPA_PER_INHG <- 33.86388640341
+
 # The zero distance in metres: `target_distance` (in the caller's units: yd in imperial, m in
 # metric) when given, else the inputs list's own `target_distance` (`inp_si`, already in
 # metres), else the CLI's default, 100 yd in imperial and 100 m in metric. Every function that
@@ -255,7 +259,7 @@ cli_commands <- function() {
   if (!is.null(out[["sample_interval"]])) out[["sample_interval"]] <- out[["sample_interval"]] * 0.9144
   if (!is.null(out[["altitude"]])) out[["altitude"]] <- out[["altitude"]] * 0.3048
   if (!is.null(out[["temperature"]])) out[["temperature"]] <- (out[["temperature"]] - 32.0) * 5.0 / 9.0
-  if (!is.null(out[["pressure"]])) out[["pressure"]] <- out[["pressure"]] * 33.863886666667
+  if (!is.null(out[["pressure"]])) out[["pressure"]] <- out[["pressure"]] * .HPA_PER_INHG
   if (!is.null(out[["wind_speed"]])) out[["wind_speed"]] <- out[["wind_speed"]] * 0.44704
   # The custom_layers model's layers: heights in feet and speeds in mph, as the CLI's
   # `--wind-layer` in imperial. The direction is radians in both unit systems, as `wind_angle`.
@@ -301,7 +305,7 @@ cli_commands <- function() {
   if (identical(units, "metric") || is.null(atmosphere)) return(atmosphere)
   out <- atmosphere
   if (!is.null(out[["temperature"]])) out[["temperature"]] <- (out[["temperature"]] - 32.0) * 5.0 / 9.0
-  if (!is.null(out[["pressure"]])) out[["pressure"]] <- out[["pressure"]] * 33.863886666667
+  if (!is.null(out[["pressure"]])) out[["pressure"]] <- out[["pressure"]] * .HPA_PER_INHG
   if (!is.null(out[["altitude"]])) out[["altitude"]] <- out[["altitude"]] * 0.3048
   out
 }

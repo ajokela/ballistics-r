@@ -333,7 +333,7 @@ the radii off the fit.
 The 5000 shots at the 800 yd plate, in inches:
 
 ```{r}
-sim <- radial_dispersion(wind_drift = right_in, drop = up_in)
+sim <- radial_dispersion(x = right_in, y = up_in)
 sim
 ```
 

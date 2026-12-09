@@ -4,19 +4,24 @@
 \alias{sample_points_for_viz}
 \title{Subsample 2D Monte Carlo impact points for plotting}
 \usage{
-sample_points_for_viz(wind_drift, drop, max_points = 500)
+sample_points_for_viz(x, y, max_points = 500, wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts.}
+\item{x}{Numeric vector of the sideways position of each impact. Any length unit, but the
+same unit as \code{y}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts, the same length as
-\code{wind_drift}.}
+\item{y}{Numeric vector of the vertical position of each impact, the same length as \code{x} and
+in the same unit.}
 
-\item{max_points}{Most points to return: a whole number.}
+\item{max_points}{Most points to return: a whole number (a count, dimensionless).}
+
+\item{wind_drift, drop}{Deprecated: the old names of \code{x} and \code{y}. They still work, with a
+warning naming the new ones.}
 }
 \value{
-A \code{data.frame} with columns \code{wind_drift} and \code{drop}, in the units you passed in,
-one row per kept point.
+A \code{data.frame} with columns \code{wind_drift} (the kept \code{x}) and \code{drop} (the kept \code{y}),
+in the units you passed in, one row per kept point. The columns keep their 0.52.0 names,
+so code that reads them is unchanged.
 }
 \description{
 Thins a long list of impacts so a plot stays light. If there are \code{max_points} or fewer,
@@ -34,8 +39,8 @@ mc <- run_monte_carlo(load, units = "imperial", seed = 1,
                                     angle_std_dev = 0.0002, azimuth_std_dev = 0.0002,
                                     wind_speed_std_dev = 2, target_distance = 300))
 hit <- mc$impacts$reached_target
-pts <- sample_points_for_viz(wind_drift = mc$impacts$z[hit] / 0.0254,   # m to inches
-                             drop = mc$impacts$y[hit] / 0.0254, max_points = 200)
+pts <- sample_points_for_viz(x = mc$impacts$z[hit] / 0.0254,   # m to inches
+                             y = mc$impacts$y[hit] / 0.0254, max_points = 200)
 nrow(pts)
 plot(pts$wind_drift, pts$drop, asp = 1, xlab = "right (in)", ylab = "up (in)")
 }

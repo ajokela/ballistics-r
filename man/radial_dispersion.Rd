@@ -4,14 +4,14 @@
 \alias{radial_dispersion}
 \title{Miss radii of a group about its centre: measured and Rayleigh}
 \usage{
-radial_dispersion(wind_drift, drop)
+radial_dispersion(x, y)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts, one per shot. Any
-length unit, but use the same unit as \code{drop}.}
+\item{x}{Numeric vector of the sideways position of each shot, one element per shot. Any
+length unit, but the same unit as \code{y}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts, one per shot, the same
-length as \code{wind_drift} and in the same unit.}
+\item{y}{Numeric vector of the vertical position of each shot, the same length as \code{x} and
+in the same unit.}
 }
 \value{
 An object of S3 class \code{"ballistics_dispersion"}: a named list, every radius in the
@@ -19,8 +19,8 @@ unit you passed in. The fields, as the CLI's \verb{monte-carlo -o json} \code{di
 names them:
 \itemize{
 \item \code{n}: the number of impacts (an integer).
-\item \code{center_x}, \code{center_y}: the centre the radii are measured from, the means of
-\code{wind_drift} and of \code{drop}.
+\item \code{center_x}, \code{center_y}: the centre the radii are measured from, the means of \code{x} and
+of \code{y}.
 \item \code{mean_radius}, \code{r50}, \code{r90}, \code{r95}, \code{r99}: the measured mean radius and radius
 percentiles. \code{r50} is the CEP.
 \item \code{rayleigh_sigma}: the estimated circular normal sigma (per-axis standard deviation).
@@ -47,7 +47,7 @@ It gives two sets of figures:
 \item \strong{Measured}: the group's own mean radius and radius percentiles R50 (the CEP), R90, R95
 and R99. A percentile is read between the sorted radii at rank \code{p * (n - 1)}, the rule of
 \code{\link[=calculate_cep]{calculate_cep()}} and of \code{\link[stats:quantile]{stats::quantile()}}'s default, so \code{r50} equals
-\code{calculate_cep(wind_drift, drop)} bit for bit.
+\code{calculate_cep(x, y)} bit for bit.
 \item \strong{Rayleigh}: the circular normal model fitted to all \code{n} shots. Its \code{rayleigh_sigma} is
 the per-axis standard deviation, estimated with Ballistipedia's unbiased estimator for radii
 measured from the group's own centre, \verb{c_G(2n - 1) * sqrt(sum(r^2) / (2 * (n - 1)))}. Every
@@ -88,7 +88,7 @@ there a supported measured figure describes the group better than the Rayleigh o
 # point of aim (right and up are positive)
 right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-d <- radial_dispersion(wind_drift = right, drop = up)
+d <- radial_dispersion(x = right, y = up)
 d                         # every measured percentile is marked: 10 shots are too few
 d$rayleigh_r95            # inches: read this, not d$r95
 d$r50 == calculate_cep(right, up)

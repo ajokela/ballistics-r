@@ -407,20 +407,21 @@ low <- c(-0.2, 0.6, 0.1, -0.5, 0.9, -0.7, 0.3, 0.2, -0.4, -0.1)
 ```
 
 The circular error probable (CEP) is the radius of a circle, centred on the group, that holds
-half the shots. It measures spread, not where the group landed:
+half the shots. It measures spread, not where the group landed. The shot-group functions take
+each shot's sideways position as `x` and its vertical position as `y`, in any one unit:
 
 ```{r}
-cep <- calculate_cep(right, low)
+cep <- calculate_cep(x = right, y = low)
 cep
 ```
 
 `confidence_ellipse()` fits an ellipse around the group sized to hold about 95 % of shots
 from a normal group. Its axes follow the directions where the group is widest and narrowest.
-`angle_rad` is the direction of the long axis, measured from the sideways axis toward the
-drop axis:
+`angle_rad` is the direction of the long axis, measured from the `x` (sideways) axis toward
+the `y` axis:
 
 ```{r}
-ell <- confidence_ellipse(right, low)
+ell <- confidence_ellipse(x = right, y = low)
 unlist(ell)
 ```
 

@@ -4,14 +4,19 @@
 \alias{calculate_cep}
 \title{Circular Error Probable (CEP, 50\% radius) from 2D impact coordinates}
 \usage{
-calculate_cep(wind_drift, drop)
+calculate_cep(x, y, wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts, one per shot. Any
-length unit, but use the same unit as \code{drop}.}
+\item{x}{Numeric vector of the sideways position of each shot (right positive, say), one
+element per shot. Any length unit (inches, cm, mm, or an angle such as mil if every shot
+is at one range), but the same unit as \code{y}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts, one per shot, the same
-length as \code{wind_drift} and in the same unit.}
+\item{y}{Numeric vector of the vertical position of each shot (up positive, say), the
+same length as \code{x} and in the same unit.}
+
+\item{wind_drift, drop}{Deprecated: the old names of \code{x} and \code{y}. They still work, with a
+warning naming the new ones. They were renamed because they read like a trajectory's
+outputs at a series of ranges, which these are not.}
 }
 \value{
 A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
@@ -38,8 +43,8 @@ says when a group has too few shots for a measured radius: the CEP needs 20 shot
 # point of aim (right and up are positive)
 right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-calculate_cep(wind_drift = right, drop = up)   # inches: half the holes are this close
-                                               # to the group's centre
+calculate_cep(x = right, y = up)   # inches: half the holes are this close
+                                   # to the group's centre
 plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
 symbols(mean(right), mean(up), circles = calculate_cep(right, up),
         inches = FALSE, add = TRUE)

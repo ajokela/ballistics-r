@@ -13,6 +13,16 @@
   `solve_trajectory()` and `use_rk4 = FALSE` in the inputs. The methods are now `"RK45"` (the
   default) and `"RK4"`.
 
+## Renamed arguments
+
+- **changed** `calculate_cep()`, `confidence_ellipse()` and `sample_points_for_viz()` take each
+  shot's position as `x` (sideways) and `y` (vertical), in any one unit. The old names
+  `wind_drift` and `drop` read like a trajectory's outputs at a series of ranges, which these
+  are not. They still work, with a warning (class `"deprecatedWarning"`) naming the new ones,
+  and give identical results; calls that pass the positions by position are unchanged and do
+  not warn. `sample_points_for_viz()` still returns the columns `wind_drift` and `drop`.
+  `radial_dispersion()`, new in this version, takes `x` and `y` only.
+
 ## Results that move
 
 Engine 0.53.0 and this version's fixes move these results. Each "now" number is what the 0.53.0
@@ -176,7 +186,7 @@ CLI prints for the same shot where it has the command.
 
 ## Miss radii
 
-- **new** `radial_dispersion(wind_drift, drop)` gives a group's miss radii about its own
+- **new** `radial_dispersion(x, y)` gives a group's miss radii about its own
   centre, as Ballistipedia and the `mcgs` tool report a group (engine 0.53.0's
   `monte_carlo::radial_dispersion`). It gives the measured mean radius, R50 (the CEP, equal
   to `calculate_cep()` bit for bit), R90, R95 and R99, beside the Rayleigh (circular normal)

@@ -18,7 +18,7 @@ test_that("radial_dispersion()'s r50 is calculate_cep(), bit for bit", {
 
 test_that("radial_dispersion() returns the CLI's dispersion fields, in the input's units", {
   g <- group_of(30)
-  d <- radial_dispersion(wind_drift = g$x, drop = g$y)
+  d <- radial_dispersion(x = g$x, y = g$y)
   expect_s3_class(d, "ballistics_dispersion")
   expect_named(d, c("n", "center_x", "center_y", "mean_radius", "r50", "r90", "r95", "r99",
                     "rayleigh_sigma", "rayleigh_mean_radius", "rayleigh_r50", "rayleigh_r90",
@@ -114,15 +114,15 @@ test_that("radial_dispersion() matches the independent Python oracle on a fixed 
 })
 
 test_that("radial_dispersion() refuses impacts that have no miss radii", {
-  expect_error(radial_dispersion(1:3, 1:2), "`wind_drift` has 3 shots and `drop` has 2")
+  expect_error(radial_dispersion(1:3, 1:2), "`x` has 3 shots and `y` has 2")
   expect_error(radial_dispersion(numeric(0), numeric(0)), "at least 2 shots.*got 0")
   expect_error(radial_dispersion(1, 2), "at least 2 shots.*got 1")
-  expect_error(radial_dispersion(c(0, NA, 1), c(0, 1, 2)), "`wind_drift` is NA at shot 2")
-  expect_error(radial_dispersion(c(0, 1, 1), c(0, NA_real_, NA)), "`drop` is NA at shot 2, 3")
-  expect_error(radial_dispersion(c(0, NaN, 1), c(0, 1, 2)), "`wind_drift` is NaN at shot 2")
-  expect_error(radial_dispersion(c(0, 1, 2), c(0, Inf, -Inf)), "`drop` is Inf at shot 2, 3")
+  expect_error(radial_dispersion(c(0, NA, 1), c(0, 1, 2)), "`x` is NA at shot 2")
+  expect_error(radial_dispersion(c(0, 1, 1), c(0, NA_real_, NA)), "`y` is NA at shot 2, 3")
+  expect_error(radial_dispersion(c(0, NaN, 1), c(0, 1, 2)), "`x` is NaN at shot 2")
+  expect_error(radial_dispersion(c(0, 1, 2), c(0, Inf, -Inf)), "`y` is Inf at shot 2, 3")
   expect_error(radial_dispersion(c("0", "1"), c(0, 1)), "numeric vector.*got character")
-  expect_error(radial_dispersion(c(0, 1), NULL), "`drop` as a numeric vector.*got NULL")
+  expect_error(radial_dispersion(c(0, 1), NULL), "`y` as a numeric vector.*got NULL")
   # Finite, but its squared radii overflow: the engine has no answer either.
   expect_error(radial_dispersion(c(1e308, -1e308), c(0, 0)), "no answer")
 })

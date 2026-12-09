@@ -371,7 +371,7 @@ print.ballistics_dispersion <- function(x, ...) {
   beyond <- x[["min_shots_beyond"]] %||% 10L
   cat(sprintf("<ballistics_dispersion> Miss radii of %d shots about their centre (input units)\n",
               as.integer(x[["n"]])))
-  cat(sprintf("  Centre: %s (wind_drift), %s (drop)\n",
+  cat(sprintf("  Centre: %s (x), %s (y)\n",
               .fmt_sig(x[["center_x"]]), .fmt_sig(x[["center_y"]])))
   # The CLI's rows and order; a measured figure the group cannot support carries a "*".
   label <- c("R50", "Mean radius", "R90", "R95", "R99", "Sigma")

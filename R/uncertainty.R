@@ -391,10 +391,14 @@ solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) 
 #' says when a group has too few shots for a measured radius: the CEP needs 20 shots to rest on
 #' 10 beyond it, and on a smaller group the Rayleigh R50 is the steadier figure.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot. Any
-#'   length unit, but use the same unit as `drop`.
-#' @param drop Numeric vector of vertical positions of the impacts, one per shot, the same
-#'   length as `wind_drift` and in the same unit.
+#' @param x Numeric vector of the sideways position of each shot (right positive, say), one
+#'   element per shot. Any length unit (inches, cm, mm, or an angle such as mil if every shot
+#'   is at one range), but the same unit as `y`.
+#' @param y Numeric vector of the vertical position of each shot (up positive, say), the
+#'   same length as `x` and in the same unit.
+#' @param wind_drift,drop Deprecated: the old names of `x` and `y`. They still work, with a
+#'   warning naming the new ones. They were renamed because they read like a trajectory's
+#'   outputs at a series of ranges, which these are not.
 #' @return A single number, the CEP, in the unit you passed in. It is 0 if the vectors are
 #'   empty or have different lengths.
 #' @seealso [radial_dispersion()] for every miss radius of the group, measured and Rayleigh.
@@ -403,14 +407,15 @@ solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) 
 #' # point of aim (right and up are positive)
 #' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 #' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-#' calculate_cep(wind_drift = right, drop = up)   # inches: half the holes are this close
-#'                                                # to the group's centre
+#' calculate_cep(x = right, y = up)   # inches: half the holes are this close
+#'                                    # to the group's centre
 #' plot(right, up, asp = 1, xlab = "right (in)", ylab = "up (in)")
 #' symbols(mean(right), mean(up), circles = calculate_cep(right, up),
 #'         inches = FALSE, add = TRUE)
 #' @export
-calculate_cep <- function(wind_drift, drop) {
-  rust_calculate_cep(as.double(wind_drift), as.double(drop))
+calculate_cep <- function(x, y, wind_drift, drop) {
+  xy <- .shot_xy("calculate_cep()", environment())
+  rust_calculate_cep(as.double(xy[["x"]]), as.double(xy[["y"]]))
 }
 
 #' 95% confidence ellipse from 2D impact coordinates
@@ -423,17 +428,19 @@ calculate_cep <- function(wind_drift, drop) {
 #' element per shot: holes measured on paper, or the `impacts` of [run_monte_carlo()]. They
 #' are not a trajectory's drop and wind drift at a series of ranges.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot (the
-#'   first axis of the ellipse). Any length unit, but use the same unit as `drop`.
-#' @param drop Numeric vector of vertical positions of the impacts, one per shot (the second
-#'   axis), the same length as `wind_drift` and in the same unit.
+#' @param x Numeric vector of the sideways position of each shot (the first axis of the
+#'   ellipse), one element per shot. Any length unit, but the same unit as `y`.
+#' @param y Numeric vector of the vertical position of each shot (the second axis), the same
+#'   length as `x` and in the same unit.
+#' @param wind_drift,drop Deprecated: the old names of `x` and `y`. They still work, with a
+#'   warning naming the new ones.
 #' @return A named list, in the unit you passed in except for the angle:
-#'   * `center_x`: mean of `wind_drift`.
-#'   * `center_y`: mean of `drop`.
+#'   * `center_x`: mean of `x`.
+#'   * `center_y`: mean of `y`.
 #'   * `semi_major`: half the length of the long axis of the ellipse.
 #'   * `semi_minor`: half the length of the short axis.
-#'   * `angle_rad`: radians, the direction of the long axis, measured from the `wind_drift`
-#'     axis toward the `drop` axis, between -pi/2 and pi/2. Near 0 means the group is
+#'   * `angle_rad`: radians, the direction of the long axis, measured from the `x` axis
+#'     toward the `y` axis, between -pi/2 and pi/2. Near 0 means the group is
 #'     widest sideways; near plus or minus pi/2 means it is tallest.
 #'
 #'   All five are 0 if there are fewer than 2 points or the vectors differ in length.
@@ -442,7 +449,7 @@ calculate_cep <- function(wind_drift, drop) {
 #' # point of aim (right and up are positive)
 #' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 #' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-#' e <- confidence_ellipse(wind_drift = right, drop = up)
+#' e <- confidence_ellipse(x = right, y = up)
 #' c(e$center_x, e$center_y)                     # group centre, inches
 #' c(long_axis = 2 * e$semi_major, short_axis = 2 * e$semi_minor)   # inches
 #' e$angle_rad * 180 / pi                        # tilt of the long axis, degrees from level
@@ -454,8 +461,9 @@ calculate_cep <- function(wind_drift, drop) {
 #' lines(e$center_x + x * cos(e$angle_rad) - y * sin(e$angle_rad),
 #'       e$center_y + x * sin(e$angle_rad) + y * cos(e$angle_rad))
 #' @export
-confidence_ellipse <- function(wind_drift, drop) {
-  rust_calculate_confidence_ellipse(as.double(wind_drift), as.double(drop))
+confidence_ellipse <- function(x, y, wind_drift, drop) {
+  xy <- .shot_xy("confidence_ellipse()", environment())
+  rust_calculate_confidence_ellipse(as.double(xy[["x"]]), as.double(xy[["y"]]))
 }
 
 #' Miss radii of a group about its centre: measured and Rayleigh
@@ -470,7 +478,7 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' * **Measured**: the group's own mean radius and radius percentiles R50 (the CEP), R90, R95
 #'   and R99. A percentile is read between the sorted radii at rank `p * (n - 1)`, the rule of
 #'   [calculate_cep()] and of [stats::quantile()]'s default, so `r50` equals
-#'   `calculate_cep(wind_drift, drop)` bit for bit.
+#'   `calculate_cep(x, y)` bit for bit.
 #' * **Rayleigh**: the circular normal model fitted to all `n` shots. Its `rayleigh_sigma` is
 #'   the per-axis standard deviation, estimated with Ballistipedia's unbiased estimator for radii
 #'   measured from the group's own centre, `c_G(2n - 1) * sqrt(sum(r^2) / (2 * (n - 1)))`. Every
@@ -503,16 +511,16 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' there a supported measured figure describes the group better than the Rayleigh one.
 #' [confidence_ellipse()] shows how elongated a group is.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts, one per shot. Any
-#'   length unit, but use the same unit as `drop`.
-#' @param drop Numeric vector of vertical positions of the impacts, one per shot, the same
-#'   length as `wind_drift` and in the same unit.
+#' @param x Numeric vector of the sideways position of each shot, one element per shot. Any
+#'   length unit, but the same unit as `y`.
+#' @param y Numeric vector of the vertical position of each shot, the same length as `x` and
+#'   in the same unit.
 #' @return An object of S3 class `"ballistics_dispersion"`: a named list, every radius in the
 #'   unit you passed in. The fields, as the CLI's `monte-carlo -o json` `dispersion` object
 #'   names them:
 #'   * `n`: the number of impacts (an integer).
-#'   * `center_x`, `center_y`: the centre the radii are measured from, the means of
-#'     `wind_drift` and of `drop`.
+#'   * `center_x`, `center_y`: the centre the radii are measured from, the means of `x` and
+#'     of `y`.
 #'   * `mean_radius`, `r50`, `r90`, `r95`, `r99`: the measured mean radius and radius
 #'     percentiles. `r50` is the CEP.
 #'   * `rayleigh_sigma`: the estimated circular normal sigma (per-axis standard deviation).
@@ -536,7 +544,7 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' # point of aim (right and up are positive)
 #' right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 #' up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-#' d <- radial_dispersion(wind_drift = right, drop = up)
+#' d <- radial_dispersion(x = right, y = up)
 #' d                         # every measured percentile is marked: 10 shots are too few
 #' d$rayleigh_r95            # inches: read this, not d$r95
 #' d$r50 == calculate_cep(right, up)
@@ -552,31 +560,70 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' symbols(rep(d$center_x, 2), rep(d$center_y, 2),
 #'         circles = c(d$rayleigh_r50, d$rayleigh_r95), inches = FALSE, add = TRUE)
 #' @export
-radial_dispersion <- function(wind_drift, drop) {
-  .check_group_vectors("radial_dispersion()", wind_drift, drop)
-  res <- rust_radial_dispersion(as.double(wind_drift), as.double(drop))
+radial_dispersion <- function(x, y) {
+  .check_group_vectors("radial_dispersion()", x, y)
+  res <- rust_radial_dispersion(as.double(x), as.double(y))
   class(res) <- c("ballistics_dispersion", class(res))
   res
 }
 
-# Refuse a group that has no miss radii: each of `wind_drift` and `drop` must be a numeric
+# The shot positions `x` and `y` of a shot-group function, from the caller's frame `env`,
+# accepting the deprecated names `wind_drift` (for `x`) and `drop` (for `y`) with a warning
+# that names the new ones. Positional calls bind `x` and `y` and never warn.
+.shot_xy <- function(fn, env) {
+  given <- function(nm) !eval(call("missing", as.name(nm)), env)
+  old_names <- c(x = "wind_drift", y = "drop")
+  what <- c(x = "the sideways position of each shot", y = "the vertical position of each shot")
+  out <- list()
+  used <- character()
+  for (new in names(old_names)) {
+    old <- old_names[[new]]
+    if (given(new) && given(old)) {
+      stop(sprintf("%s: give `%s` or its old name `%s`, not both.", fn, new, old),
+           call. = FALSE)
+    }
+    if (given(old)) {
+      out[new] <- list(get(old, envir = env))
+      used <- c(used, old)
+    } else if (given(new)) {
+      out[new] <- list(get(new, envir = env))
+    } else {
+      stop(sprintf("%s needs `%s`, %s.", fn, new, what[[new]]), call. = FALSE)
+    }
+  }
+  if (length(used) > 0L) {
+    renamed <- vapply(used, function(old) {
+      new <- names(old_names)[old_names == old]
+      sprintf("`%s` is now `%s` (%s)", old, new, what[[new]])
+    }, character(1))
+    msg <- sprintf(paste0("%s: %s. The old name%s still work%s for now; `wind_drift` and ",
+                          "`drop` read like a trajectory's outputs, which shot positions are ",
+                          "not."),
+                   fn, paste(renamed, collapse = " and "),
+                   if (length(used) > 1L) "s" else "", if (length(used) > 1L) "" else "s")
+    warning(warningCondition(msg, class = "deprecatedWarning", call = NULL))
+  }
+  out
+}
+
+# Refuse a group that has no miss radii: each of `x` and `y` must be a numeric
 # vector, one finite position per shot, equal in length, at least 2 shots. `fn` names the caller.
-.check_group_vectors <- function(fn, wind_drift, drop) {
-  vecs <- list(wind_drift = wind_drift, drop = drop)
+.check_group_vectors <- function(fn, x, y) {
+  vecs <- list(x = x, y = y)
   for (nm in names(vecs)) {
     if (!is.numeric(vecs[[nm]])) {
       stop(sprintf("%s needs `%s` as a numeric vector, one position per shot; got %s.",
                    fn, nm, class(vecs[[nm]])[1L]), call. = FALSE)
     }
   }
-  if (length(wind_drift) != length(drop)) {
-    stop(sprintf(paste0("%s: `wind_drift` has %d shots and `drop` has %d; give one position ",
+  if (length(x) != length(y)) {
+    stop(sprintf(paste0("%s: `x` has %d shots and `y` has %d; give one position ",
                         "per shot in each, in the same order."),
-                 fn, length(wind_drift), length(drop)), call. = FALSE)
+                 fn, length(x), length(y)), call. = FALSE)
   }
-  if (length(wind_drift) < 2L) {
+  if (length(x) < 2L) {
     stop(sprintf(paste0("%s needs at least 2 shots to measure radii about their centre; ",
-                        "got %d."), fn, length(wind_drift)), call. = FALSE)
+                        "got %d."), fn, length(x)), call. = FALSE)
   }
   shots <- function(i) {
     paste0(paste(utils::head(i, 5L), collapse = ", "), if (length(i) > 5L) ", ..." else "")
@@ -586,7 +633,7 @@ radial_dispersion <- function(wind_drift, drop) {
     na <- which(is.na(v) & !is.nan(v))
     if (length(na) > 0L) {
       stop(sprintf(paste0("%s: `%s` is NA at shot %s. A shot with no position has no radius: ",
-                          "leave it out of both `wind_drift` and `drop`."),
+                          "leave it out of both `x` and `y`."),
                    fn, nm, shots(na)), call. = FALSE)
     }
     bad <- which(!is.finite(v))
@@ -604,12 +651,16 @@ radial_dispersion <- function(wind_drift, drop) {
 #' all points are returned. Otherwise it keeps evenly spaced points (every n-th one, in the
 #' original order); it does not pick at random.
 #'
-#' @param wind_drift Numeric vector of sideways positions of the impacts.
-#' @param drop Numeric vector of vertical positions of the impacts, the same length as
-#'   `wind_drift`.
-#' @param max_points Most points to return: a whole number.
-#' @return A `data.frame` with columns `wind_drift` and `drop`, in the units you passed in,
-#'   one row per kept point.
+#' @param x Numeric vector of the sideways position of each impact. Any length unit, but the
+#'   same unit as `y`.
+#' @param y Numeric vector of the vertical position of each impact, the same length as `x` and
+#'   in the same unit.
+#' @param max_points Most points to return: a whole number (a count, dimensionless).
+#' @param wind_drift,drop Deprecated: the old names of `x` and `y`. They still work, with a
+#'   warning naming the new ones.
+#' @return A `data.frame` with columns `wind_drift` (the kept `x`) and `drop` (the kept `y`),
+#'   in the units you passed in, one row per kept point. The columns keep their 0.52.0 names,
+#'   so code that reads them is unchanged.
 #' @examples
 #' load <- ballistic_inputs(bc_value = 0.262, bc_type = "G7", bullet_mass = 175,  # gr
 #'                          muzzle_velocity = 2650, bullet_diameter = 0.308,       # ft/s, in
@@ -621,13 +672,14 @@ radial_dispersion <- function(wind_drift, drop) {
 #'                                     angle_std_dev = 0.0002, azimuth_std_dev = 0.0002,
 #'                                     wind_speed_std_dev = 2, target_distance = 300))
 #' hit <- mc$impacts$reached_target
-#' pts <- sample_points_for_viz(wind_drift = mc$impacts$z[hit] / 0.0254,   # m to inches
-#'                              drop = mc$impacts$y[hit] / 0.0254, max_points = 200)
+#' pts <- sample_points_for_viz(x = mc$impacts$z[hit] / 0.0254,   # m to inches
+#'                              y = mc$impacts$y[hit] / 0.0254, max_points = 200)
 #' nrow(pts)
 #' plot(pts$wind_drift, pts$drop, asp = 1, xlab = "right (in)", ylab = "up (in)")
 #' @export
-sample_points_for_viz <- function(wind_drift, drop, max_points = 500) {
-  rust_sample_points_for_visualization(as.double(wind_drift), as.double(drop), max_points)
+sample_points_for_viz <- function(x, y, max_points = 500, wind_drift, drop) {
+  xy <- .shot_xy("sample_points_for_viz()", environment())
+  rust_sample_points_for_visualization(as.double(xy[["x"]]), as.double(xy[["y"]]), max_points)
 }
 
 #' Linear-interpolated percentile over a sorted numeric vector

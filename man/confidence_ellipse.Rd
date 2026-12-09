@@ -4,24 +4,27 @@
 \alias{confidence_ellipse}
 \title{95\% confidence ellipse from 2D impact coordinates}
 \usage{
-confidence_ellipse(wind_drift, drop)
+confidence_ellipse(x, y, wind_drift, drop)
 }
 \arguments{
-\item{wind_drift}{Numeric vector of sideways positions of the impacts, one per shot (the
-first axis of the ellipse). Any length unit, but use the same unit as \code{drop}.}
+\item{x}{Numeric vector of the sideways position of each shot (the first axis of the
+ellipse), one element per shot. Any length unit, but the same unit as \code{y}.}
 
-\item{drop}{Numeric vector of vertical positions of the impacts, one per shot (the second
-axis), the same length as \code{wind_drift} and in the same unit.}
+\item{y}{Numeric vector of the vertical position of each shot (the second axis), the same
+length as \code{x} and in the same unit.}
+
+\item{wind_drift, drop}{Deprecated: the old names of \code{x} and \code{y}. They still work, with a
+warning naming the new ones.}
 }
 \value{
 A named list, in the unit you passed in except for the angle:
 \itemize{
-\item \code{center_x}: mean of \code{wind_drift}.
-\item \code{center_y}: mean of \code{drop}.
+\item \code{center_x}: mean of \code{x}.
+\item \code{center_y}: mean of \code{y}.
 \item \code{semi_major}: half the length of the long axis of the ellipse.
 \item \code{semi_minor}: half the length of the short axis.
-\item \code{angle_rad}: radians, the direction of the long axis, measured from the \code{wind_drift}
-axis toward the \code{drop} axis, between -pi/2 and pi/2. Near 0 means the group is
+\item \code{angle_rad}: radians, the direction of the long axis, measured from the \code{x} axis
+toward the \code{y} axis, between -pi/2 and pi/2. Near 0 means the group is
 widest sideways; near plus or minus pi/2 means it is tallest.
 }
 
@@ -42,7 +45,7 @@ are not a trajectory's drop and wind drift at a series of ranges.
 # point of aim (right and up are positive)
 right <- c(0.42, -0.31, 0.12, 0.65, -0.18, 0.05, -0.44, 0.29, 0.37, -0.09)
 up    <- c(0.21, -0.48, 0.73, -0.12, 0.33, -0.25, 0.10, 0.56, -0.36, 0.02)
-e <- confidence_ellipse(wind_drift = right, drop = up)
+e <- confidence_ellipse(x = right, y = up)
 c(e$center_x, e$center_y)                     # group centre, inches
 c(long_axis = 2 * e$semi_major, short_axis = 2 * e$semi_minor)   # inches
 e$angle_rad * 180 / pi                        # tilt of the long axis, degrees from level

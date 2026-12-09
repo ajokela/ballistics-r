@@ -405,8 +405,8 @@ legend("top", inset = c(0, -0.1), xpd = TRUE, horiz = TRUE, bty = "n", cex = 0.8
 ## 4. What the engine does not model
 
 * **Stability does not set group size.** Nothing links Sg to how big a group is. In the
-  engine, Sg feeds only spin drift and aerodynamic jump, which move where the group lands,
-  not how much it scatters. In the simulation a bullet at Sg 1.1 scatters as much as one at
+  engine, Sg feeds spin drift and aerodynamic jump (and the Magnus force, when you turn it
+  on), which move where the group lands, not how much it scatters. In the simulation a bullet at Sg 1.1 scatters as much as one at
   Sg 2.5, because the scatter comes only from the SDs you give it. If a marginal bullet
   groups badly, measure that group and use it.
 * **Barrel length matters only through muzzle velocity.** The engine has no barrel. A

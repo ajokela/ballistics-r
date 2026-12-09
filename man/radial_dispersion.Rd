@@ -37,10 +37,12 @@ or hold an \code{NA}, \code{NaN} or infinite value.
 }
 \description{
 Finds the centre of a group of impacts (the mean of each coordinate) and each impact's
-distance from it, its radius. From those radii it reports two sets of figures, as
-Ballistipedia and the \code{mcgs} tool report a group:
+distance from it, its radius. From those radii it reports the group's mean radius and its
+R50 (the CEP), R90, R95 and R99, measured and Rayleigh, as Ballistipedia and the \code{mcgs}
+tool report a group, and says which measured figures the group has enough shots for.
 }
 \details{
+It gives two sets of figures:
 \itemize{
 \item \strong{Measured}: the group's own mean radius and radius percentiles R50 (the CEP), R90, R95
 and R99. A percentile is read between the sorted radii at rank \code{p * (n - 1)}, the rule of

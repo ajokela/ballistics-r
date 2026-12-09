@@ -445,8 +445,11 @@ confidence_ellipse <- function(wind_drift, drop) {
 #' Miss radii of a group about its centre: measured and Rayleigh
 #'
 #' Finds the centre of a group of impacts (the mean of each coordinate) and each impact's
-#' distance from it, its radius. From those radii it reports two sets of figures, as
-#' Ballistipedia and the `mcgs` tool report a group:
+#' distance from it, its radius. From those radii it reports the group's mean radius and its
+#' R50 (the CEP), R90, R95 and R99, measured and Rayleigh, as Ballistipedia and the `mcgs`
+#' tool report a group, and says which measured figures the group has enough shots for.
+#'
+#' It gives two sets of figures:
 #'
 #' * **Measured**: the group's own mean radius and radius percentiles R50 (the CEP), R90, R95
 #'   and R99. A percentile is read between the sorted radii at rank `p * (n - 1)`, the rule of

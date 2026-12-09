@@ -90,6 +90,19 @@ print.ballistics_mc <- function(x, ...) {
   if (!is.null(x[["target_plane_cep"]])) {
     cat(sprintf("  CEP (median miss): %s m\n", .fmt_sig(x[["target_plane_cep"]])))
   }
+  d <- x[["dispersion"]]
+  if (!is.null(d)) {
+    # Each radius measured where enough shots lie beyond it, else the Rayleigh estimate.
+    radius <- function(p) {
+      if (isTRUE(d[["measured_supported"]][[p]])) {
+        sprintf("%s %s m", toupper(p), .fmt_sig(d[[p]]))
+      } else {
+        sprintf("%s %s m (Rayleigh)", toupper(p), .fmt_sig(d[[paste0("rayleigh_", p)]]))
+      }
+    }
+    cat(sprintf("  Miss radii about the group's centre: %s, %s (see $dispersion)\n",
+                radius("r50"), radius("r95")))
+  }
   if (length(x[["impact_velocities"]]) > 1L) {
     cat(sprintf("  Impact velocity: mean %s m/s, SD %s m/s (where each trial landed)\n",
                 .fmt_sig(mean(x[["impact_velocities"]])), .fmt_sig(stats::sd(x[["impact_velocities"]]))))

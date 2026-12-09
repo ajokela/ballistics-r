@@ -432,33 +432,7 @@ fn rust_radial_dispersion(wind_drift_values: Doubles, drop_values: Doubles) -> R
              points of equal length, small enough that their squared radii stay finite",
         )
     })?;
-    let mut supported: Robj = r!([
-        rd.measured_is_supported(0.50),
-        rd.measured_is_supported(0.90),
-        rd.measured_is_supported(0.95),
-        rd.measured_is_supported(0.99),
-    ]);
-    supported.set_names(["r50", "r90", "r95", "r99"])?;
-    let n = i32::try_from(rd.n).map_err(|_| err_msg("too many impacts for an R integer"))?;
-    Ok(list!(
-        n = n,
-        center_x = rd.center_x,
-        center_y = rd.center_y,
-        mean_radius = rd.mean_radius,
-        r50 = rd.r50,
-        r90 = rd.r90,
-        r95 = rd.r95,
-        r99 = rd.r99,
-        rayleigh_sigma = rd.rayleigh_sigma,
-        rayleigh_mean_radius = rd.rayleigh_mean_radius,
-        rayleigh_r50 = rd.rayleigh_r50,
-        rayleigh_r90 = rd.rayleigh_r90,
-        rayleigh_r95 = rd.rayleigh_r95,
-        rayleigh_r99 = rd.rayleigh_r99,
-        measured_supported = supported,
-        min_shots_beyond = monte_carlo::MEASURED_PERCENTILE_MIN_SHOTS_BEYOND as i32
-    )
-    .into())
+    radial_dispersion_to_robj(&rd)
 }
 
 #[extendr]

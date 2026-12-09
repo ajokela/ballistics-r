@@ -8,6 +8,7 @@ use ballistics_engine::cli_api::{
 };
 use ballistics_engine::drag::DragTable;
 use ballistics_engine::mc_stats::ConfidenceLevel;
+use ballistics_engine::monte_carlo::{RadialDispersion, MEASURED_PERCENTILE_MIN_SHOTS_BEYOND};
 use ballistics_engine::precession_nutation::AngularState;
 use ballistics_engine::trajectory_observation::{
     TrajectoryObservation, TrajectoryObservationFlag, TrajectoryTermination,
@@ -1115,6 +1116,39 @@ pub fn robj_to_mc_convergence(robj: &Robj) -> Result<McConvergence> {
     Ok(conv)
 }
 
+/// A group's miss radii as R gets them from `radial_dispersion()` and `run_monte_carlo()`'s
+/// `dispersion`: the fields of the CLI's `monte-carlo -o json` `dispersion` object, in the
+/// units of the impacts, plus `min_shots_beyond`.
+pub fn radial_dispersion_to_robj(rd: &RadialDispersion) -> Result<Robj> {
+    let mut supported: Robj = r!([
+        rd.measured_is_supported(0.50),
+        rd.measured_is_supported(0.90),
+        rd.measured_is_supported(0.95),
+        rd.measured_is_supported(0.99),
+    ]);
+    supported.set_names(["r50", "r90", "r95", "r99"])?;
+    let n = i32::try_from(rd.n).map_err(|_| err_msg("too many impacts for an R integer"))?;
+    Ok(list!(
+        n = n,
+        center_x = rd.center_x,
+        center_y = rd.center_y,
+        mean_radius = rd.mean_radius,
+        r50 = rd.r50,
+        r90 = rd.r90,
+        r95 = rd.r95,
+        r99 = rd.r99,
+        rayleigh_sigma = rd.rayleigh_sigma,
+        rayleigh_mean_radius = rd.rayleigh_mean_radius,
+        rayleigh_r50 = rd.rayleigh_r50,
+        rayleigh_r90 = rd.rayleigh_r90,
+        rayleigh_r95 = rd.rayleigh_r95,
+        rayleigh_r99 = rd.rayleigh_r99,
+        measured_supported = supported,
+        min_shots_beyond = MEASURED_PERCENTILE_MIN_SHOTS_BEYOND as i32
+    )
+    .into())
+}
+
 pub fn mc_results_to_robj(res: &MonteCarloResults, hit_radius_m: f64) -> Result<Robj> {
     let n = res.impact_positions.len();
     let mut x = Vec::with_capacity(n);
@@ -1145,6 +1179,13 @@ pub fn mc_results_to_robj(res: &MonteCarloResults, hit_radius_m: f64) -> Result<
         target_arrival_count = res.target_arrival_count() as f64,
         target_shortfall_fraction = res.target_shortfall_fraction(),
         target_plane_cep = opt_f64_to_robj(res.target_plane_cep()),
+        // The arrivals' miss radii about their own centre, as the CLI's JSON `dispersion`
+        // (MonteCarloResults::target_plane_dispersion: x lateral, y vertical, metres); NULL
+        // when fewer than 2 trials reached the target plane.
+        dispersion = match res.target_plane_dispersion() {
+            Some(rd) => radial_dispersion_to_robj(&rd)?,
+            None => nil_value(),
+        },
         hit_probability = res.hit_probability(hit_radius_m),
         hit_probability_wilson_95 = list!(
             p_hat = p_hat,

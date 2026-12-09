@@ -168,6 +168,13 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'   * `target_shortfall_fraction`: the fraction (0 to 1) that did not.
 #'   * `target_plane_cep`: metres. The median distance from the point of aim among the
 #'     trials that reached the plane (half of them landed closer). `NULL` if none did.
+#'   * `dispersion`: the miss radii of the trials that reached the plane about their own
+#'     centre, as the CLI's `monte-carlo -o json` reports them in its `dispersion` object: a
+#'     [radial_dispersion()] result (class `"ballistics_dispersion"`) of `impacts$z` and
+#'     `impacts$y` for those trials, in metres, with the measured and Rayleigh R50 to R99
+#'     and the `measured_supported` flags. Unlike `target_plane_cep`, its radii are measured
+#'     from the group's centre, not the point of aim. `NULL` if fewer than 2 trials reached
+#'     the plane.
 #'   * `hit_probability`: the fraction (0 to 1) of all trials that landed within
 #'     `hit_radius` of the point of aim. Trials that fell short count as misses.
 #'   * `hit_probability_wilson_95`: a 95 percent Wilson confidence interval for
@@ -205,6 +212,9 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
     hr_m <- hit_radius * 0.0254
   }
   res <- rust_run_monte_carlo(inp_si, w_si, a_si, p_si, wind_direction_std_dev, seed, hr_m)
+  if (!is.null(res[["dispersion"]])) {
+    class(res[["dispersion"]]) <- c("ballistics_dispersion", class(res[["dispersion"]]))
+  }
   attr(res, "units") <- units
   class(res) <- c("ballistics_mc", class(res))
   res

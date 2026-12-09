@@ -96,6 +96,13 @@ positive = right, negative = left. \code{x} is always 0 (the target plane).
 \item \code{target_shortfall_fraction}: the fraction (0 to 1) that did not.
 \item \code{target_plane_cep}: metres. The median distance from the point of aim among the
 trials that reached the plane (half of them landed closer). \code{NULL} if none did.
+\item \code{dispersion}: the miss radii of the trials that reached the plane about their own
+centre, as the CLI's \verb{monte-carlo -o json} reports them in its \code{dispersion} object: a
+\code{\link[=radial_dispersion]{radial_dispersion()}} result (class \code{"ballistics_dispersion"}) of \code{impacts$z} and
+\code{impacts$y} for those trials, in metres, with the measured and Rayleigh R50 to R99
+and the \code{measured_supported} flags. Unlike \code{target_plane_cep}, its radii are measured
+from the group's centre, not the point of aim. \code{NULL} if fewer than 2 trials reached
+the plane.
 \item \code{hit_probability}: the fraction (0 to 1) of all trials that landed within
 \code{hit_radius} of the point of aim. Trials that fell short count as misses.
 \item \code{hit_probability_wilson_95}: a 95 percent Wilson confidence interval for

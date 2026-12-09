@@ -33,7 +33,7 @@ range or the sight height (both only need to be valid; a \code{zero_range_m} of 
 v <- 2650 * 0.3048                                    # ft/s to m/s
 j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
-                      twist_rate_calibers = 10 / 0.308)
+                      twist_rate_inches = 10)
 corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
 corr$elevation_rad                  # radians, negative: aim lower
 corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa

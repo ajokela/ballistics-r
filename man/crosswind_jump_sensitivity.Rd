@@ -9,8 +9,9 @@ crosswind_jump_sensitivity(
   spin_rate_rad_s,
   caliber_m,
   mass_kg,
-  twist_rate_calibers,
-  is_right_twist = TRUE
+  twist_rate_calibers = NULL,
+  is_right_twist = TRUE,
+  twist_rate_inches = NULL
 )
 }
 \arguments{
@@ -23,9 +24,13 @@ crosswind_jump_sensitivity(
 \item{mass_kg}{Bullet mass, in kilograms.}
 
 \item{twist_rate_calibers}{Twist rate in calibers per turn (twist length divided by bullet
-diameter).}
+diameter). Give this or \code{twist_rate_inches}, exactly one.}
 
 \item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
+
+\item{twist_rate_inches}{Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
+every other twist argument in the package takes. Give this or \code{twist_rate_calibers},
+exactly one. It is converted with the bullet's diameter: \code{twist_rate_calibers = twist_rate_inches * 0.0254 / caliber_m}.}
 }
 \value{
 Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
@@ -36,15 +41,15 @@ How much vertical jump (see \code{\link[=aerodynamic_jump]{aerodynamic_jump()}})
 positive (a size). It assumes a 0.6 m barrel and sea-level air.
 }
 \examples{
-# .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every input is SI and the twist is in
-# calibers per turn, so convert from ft/s, inches and grains.
+# .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every other input is SI, so convert
+# from ft/s, inches and grains.
 v <- 2650 * 0.3048                                    # ft/s to m/s
 s <- crosswind_jump_sensitivity(
   muzzle_velocity_mps = v,
   spin_rate_rad_s = spin_rate(v, 10)$rad_s,           # 1:10 in twist, in rad/s
   caliber_m = 0.308 * 0.0254,                         # inches to m
   mass_kg = 175 * 0.00006479891,                      # grains to kg
-  twist_rate_calibers = 10 / 0.308)                   # 10 in per turn / 0.308 in bullet
+  twist_rate_inches = 10)                             # 1:10 in, inches per turn
 s                    # MOA per m/s of crosswind
 s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind
 }

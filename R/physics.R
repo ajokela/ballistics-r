@@ -905,10 +905,15 @@ litz_crosswind_jump <- function(sg, length_calibers, crosswind_from_right_mph, i
 #' @param mass_kg Bullet mass, in kilograms.
 #' @param barrel_length_m Barrel length, in metres (default 0.6096, 24 inches).
 #' @param twist_rate_calibers Twist rate in calibers per turn (twist length divided by bullet
-#'   diameter; 1:10 inch on a .308 bullet is about 32.5).
+#'   diameter; 1:10 inch on a .308 bullet is about 32.5). Default 32.5, used when
+#'   `twist_rate_inches` is left out too. Give this or `twist_rate_inches`, not both.
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
 #' @param initial_yaw_rad Initial yaw, in radians.
 #' @param air_density_kg_m3 Air density, in kg/m^3.
+#' @param twist_rate_inches Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
+#'   every other twist argument in the package takes. Give this or `twist_rate_calibers`, not
+#'   both. It is converted with the bullet's diameter: `twist_rate_calibers =
+#'   twist_rate_inches * 0.0254 / caliber_m`.
 #' @return A named list of 6 numbers (all 0 when the velocity, caliber, mass or twist is 0 or
 #'   below):
 #'   * `vertical_jump_moa`: vertical jump at 100 yards, in MOA, positive UP (a right-hand twist
@@ -922,16 +927,28 @@ litz_crosswind_jump <- function(sg, length_calibers, crosswind_from_right_mph, i
 #' @examples
 #' # 175 gr .308 at 2600 fps (792 m/s), 1:10 twist, 10 mph (4.47 m/s) wind from the right
 #' spin <- spin_rate(792, 10)$rad_s
-#' j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_calibers = 32.5)
+#' j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_inches = 10)
 #' j$vertical_jump_moa  # positive = the shot lands higher
+#' # The same twist in calibers per turn: 10 in / 0.308 in
+#' aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134,
+#'                  twist_rate_calibers = 10 * 0.0254 / 0.00782)$vertical_jump_moa
 #' @export
 aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps,
                              caliber_m, mass_kg, barrel_length_m = 0.6096,
                              twist_rate_calibers = 32.5, is_right_twist = TRUE,
-                             initial_yaw_rad = 0, air_density_kg_m3 = 1.225) {
+                             initial_yaw_rad = 0, air_density_kg_m3 = 1.225,
+                             twist_rate_inches = NULL) {
+  # The default 32.5 calibers stands only when neither twist is given.
+  calibers <- if (missing(twist_rate_calibers) && !is.null(twist_rate_inches)) {
+    NULL
+  } else {
+    twist_rate_calibers
+  }
+  twist_calibers <- .twist_calibers("aerodynamic_jump()", calibers, twist_rate_inches,
+                                    caliber_m)
   rust_calculate_aerodynamic_jump(
     muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps, caliber_m, mass_kg,
-    barrel_length_m, twist_rate_calibers, isTRUE(is_right_twist),
+    barrel_length_m, twist_calibers, isTRUE(is_right_twist),
     initial_yaw_rad, air_density_kg_m3
   )
 }
@@ -954,7 +971,7 @@ aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps
 #' v <- 2650 * 0.3048                                    # ft/s to m/s
 #' j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
 #'                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
-#'                       twist_rate_calibers = 10 / 0.308)
+#'                       twist_rate_inches = 10)
 #' corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
 #' corr$elevation_rad                  # radians, negative: aim lower
 #' corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa
@@ -973,29 +990,61 @@ sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight
 #' @param caliber_m Bullet diameter, in metres.
 #' @param mass_kg Bullet mass, in kilograms.
 #' @param twist_rate_calibers Twist rate in calibers per turn (twist length divided by bullet
-#'   diameter).
+#'   diameter). Give this or `twist_rate_inches`, exactly one.
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
+#' @param twist_rate_inches Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
+#'   every other twist argument in the package takes. Give this or `twist_rate_calibers`,
+#'   exactly one. It is converted with the bullet's diameter: `twist_rate_calibers =
+#'   twist_rate_inches * 0.0254 / caliber_m`.
 #' @return Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
 #'   jump is linear in the crosswind). Never negative.
 #' @examples
-#' # .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every input is SI and the twist is in
-#' # calibers per turn, so convert from ft/s, inches and grains.
+#' # .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every other input is SI, so convert
+#' # from ft/s, inches and grains.
 #' v <- 2650 * 0.3048                                    # ft/s to m/s
 #' s <- crosswind_jump_sensitivity(
 #'   muzzle_velocity_mps = v,
 #'   spin_rate_rad_s = spin_rate(v, 10)$rad_s,           # 1:10 in twist, in rad/s
 #'   caliber_m = 0.308 * 0.0254,                         # inches to m
 #'   mass_kg = 175 * 0.00006479891,                      # grains to kg
-#'   twist_rate_calibers = 10 / 0.308)                   # 10 in per turn / 0.308 in bullet
+#'   twist_rate_inches = 10)                             # 1:10 in, inches per turn
 #' s                    # MOA per m/s of crosswind
 #' s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind
 #' @export
 crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, caliber_m,
-                                       mass_kg, twist_rate_calibers, is_right_twist = TRUE) {
+                                       mass_kg, twist_rate_calibers = NULL, is_right_twist = TRUE,
+                                       twist_rate_inches = NULL) {
+  twist_calibers <- .twist_calibers("crosswind_jump_sensitivity()", twist_rate_calibers,
+                                    twist_rate_inches, caliber_m)
   rust_calculate_crosswind_jump_sensitivity(
     muzzle_velocity_mps, spin_rate_rad_s, caliber_m, mass_kg,
-    twist_rate_calibers, isTRUE(is_right_twist)
+    twist_calibers, isTRUE(is_right_twist)
   )
+}
+
+# The twist in calibers per turn for the jump functions, which take it either way: as
+# `calibers` (calibers per turn, given as is) or as `inches` (inches per turn, the unit of every
+# other twist argument), converted with the bullet's diameter `caliber_m` by the exact inch,
+# 0.0254 m. Exactly one of the two; `fn` names the caller.
+.twist_calibers <- function(fn, calibers, inches, caliber_m) {
+  if (is.null(calibers) && is.null(inches)) {
+    stop(sprintf(paste0(
+      "%s needs the barrel twist: give twist_rate_inches (inches per turn, 10 for a 1:10 ",
+      "barrel) or twist_rate_calibers (calibers per turn)."
+    ), fn), call. = FALSE)
+  }
+  if (!is.null(calibers) && !is.null(inches)) {
+    stop(sprintf(paste0(
+      "%s got both twist_rate_calibers and twist_rate_inches; give one. twist_rate_calibers ",
+      "is twist_rate_inches * 0.0254 / caliber_m."
+    ), fn), call. = FALSE)
+  }
+  if (!is.null(calibers)) return(calibers)
+  if (!is.numeric(inches) || length(inches) != 1L || is.na(inches)) {
+    stop(sprintf("%s: twist_rate_inches must be one number, inches per turn (10 for 1:10).",
+                 fn), call. = FALSE)
+  }
+  inches * 0.0254 / caliber_m
 }
 
 #' Brent's method 1D root finder backed by Rust (`angle_calculations::brent_root_find`)

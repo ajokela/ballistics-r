@@ -14,7 +14,8 @@ aerodynamic_jump(
   twist_rate_calibers = 32.5,
   is_right_twist = TRUE,
   initial_yaw_rad = 0,
-  air_density_kg_m3 = 1.225
+  air_density_kg_m3 = 1.225,
+  twist_rate_inches = NULL
 )
 }
 \arguments{
@@ -31,13 +32,18 @@ aerodynamic_jump(
 \item{barrel_length_m}{Barrel length, in metres (default 0.6096, 24 inches).}
 
 \item{twist_rate_calibers}{Twist rate in calibers per turn (twist length divided by bullet
-diameter; 1:10 inch on a .308 bullet is about 32.5).}
+diameter; 1:10 inch on a .308 bullet is about 32.5). Default 32.5, used when
+\code{twist_rate_inches} is left out too. Give this or \code{twist_rate_inches}, not both.}
 
 \item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 
 \item{initial_yaw_rad}{Initial yaw, in radians.}
 
 \item{air_density_kg_m3}{Air density, in kg/m^3.}
+
+\item{twist_rate_inches}{Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
+every other twist argument in the package takes. Give this or \code{twist_rate_calibers}, not
+both. It is converted with the bullet's diameter: \code{twist_rate_calibers = twist_rate_inches * 0.0254 / caliber_m}.}
 }
 \value{
 A named list of 6 numbers (all 0 when the velocity, caliber, mass or twist is 0 or
@@ -64,6 +70,9 @@ figure, so do not rely on the sign of \code{horizontal_jump_moa}.
 \examples{
 # 175 gr .308 at 2600 fps (792 m/s), 1:10 twist, 10 mph (4.47 m/s) wind from the right
 spin <- spin_rate(792, 10)$rad_s
-j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_calibers = 32.5)
+j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_inches = 10)
 j$vertical_jump_moa  # positive = the shot lands higher
+# The same twist in calibers per turn: 10 in / 0.308 in
+aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134,
+                 twist_rate_calibers = 10 * 0.0254 / 0.00782)$vertical_jump_moa
 }

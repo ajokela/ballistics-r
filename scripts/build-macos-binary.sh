@@ -82,7 +82,11 @@ trap 'rm -rf "${WORKDIR}"' EXIT
     stopifnot(identical(engine_version(), Sys.getenv("PKG_VER")))
     tr <- solve_trajectory(ballistic_inputs(bc_value = 0.243, bc_type = "G7"), max_range = 500, auto_zero = TRUE)
     stopifnot(tr$max_range > 495)
-    stopifnot(nzchar(system.file("doc", "ballistics.html", package = "ballistics", lib.loc = tmplib)))
+    # Every vignette came with the binary: an HTML for each source in doc/, among them
+    # ballistics.html and rifle-system.html.
+    doc <- system.file("doc", package = "ballistics", lib.loc = tmplib)
+    html <- sub("[.]Rmd$", ".html", list.files(doc, pattern = "[.]Rmd$"))
+    stopifnot(c("ballistics.html", "rifle-system.html") %in% html, file.exists(file.path(doc, html)))
     cat("Smoke test PASSED on", R.version$platform, "\n")
   '
 )

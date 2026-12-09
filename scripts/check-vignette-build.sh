@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# The release builds ship the vignette: `R CMD build` knits vignettes/ballistics.Rmd into
-# inst/doc, and every binary is installed from that tarball, so it carries inst/doc too.
+# The release builds ship the vignettes: `R CMD build` knits each vignettes/*.Rmd
+# (ballistics.Rmd, rifle-system.Rmd) into inst/doc, and every binary is installed from that
+# tarball, so it carries inst/doc too.
 #
 #   scripts/check-vignette-build.sh tools            # before R CMD build
 #   scripts/check-vignette-build.sh tarball FILE     # after it
 #
 # `tools` fails, naming what to install, unless the R packages knitr and rmarkdown and the
-# program pandoc are all there: without them R CMD build stops at the vignette. `tarball`
-# fails unless FILE holds the built vignette, so a tarball made without it (for example with
-# --no-build-vignettes) never becomes a release.
+# program pandoc are all there: without them R CMD build stops at the vignettes. `tarball`
+# fails unless FILE holds the built HTML of every vignette source it carries, so a tarball
+# made without them (for example with --no-build-vignettes) never becomes a release.
 
 set -euo pipefail
 
@@ -36,12 +37,25 @@ case "${1:-}" in
     ;;
   tarball)
     tarball="${2:?usage: $0 tarball FILE}"
-    if ! tar tzf "${tarball}" | grep -qx 'ballistics/inst/doc/ballistics.html'; then
-      echo "${tarball} has no built vignette (ballistics/inst/doc/ballistics.html): rebuild it" \
-        "with R CMD build, without --no-build-vignettes, so the binaries carry the vignette." >&2
+    listing="$(tar tzf "${tarball}")"
+    # Every vignette source the tarball carries, by name.
+    vignettes="$(printf '%s\n' "${listing}" | sed -n 's#^ballistics/vignettes/\([^/]*\)\.Rmd$#\1#p')"
+    if [[ -z "${vignettes}" ]]; then
+      echo "${tarball} carries no vignette source (ballistics/vignettes/*.Rmd)." >&2
       exit 1
     fi
-    echo "Vignette built into ${tarball}"
+    missing=()
+    for name in ${vignettes}; do
+      if ! printf '%s\n' "${listing}" | grep -qx "ballistics/inst/doc/${name}.html"; then
+        missing+=("ballistics/inst/doc/${name}.html")
+      fi
+    done
+    if (( ${#missing[@]} > 0 )); then
+      echo "${tarball} lacks the built vignette(s) ${missing[*]}: rebuild it with R CMD build," \
+        "without --no-build-vignettes, so the binaries carry every vignette." >&2
+      exit 1
+    fi
+    echo "Vignettes built into ${tarball}:" ${vignettes}
     ;;
   *)
     echo "usage: $0 tools | $0 tarball FILE" >&2

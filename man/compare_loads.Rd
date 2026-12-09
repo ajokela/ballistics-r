@@ -41,9 +41,25 @@ if left out.
 \item A list has the fields \code{bc}, \code{drag_model} (the drag model \code{bc} was published for),
 \code{mass}, \code{velocity} and \code{diameter} (all required, in the units above) and \code{name}
 (default \code{"Load"}). A \code{bc} without \code{drag_model} is an error, as a spec without
-\code{DRAG} is. It may also hold \code{bc_segments_data} (a velocity-banded BC, in
-\code{drag_model}) and \code{custom_drag_table} (a \code{\link[=drag_table]{drag_table()}} handle or a \code{data.frame} of
-\code{mach} and \code{cd}).
+\code{DRAG} is. It may also hold the rest of a drag description, as a saved profile
+given to the CLI's \code{compare --profile} does:
+\itemize{
+\item \code{bc_segments_data}: a velocity-banded BC, in \code{drag_model}, flown when given.
+\item \code{use_bc_segments}: \code{TRUE} to fly the velocity-banded BC the solver estimates from
+\code{bc} when there is no \code{bc_segments_data} (the profile's \code{use_bc_segments}). The
+estimator knows G1 and G7 only: another model is estimated as G1, and \code{notes} says
+so. Default \code{FALSE}, the plain BC.
+\item \code{custom_drag_table}: a \code{\link[=drag_table]{drag_table()}} handle or a \code{data.frame} of \code{mach} and \code{cd},
+flown in place of the reference curve. Beside BC segments it wins, and \code{notes}
+says so.
+\item \code{bc_reference_standard}: the atmosphere \code{bc} is quoted in, \code{"icao"} (the default)
+or \code{"asm"} (\code{"army_standard_metro"}, the older, less dense standard some makers
+quote BCs in), as \code{\link[=ballistic_inputs]{ballistic_inputs()}} reads it.
+\item \code{dsf_points}: a drop-scale-factor table, as a \code{\link[=dsf_table]{dsf_table()}} handle or a
+\code{data.frame} of \code{mach} and \code{dsf} (see \code{\link[=dsf_table]{dsf_table()}}). Every drop of the load is
+scaled by the factor at its Mach, as \code{\link[=apply_dsf_trajectory]{apply_dsf_trajectory()}} does; drift,
+velocity, energy and time do not change. \code{notes} names the table, as the CLI does.
+}
 }}
 
 \item{zero_distance}{Zero distance for every load. Default 100.}
@@ -82,7 +98,7 @@ Default 1 (the turret moves exactly what it says).}
 \item{temperature}{Air temperature. Default \code{NULL}: 59 F (15 C).}
 
 \item{pressure}{Air pressure. Station pressure (the barometer reading at the site)
-unless \code{pressure_type} says otherwise. Default \code{NULL}: 29.92 inHg (1013.25 hPa). A
+unless \code{pressure_type} says otherwise. Default \code{NULL}: 1013.25 hPa (29.9213 inHg). A
 temperature or pressure you give flies as given at \code{altitude}; if you omit it, the
 standard atmosphere at \code{altitude} is used.}
 
@@ -109,9 +125,9 @@ each load, \code{Drop} (the elevation in \code{adjustment_unit}: positive is hol
 bullet is below the line of sight), \code{Drift} (the wind drift in \code{windage_unit}:
 positive is the bullet pushed to the RIGHT, negative to the LEFT, so a wind from
 the right gives a negative drift) and \code{Vel} (the speed at that range, in fps or
-m/s). A drop of \code{-0.00} at the zero range is zero. The json and csv give the linear
-drop and drift in inches (mm), the energy in ft-lb (J) and the time of flight in
-seconds.
+m/s). A value that rounds to zero prints as \code{0.00} in the table; the csv can print it
+as \code{-0.00}, which is zero too. The json and csv give the linear drop and drift in
+inches (mm), the energy in ft-lb (J) and the time of flight in seconds.
 \item \code{warnings}: a character vector of warnings (empty if none).
 \item \code{notes}: a character vector of notes (empty if none).
 }

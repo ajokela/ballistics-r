@@ -659,9 +659,23 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'   * A list has the fields `bc`, `drag_model` (the drag model `bc` was published for),
 #'     `mass`, `velocity` and `diameter` (all required, in the units above) and `name`
 #'     (default `"Load"`). A `bc` without `drag_model` is an error, as a spec without
-#'     `DRAG` is. It may also hold `bc_segments_data` (a velocity-banded BC, in
-#'     `drag_model`) and `custom_drag_table` (a [drag_table()] handle or a `data.frame` of
-#'     `mach` and `cd`).
+#'     `DRAG` is. It may also hold the rest of a drag description, as a saved profile
+#'     given to the CLI's `compare --profile` does:
+#'     * `bc_segments_data`: a velocity-banded BC, in `drag_model`, flown when given.
+#'     * `use_bc_segments`: `TRUE` to fly the velocity-banded BC the solver estimates from
+#'       `bc` when there is no `bc_segments_data` (the profile's `use_bc_segments`). The
+#'       estimator knows G1 and G7 only: another model is estimated as G1, and `notes` says
+#'       so. Default `FALSE`, the plain BC.
+#'     * `custom_drag_table`: a [drag_table()] handle or a `data.frame` of `mach` and `cd`,
+#'       flown in place of the reference curve. Beside BC segments it wins, and `notes`
+#'       says so.
+#'     * `bc_reference_standard`: the atmosphere `bc` is quoted in, `"icao"` (the default)
+#'       or `"asm"` (`"army_standard_metro"`, the older, less dense standard some makers
+#'       quote BCs in), as [ballistic_inputs()] reads it.
+#'     * `dsf_points`: a drop-scale-factor table, as a [dsf_table()] handle or a
+#'       `data.frame` of `mach` and `dsf` (see [dsf_table()]). Every drop of the load is
+#'       scaled by the factor at its Mach, as [apply_dsf_trajectory()] does; drift,
+#'       velocity, energy and time do not change. `notes` names the table, as the CLI does.
 #' @param zero_distance Zero distance for every load. Default 100.
 #' @param start First range of the table. Default 100.
 #' @param end Last range of the table. Default 1000.
@@ -685,7 +699,7 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'   `"imperial"`, 50 mm if `"metric"`.
 #' @param temperature Air temperature. Default `NULL`: 59 F (15 C).
 #' @param pressure Air pressure. Station pressure (the barometer reading at the site)
-#'   unless `pressure_type` says otherwise. Default `NULL`: 29.92 inHg (1013.25 hPa). A
+#'   unless `pressure_type` says otherwise. Default `NULL`: 1013.25 hPa (29.9213 inHg). A
 #'   temperature or pressure you give flies as given at `altitude`; if you omit it, the
 #'   standard atmosphere at `altitude` is used.
 #' @param pressure_type `"absolute"` (the default; the station pressure) or `"qnh"` (the
@@ -704,9 +718,9 @@ pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior_gap 
 #'     bullet is below the line of sight), `Drift` (the wind drift in `windage_unit`:
 #'     positive is the bullet pushed to the RIGHT, negative to the LEFT, so a wind from
 #'     the right gives a negative drift) and `Vel` (the speed at that range, in fps or
-#'     m/s). A drop of `-0.00` at the zero range is zero. The json and csv give the linear
-#'     drop and drift in inches (mm), the energy in ft-lb (J) and the time of flight in
-#'     seconds.
+#'     m/s). A value that rounds to zero prints as `0.00` in the table; the csv can print it
+#'     as `-0.00`, which is zero too. The json and csv give the linear drop and drift in
+#'     inches (mm), the energy in ft-lb (J) and the time of flight in seconds.
 #'   * `warnings`: a character vector of warnings (empty if none).
 #'   * `notes`: a character vector of notes (empty if none).
 #' @examples
@@ -739,8 +753,11 @@ compare_loads <- function(loads,
   units <- match.arg(units)
   format <- match.arg(format)
   if (is.list(loads)) {
-    for (load in loads) {
-      .require_list_model(load, c("bc", "bc_segments_data"), "drag_model")
+    for (i in seq_along(loads)) {
+      .require_list_model(loads[[i]], c("bc", "bc_segments_data"), "drag_model")
+      if (inherits(loads[[i]][["dsf_points"]], "DsfTableHandle")) {
+        loads[[i]][["dsf_points"]] <- loads[[i]][["dsf_points"]]$points()
+      }
     }
   }
   rust_terminal_compare(
@@ -760,6 +777,11 @@ compare_loads <- function(loads,
 #' The table labels the twist `RH` (right-hand). The air matters only through temperature,
 #' pressure and altitude; humidity is not used.
 #'
+#' The air is the air a trajectory flies at the site, as the CLI's `stability` resolves it: a
+#' `temperature` or `pressure` you give is a reading and is used as given; one you leave out is
+#' the ICAO standard value at `altitude`. So `altitude` alone moves `Sg`: thinner air at
+#' altitude spins the bullet up more stably.
+#'
 #' All numbers are in the unit system chosen by `units`; each argument gives both.
 #'
 #' @param mass Bullet mass: grains if `units` is `"imperial"`, grams if `"metric"`.
@@ -768,10 +790,11 @@ compare_loads <- function(loads,
 #' @param twist_rate Barrel twist as the length of one full turn: inches per turn
 #'   (imperial), mm per turn (metric). A 1:10 twist is `10` in imperial.
 #' @param velocity Muzzle velocity: feet per second (imperial), m/s (metric).
-#' @param temperature Air temperature: degrees F (imperial, default 59), degrees C (metric,
-#'   default 15).
-#' @param pressure Station pressure (the barometer reading at the site): inHg (imperial,
-#'   default 29.92), hPa (metric, default 1013.25).
+#' @param temperature Air temperature: degrees F (imperial), degrees C (metric). Default
+#'   `NULL`: the ICAO standard temperature at `altitude` (59 F, 15 C at sea level).
+#' @param pressure Station pressure (the barometer reading at the site): inHg (imperial),
+#'   hPa (metric). Default `NULL`: the ICAO standard pressure at `altitude` (1013.25 hPa,
+#'   29.9213 inHg at sea level).
 #' @param altitude Site altitude above sea level: feet (imperial), metres (metric).
 #'   Default 0.
 #' @param units `"metric"` (the default) or `"imperial"`.
@@ -789,6 +812,9 @@ compare_loads <- function(loads,
 #' # out for standard air. Metric is the default, so say units = "imperial".
 #' cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
 #'                      velocity = 2650, units = "imperial"))
+#' # The same at 5000 ft: standard air there is thinner, so Sg rises
+#' cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
+#'                      velocity = 2650, altitude = 5000, units = "imperial"))
 #' # The numbers, from the csv form
 #' sg <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
 #'                                        twist_rate = 10, velocity = 2650,
@@ -800,8 +826,8 @@ stability_report <- function(mass,
                              length,
                              twist_rate,
                              velocity,
-                             temperature = if (match.arg(units) == "imperial") 59 else 15,
-                             pressure = if (match.arg(units) == "imperial") 29.92 else 1013.25,
+                             temperature = NULL,
+                             pressure = NULL,
                              altitude = 0,
                              units = c("metric", "imperial"),
                              format = c("table", "json", "csv")) {

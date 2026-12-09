@@ -3,6 +3,7 @@ use crate::mappers::*;
 use crate::mod_optics_reticles::parse_adjustment_unit;
 use ballistics_engine::adjustment::{self, AdjustmentUnit, ClickValue};
 use ballistics_engine::atmosphere::StationAtmospherePresence;
+use ballistics_engine::cli_api::{AtmosphericConditions, BcReferenceStandard};
 use ballistics_engine::card::{
     self, AdaptiveBudget, AdaptiveRequest, CardAdjustmentUnit, CardRow,
 };
@@ -15,6 +16,7 @@ use ballistics_engine::terminal_commands::{
     self, CommandFormat, CompareLoad, CompareRequest, FlownStation, StabilityRequest,
     UnitConverter,
 };
+use ballistics_engine::truing_dsf::{DsfPoint, DsfTable};
 use ballistics_engine::terminal_plot::{self, AsciiCanvas, BrailleCanvas, CanvasStyle};
 use extendr_api::prelude::*;
 use extendr_api::Result;
@@ -517,6 +519,19 @@ fn rust_pdf_ladder_bc_label(
 
 // --- Terminal commands: compare, stability, UnitConverter, command catalog ---
 
+/// The CLI's note when `use_bc_segments` asks the solver's BC-schedule estimator, which reads
+/// G1 and G7 only, to estimate a schedule for another drag model: it is estimated as G1.
+fn estimator_coercion_note(load: &str, model: ballistics_engine::DragModel) -> Option<String> {
+    use ballistics_engine::DragModel;
+    match model {
+        DragModel::G1 | DragModel::G7 => None,
+        other => Some(format!(
+            "load '{load}': the use_bc_segments estimator supports G1/G7 only; treating drag \
+             model '{other}' as G1"
+        )),
+    }
+}
+
 #[extendr]
 fn rust_terminal_compare(
     loads: Robj,
@@ -588,6 +603,7 @@ fn rust_terminal_compare(
     .map_err(err_msg)?;
 
     let mut parsed_loads: Vec<CompareLoad> = Vec::new();
+    let mut estimator_notes: Vec<String> = Vec::new();
     if loads.is_string() {
         let strings: Strings = loads.try_into()?;
         for s in strings.iter() {
@@ -619,6 +635,42 @@ fn rust_terminal_compare(
                 Some(v) if !v.is_null() => Some(parse_drag_table(v)?),
                 _ => None,
             };
+            // The rest of a saved profile's drag, as the CLI's `compare --profile` flies it:
+            // the schedule the solver estimates from the BC (`use_bc_segments` with no
+            // `bc_segments_data`), the atmosphere the BC is referenced to, and a DSF table that
+            // scales the load's drop.
+            let use_bc_segments = get_bool(&m, "use_bc_segments")?.unwrap_or(false);
+            let bc_reference_standard = match get_string(&m, "bc_reference_standard")? {
+                Some(s) => parse_bc_reference_standard(&s)?,
+                None => BcReferenceStandard::Icao,
+            };
+            let dsf = match m.get("dsf_points") {
+                Some(v) if !v.is_null() => {
+                    let points: Vec<DsfPoint> = from_robj_json(v)?;
+                    Some(DsfTable::from_points(points).map_err(|e| {
+                        err_msg(format!("load '{name}': dsf_points is not a DSF table: {e}"))
+                    })?)
+                }
+                _ => None,
+            };
+            if use_bc_segments && bc_segments_data.is_none() {
+                if let Some(w) = estimator_coercion_note(&name, drag_model) {
+                    estimator_notes.push(w);
+                }
+            }
+            // The CLI's note for a profile's DSF table, in the load's words.
+            if let Some(table) = &dsf {
+                estimator_notes.push(format!(
+                    "load '{name}': its DSF table ({}) scales the drop",
+                    terminal_commands::dsf_table_summary(table.points())
+                ));
+            }
+            if custom_drag_table.is_some() && (bc_segments_data.is_some() || use_bc_segments) {
+                estimator_notes.push(format!(
+                    "load '{name}' has both a custom_drag_table and BC segments; the drag \
+                     table flies and the BC segments are ignored."
+                ));
+            }
             parsed_loads.push(CompareLoad {
                 name,
                 drag_model,
@@ -626,12 +678,12 @@ fn rust_terminal_compare(
                 mass,
                 velocity,
                 diameter,
-                // As 0.52.0 flew it: the given schedule (flown when given) and drag table, the
-                // ICAO BC reference, no DSF table.
                 drag: LoadDrag {
                     bc_segments: bc_segments_data,
+                    use_bc_segments,
                     drag_table: custom_drag_table,
-                    ..LoadDrag::default()
+                    bc_reference_standard,
+                    dsf,
                 },
                 air: None,
             });
@@ -669,7 +721,7 @@ fn rust_terminal_compare(
         zero_poi_horizontal_m: 0.0,
         sight_offset_lateral_m: 0.0,
     };
-    let mut notes = Vec::new();
+    let mut notes = estimator_notes;
     let out = terminal_commands::compare(req, &shared_air, u, fmt, &mut notes)
         .map_err(|e| err_msg(e.to_string()))?;
     Ok(list!(
@@ -687,27 +739,47 @@ fn rust_terminal_stability(
     length: f64,
     twist_rate: f64,
     velocity: f64,
-    temperature: f64,
-    pressure: f64,
-    altitude: f64,
+    temperature: Nullable<f64>,
+    pressure: Nullable<f64>,
+    altitude: Nullable<f64>,
     units: &str,
     format: &str,
 ) -> Result<String> {
     let u = parse_unit_system(units)?;
     let fmt = CommandFormat::parse(format)
         .ok_or_else(|| err_msg(format!("Unknown command format '{format}'")))?;
+    // The station the CLI's `stability` and the browser terminal's resolve from the flags: a
+    // temperature or pressure given is a reading and flies as given; one left out is the ICAO
+    // standard value at the altitude (0.53.0; through 0.52.0 it was the sea-level default at
+    // any altitude). The Miller correction is dry, so the air is checked dry.
+    let station = FlownStation::from_flags(
+        opt_f64(temperature),
+        opt_f64(pressure),
+        None,
+        None,
+        opt_f64(altitude),
+        u,
+    )
+    .map_err(err_msg)?;
+    station
+        .refuse(
+            &AtmosphericConditions {
+                humidity: 0.0,
+                ..station.metric(u)
+            },
+            u,
+        )
+        .map_err(err_msg)?;
     let req = StabilityRequest {
         mass,
         diameter,
         length,
         twist_rate,
         velocity,
-        temperature,
-        pressure,
-        altitude,
-        // stability_report() always passes a temperature and a pressure (its defaults are the
-        // standard 59 F / 29.92 inHg, 15 C / 1013.25 hPa), so both fly as given, as in 0.52.0.
-        presence: StationAtmospherePresence::BOTH,
+        temperature: station.temperature,
+        pressure: station.pressure,
+        altitude: station.altitude,
+        presence: station.presence,
     };
     terminal_commands::stability(req, u, fmt).map_err(|e| err_msg(e.to_string()))
 }

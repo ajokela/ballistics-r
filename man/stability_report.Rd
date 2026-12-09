@@ -10,8 +10,8 @@ stability_report(
   length,
   twist_rate,
   velocity,
-  temperature = if (match.arg(units) == "imperial") 59 else 15,
-  pressure = if (match.arg(units) == "imperial") 29.92 else 1013.25,
+  temperature = NULL,
+  pressure = NULL,
   altitude = 0,
   units = c("metric", "imperial"),
   format = c("table", "json", "csv")
@@ -29,11 +29,12 @@ stability_report(
 
 \item{velocity}{Muzzle velocity: feet per second (imperial), m/s (metric).}
 
-\item{temperature}{Air temperature: degrees F (imperial, default 59), degrees C (metric,
-default 15).}
+\item{temperature}{Air temperature: degrees F (imperial), degrees C (metric). Default
+\code{NULL}: the ICAO standard temperature at \code{altitude} (59 F, 15 C at sea level).}
 
-\item{pressure}{Station pressure (the barometer reading at the site): inHg (imperial,
-default 29.92), hPa (metric, default 1013.25).}
+\item{pressure}{Station pressure (the barometer reading at the site): inHg (imperial),
+hPa (metric). Default \code{NULL}: the ICAO standard pressure at \code{altitude} (1013.25 hPa,
+29.9213 inHg at sea level).}
 
 \item{altitude}{Site altitude above sea level: feet (imperial), metres (metric).
 Default 0.}
@@ -61,6 +62,11 @@ The table labels the twist \code{RH} (right-hand). The air matters only through 
 pressure and altitude; humidity is not used.
 }
 \details{
+The air is the air a trajectory flies at the site, as the CLI's \code{stability} resolves it: a
+\code{temperature} or \code{pressure} you give is a reading and is used as given; one you leave out is
+the ICAO standard value at \code{altitude}. So \code{altitude} alone moves \code{Sg}: thinner air at
+altitude spins the bullet up more stably.
+
 All numbers are in the unit system chosen by \code{units}; each argument gives both.
 }
 \examples{
@@ -68,6 +74,9 @@ All numbers are in the unit system chosen by \code{units}; each argument gives b
 # out for standard air. Metric is the default, so say units = "imperial".
 cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
                      velocity = 2650, units = "imperial"))
+# The same at 5000 ft: standard air there is thinner, so Sg rises
+cat(stability_report(mass = 175, diameter = 0.308, length = 1.24, twist_rate = 10,
+                     velocity = 2650, altitude = 5000, units = "imperial"))
 # The numbers, from the csv form
 sg <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.24,
                                        twist_rate = 10, velocity = 2650,

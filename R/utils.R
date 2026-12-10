@@ -246,6 +246,56 @@ cli_commands <- function() {
     startsWith(tolower(trimws(model)), "ekman")
 }
 
+# Angles this package takes in RADIANS, by how large each can be: a direction up to a full
+# turn, a slope, launch angle, cant or aim offset (and the SD of one) up to a quarter turn.
+.RADIAN_DIRECTIONS <- c("wind_angle", "shot_azimuth")
+.RADIAN_TILTS <- c("muzzle_angle", "shooting_angle", "cant_angle", "azimuth_angle")
+
+# Warn when an angle given in radians is larger than that angle can be, which is what an
+# angle written in degrees looks like: in 0.53.0 `wind_angle = 90` flew a wind from 116.6
+# degrees (90 radians less 14 whole turns), 89% of a full crosswind plus a tailwind, with no
+# message. The value still flies as given, since an angle of a turn or more is legal in
+# radians. This runs in R, not in the Rust mapper: R code evaluated from Rust runs in a
+# top-level context, where suppressWarnings(), withCallingHandlers() and tryCatch() cannot
+# see the warning.
+.warn_if_degrees <- function(name, value, limit) {
+  if (!is.numeric(value)) return(invisible(NULL))
+  big <- value[is.finite(value) & abs(value) > limit]
+  if (length(big) == 0L) return(invisible(NULL))
+  v <- big[[1L]]
+  deg <- v * 180 / pi
+  read_as <- if (limit > pi) {
+    sprintf("%.1f degrees once whole turns are taken out", deg %% 360)
+  } else {
+    sprintf("%.1f degrees, more than a quarter turn", deg)
+  }
+  given <- format(v, digits = 15)
+  warning(sprintf(
+    "%s = %s is read in radians (%s). If you meant %s degrees, give %s * pi / 180.",
+    name, given, read_as, given, given
+  ), call. = FALSE)
+  invisible(NULL)
+}
+
+# The radian angles of an inputs list, a wind list (`wind_conditions()`) and Monte Carlo
+# params, as the solvers read them.
+.check_radian_angles <- function(inputs = NULL, wind = NULL, params = NULL) {
+  if (is.list(inputs)) {
+    for (k in .RADIAN_DIRECTIONS) .warn_if_degrees(k, inputs[[k]], 2 * pi)
+    for (k in .RADIAN_TILTS) .warn_if_degrees(k, inputs[[k]], pi / 2)
+    layers <- inputs[["wind_layers"]]
+    if (is.list(layers)) {
+      .warn_if_degrees("wind_layers$direction", layers[["direction"]], 2 * pi)
+    }
+  }
+  if (is.list(wind)) .warn_if_degrees("wind$direction", wind[["direction"]], 2 * pi)
+  if (is.list(params)) {
+    .warn_if_degrees("base_wind_direction", params[["base_wind_direction"]], 2 * pi)
+    for (k in c("angle_std_dev", "azimuth_std_dev")) .warn_if_degrees(k, params[[k]], pi / 2)
+  }
+  invisible(NULL)
+}
+
 # Internal helpers for imperial <-> SI unit conversion on high-level R wrappers
 .to_si_inputs <- function(inputs, units) {
   if (identical(units, "metric") || is.null(inputs)) return(inputs)

@@ -401,6 +401,7 @@ calculate_lead <- function(inputs = ballistic_inputs(),
                            windage_click_value = NULL,
                            target_length = NULL) {
   units <- match.arg(units)
+  .check_radian_angles(inputs, wind)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -475,6 +476,7 @@ lead_table <- function(inputs = ballistic_inputs(),
                        target_length = NULL) {
   units <- match.arg(units)
   adjustment_unit <- match.arg(adjustment_unit)
+  .check_radian_angles(inputs, wind)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)

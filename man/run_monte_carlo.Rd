@@ -48,9 +48,10 @@ out takes the value given here:
 \item \code{velocity_std_dev}: muzzle velocity SD (m/s metric, fps imperial). Left out: 0 (the
 CLI: 1.0).
 \item \code{angle_std_dev}: SD of the vertical launch angle, in radians. Left out: 0 (the CLI:
-0.1 degree, 0.001745 rad).
+0.1 degree, 0.001745 rad). More than a quarter turn (pi / 2) warns, as an angle in
+degrees would.
 \item \code{azimuth_std_dev}: SD of the horizontal aim, in radians. Left out: 0 (the CLI: half
-the angle SD).
+the angle SD). More than a quarter turn (pi / 2) warns, as an angle in degrees would.
 \item \code{bc_std_dev}: SD of the ballistic coefficient (same units as the BC). Left out: 0 (the
 CLI: 0.01).
 \item \code{wind_speed_std_dev}: wind speed SD (m/s metric, mph imperial). Left out: 0 (the CLI:
@@ -59,13 +60,14 @@ CLI: 0.01).
 where the undisturbed bullet lands.
 \item \code{base_wind_speed}: base wind speed (m/s metric, mph imperial). Left out: 0.
 \item \code{base_wind_direction}: base wind direction in radians, wind-FROM as for \code{wind}.
-Left out: 0. Not converted by \code{units}.
+Left out: 0. Not converted by \code{units}. More than a full turn (2 * pi) warns, as an
+angle in degrees would.
 }
 
 \code{base_wind_speed} and \code{base_wind_direction} are the base wind if you do not use \code{wind}.}
 
 \item{wind_direction_std_dev}{SD of the wind direction, in radians. Default 0. Not
-converted by \code{units}.}
+converted by \code{units}. More than a full turn (2 * pi) warns, as an angle in degrees would.}
 
 \item{seed}{Optional whole number to seed the random draws, so a run can be repeated.
 \code{NULL} gives a different run each time.}

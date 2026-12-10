@@ -128,9 +128,10 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'   * `velocity_std_dev`: muzzle velocity SD (m/s metric, fps imperial). Left out: 0 (the
 #'     CLI: 1.0).
 #'   * `angle_std_dev`: SD of the vertical launch angle, in radians. Left out: 0 (the CLI:
-#'     0.1 degree, 0.001745 rad).
+#'     0.1 degree, 0.001745 rad). More than a quarter turn (pi / 2) warns, as an angle in
+#'     degrees would.
 #'   * `azimuth_std_dev`: SD of the horizontal aim, in radians. Left out: 0 (the CLI: half
-#'     the angle SD).
+#'     the angle SD). More than a quarter turn (pi / 2) warns, as an angle in degrees would.
 #'   * `bc_std_dev`: SD of the ballistic coefficient (same units as the BC). Left out: 0 (the
 #'     CLI: 0.01).
 #'   * `wind_speed_std_dev`: wind speed SD (m/s metric, mph imperial). Left out: 0 (the CLI:
@@ -139,11 +140,12 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'     where the undisturbed bullet lands.
 #'   * `base_wind_speed`: base wind speed (m/s metric, mph imperial). Left out: 0.
 #'   * `base_wind_direction`: base wind direction in radians, wind-FROM as for `wind`.
-#'     Left out: 0. Not converted by `units`.
+#'     Left out: 0. Not converted by `units`. More than a full turn (2 * pi) warns, as an
+#'     angle in degrees would.
 #'
 #'   `base_wind_speed` and `base_wind_direction` are the base wind if you do not use `wind`.
 #' @param wind_direction_std_dev SD of the wind direction, in radians. Default 0. Not
-#'   converted by `units`.
+#'   converted by `units`. More than a full turn (2 * pi) warns, as an angle in degrees would.
 #' @param seed Optional whole number to seed the random draws, so a run can be repeated.
 #'   `NULL` gives a different run each time.
 #' @param hit_radius Radius of the circular hit zone around the point of aim at the target
@@ -205,6 +207,8 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
                             hit_radius = if (match.arg(units) == "imperial") 11.811 else 0.3,
                             units = c("metric", "imperial")) {
   units <- match.arg(units)
+  .check_radian_angles(inputs, wind, params)
+  .warn_if_degrees("wind_direction_std_dev", wind_direction_std_dev, 2 * pi)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -328,6 +332,7 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      ),
                                      hit_radius_m = 0.3,
                                      seed = 42) {
+  .check_radian_angles(inputs, wind, params)
   rust_run_monte_carlo_adaptive(inputs, wind, atmosphere, params, convergence, hit_radius_m, seed)
 }
 
@@ -372,6 +377,7 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
 #'   velocity_fps = r$velocity / 0.3048)
 #' @export
 solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
+  .check_radian_angles(inputs)
   rust_solve_trajectory_for_monte_carlo(inputs, atmosphere)
 }
 
@@ -775,7 +781,8 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param angle Zero/launch angle in radians (the bore's elevation above level, up is
 #'   positive), held for every range. `NULL` (the default) zeroes the rifle the way the
 #'   WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
-#'   1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.
+#'   1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial. More
+#'   than a quarter turn (pi / 2) warns, as an angle in degrees would.
 #' @param bc Ballistic coefficient (no unit), for the drag model in `drag_model`, which must
 #'   be given with it: a BC without its drag model is an error. Not used when
 #'   `custom_drag_table` is given.
@@ -785,16 +792,18 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param velocity_std Muzzle velocity SD (m/s metric, fps imperial). Default 0, off (the
 #'   CLI's `--velocity-std`: 1.0).
 #' @param angle_std SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
-#'   default). The sideways aim SD is half of it.
+#'   default). The sideways aim SD is half of it. More than a quarter turn (pi / 2) warns.
 #' @param bc_std SD of the ballistic coefficient (no unit). Default 0, off (the CLI's
 #'   `--bc-std`: 0.01).
 #' @param wind_std SD of the wind speed from gusts and variation (m/s metric, mph imperial).
 #'   Default 0, off (the CLI's `--wind-std`: 1.0).
-#' @param wind_direction_std SD of the wind direction (radians).
+#' @param wind_direction_std SD of the wind direction (radians). More than a full turn
+#'   (2 * pi) warns, as an angle in degrees would.
 #' @param wind_speed Mean wind speed (m/s metric, mph imperial).
 #' @param wind_direction Mean wind direction in radians, the direction the wind blows FROM:
 #'   0 = headwind, pi/2 = from the right (the default), pi = tailwind, 3*pi/2 = from the
-#'   left. Not converted by `units`.
+#'   left. Not converted by `units`. More than a full turn (2 * pi) warns, as an angle in
+#'   degrees would.
 #' @param wind_vertical Vertical wind (m/s metric, mph imperial). Positive = updraft.
 #' @param wind_call_error SD of your error in judging the wind speed (m/s metric, mph
 #'   imperial). It adds to `wind_std` as the root of the sum of squares.
@@ -819,7 +828,8 @@ parse_target_size <- function(spec, units = c("metric", "imperial")) {
 #' @param cd_scale Multiplier on the whole drag curve of `custom_drag_table`, dimensionless
 #'   (1 = no change). It has no effect without a custom table.
 #' @param cant Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
-#'   Not converted by `units`.
+#'   Not converted by `units`. More than a quarter turn (pi / 2) warns, as an angle in
+#'   degrees would.
 #' @param sight_offset_lateral_m Sideways distance from bore to sight, in metres in both
 #'   unit systems. Positive = the sight is to the right of the bore.
 #' @param humidity_percent Relative humidity, 0 to 100 percent in both unit systems.
@@ -884,6 +894,11 @@ compute_wez <- function(velocity,
                         humidity_percent = 50,
                         units = c("metric", "imperial")) {
   units <- match.arg(units)
+  for (a in list(list("angle", angle), list("angle_std", angle_std), list("cant", cant))) {
+    .warn_if_degrees(a[[1]], a[[2]], pi / 2)
+  }
+  .warn_if_degrees("wind_direction", wind_direction, 2 * pi)
+  .warn_if_degrees("wind_direction_std", wind_direction_std, 2 * pi)
   if (missing(drag_model)) {
     if (is.null(custom_drag_table)) {
       if (!missing(bc)) .bc_without_model("bc", bc, "drag_model")

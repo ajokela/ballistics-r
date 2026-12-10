@@ -50,9 +50,11 @@ default BC.}
 \code{\link[=calculate_zero_angle]{calculate_zero_angle()}} and \code{\link[=solve_trajectory]{solve_trajectory()}} with \code{auto_zero = TRUE} zero the list.
 Left out, 100 m in metric and 100 yd in imperial, as the CLI.}
 
-\item{muzzle_angle}{Explicit launch angle in radians.}
+\item{muzzle_angle}{Explicit launch angle in radians. More than a quarter turn (pi / 2) warns,
+as an angle in degrees would.}
 
-\item{shooting_angle}{Uphill/downhill shooting angle in radians.}
+\item{shooting_angle}{Uphill/downhill shooting angle in radians. More than a quarter turn
+(pi / 2) warns, as an angle in degrees would.}
 
 \item{twist_rate}{Barrel twist rate in inches per turn.}
 
@@ -82,7 +84,13 @@ was measured at, is 70 °F (21.1111 °C), in both unit systems, as the CLI's
 \code{--use-powder-sensitivity}. The velocity then changes with the air temperature.
 }
 
-These are the same in both unit systems:
+These are the same in both unit systems. Every angle in the list is in RADIANS except
+\code{latitude}. One larger than it can be warns when the list is flown, because that is
+what an angle in degrees looks like: a direction (\code{wind_angle}, \code{shot_azimuth}, the \code{direction} of \code{wind_layers})
+over a full turn, 2 * pi, and a slope, launch angle, cant or aim offset over a quarter
+turn, pi / 2. \code{wind_angle = 90} warns and flies 90 radians, which is 116.6 degrees, not
+a wind from the right: give \code{90 * pi / 180}, that is \code{pi / 2}. The value still flies as
+given.
 \itemize{
 \item \code{humidity_percent} (or \code{humidity}): relative humidity, 0 to 100.
 \item \code{wind_angle}: wind direction in radians, the direction the wind blows FROM: 0 =

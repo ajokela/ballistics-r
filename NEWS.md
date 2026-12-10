@@ -1,3 +1,24 @@
+# ballistics (development version)
+
+## New warnings
+
+- An angle the package takes in radians warns when it is larger than it can be, because that
+  is what an angle in degrees looks like. A direction warns over a full turn (2 * pi): the
+  inputs list's `wind_angle` and `shot_azimuth` and its `wind_layers` `direction`, a
+  `wind_conditions()` list's `direction`, `run_monte_carlo()`'s `base_wind_direction` and
+  `wind_direction_std_dev`, and `compute_wez()`'s `wind_direction` and `wind_direction_std`.
+  A slope, launch angle, cant or aim offset, or the SD of one, warns over a quarter turn
+  (pi / 2): `shooting_angle`, `muzzle_angle`, `cant_angle` and `azimuth_angle`, the Monte
+  Carlo `angle_std_dev` and `azimuth_std_dev`, and `compute_wez()`'s `angle`, `angle_std`
+  and `cant`. Every function that flies an inputs list checks it, whenever it was set. In
+  0.53.0, `wind_angle = 90` flew 90 radians with no message: a wind from 116.6 degrees, 89%
+  of a full crosswind plus a tailwind. For a 175 gr G7 0.262 load at 2650 fps in a 10 mph
+  wind with a 100 yd zero, the 1000 yd drift was 85.91 in instead of the 96.57 in of a wind
+  from the right (`pi / 2`). The value still flies as given; `suppressWarnings()` silences
+  the warning, and under `options(warn = 2)` it is an error. An angle in degrees small
+  enough to be a legal radian value (a 1 degree cant) cannot be told apart and does not
+  warn.
+
 # ballistics 0.53.0
 
 ## Newly erroring calls

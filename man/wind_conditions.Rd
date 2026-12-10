@@ -9,7 +9,9 @@ wind_conditions(speed = 0, direction = 0, vertical_speed = 0)
 \arguments{
 \item{speed}{Wind speed (m/s in metric, mph in imperial).}
 
-\item{direction}{Wind-FROM direction in radians (\code{0} = headwind, \code{pi/2} = from right).}
+\item{direction}{Wind-FROM direction in radians (\code{0} = headwind, \code{pi/2} = from right).
+More than a full turn (2 * pi) warns when the wind is flown, as an angle in degrees
+would.}
 
 \item{vertical_speed}{Vertical wind component (m/s in metric, mph in imperial; positive = updraft).}
 }

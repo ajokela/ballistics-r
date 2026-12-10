@@ -42,8 +42,10 @@
 #' @param target_distance The zero distance (m in metric, yards in imperial), where
 #'   [calculate_zero_angle()] and [solve_trajectory()] with `auto_zero = TRUE` zero the list.
 #'   Left out, 100 m in metric and 100 yd in imperial, as the CLI.
-#' @param muzzle_angle Explicit launch angle in radians.
-#' @param shooting_angle Uphill/downhill shooting angle in radians.
+#' @param muzzle_angle Explicit launch angle in radians. More than a quarter turn (pi / 2) warns,
+#'   as an angle in degrees would.
+#' @param shooting_angle Uphill/downhill shooting angle in radians. More than a quarter turn
+#'   (pi / 2) warns, as an angle in degrees would.
 #' @param twist_rate Barrel twist rate in inches per turn.
 #' @param is_twist_right Logical; `TRUE` for right-hand twist.
 #' @param use_rk4 Logical; use RK4 integration.
@@ -64,7 +66,13 @@
 #'     was measured at, is 70 °F (21.1111 °C), in both unit systems, as the CLI's
 #'     `--use-powder-sensitivity`. The velocity then changes with the air temperature.
 #'
-#'   These are the same in both unit systems:
+#'   These are the same in both unit systems. Every angle in the list is in RADIANS except
+#'   `latitude`. One larger than it can be warns when the list is flown, because that is
+#'   what an angle in degrees looks like: a direction (`wind_angle`, `shot_azimuth`, the `direction` of `wind_layers`)
+#'   over a full turn, 2 * pi, and a slope, launch angle, cant or aim offset over a quarter
+#'   turn, pi / 2. `wind_angle = 90` warns and flies 90 radians, which is 116.6 degrees, not
+#'   a wind from the right: give `90 * pi / 180`, that is `pi / 2`. The value still flies as
+#'   given.
 #'   * `humidity_percent` (or `humidity`): relative humidity, 0 to 100.
 #'   * `wind_angle`: wind direction in radians, the direction the wind blows FROM: 0 =
 #'     headwind, `pi / 2` = from the right.
@@ -190,6 +198,8 @@ ballistic_inputs <- function(bc_value = 0.5,
 #'
 #' @param speed Wind speed (m/s in metric, mph in imperial).
 #' @param direction Wind-FROM direction in radians (`0` = headwind, `pi/2` = from right).
+#'   More than a full turn (2 * pi) warns when the wind is flown, as an angle in degrees
+#'   would.
 #' @param vertical_speed Vertical wind component (m/s in metric, mph in imperial; positive = updraft).
 #' @return A named list with `speed`, `direction` and `vertical_speed`, as given. The
 #'   function you pass it to converts the speeds according to its own `units`.
@@ -396,6 +406,7 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
                              units = c("metric", "imperial"),
                              auto_zero = FALSE) {
   units <- match.arg(units)
+  .check_radian_angles(inputs, wind)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -689,6 +700,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
+  .check_radian_angles(inputs, wind)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -734,6 +746,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
+  .check_radian_angles(inputs, wind)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -974,6 +987,7 @@ fast_integrate <- function(inputs = ballistic_inputs(),
                            wind_segments = NULL,
                            atmo_segments = NULL,
                            query_times = NULL) {
+  .check_radian_angles(inputs)
   rust_fast_integrate(
     inputs, as.double(initial_state), t_span[1], t_span[2],
     horiz_m, vert_m, atmosphere, wind_segments, atmo_segments, query_times
@@ -1014,6 +1028,7 @@ fast_integrate <- function(inputs = ballistic_inputs(),
 #' aerodynamic_jump_launch_offset(load) * 180 / pi * 60
 #' @export
 aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
+  .check_radian_angles(inputs)
   rust_aerodynamic_jump_launch_offset_rad(inputs, atmosphere)
 }
 
@@ -1150,6 +1165,7 @@ compute_derivatives <- function(pos,
   if (!missing(bc_used) && (!is.list(inputs) || is.null(inputs[["bc_type"]]))) {
     .bc_without_model("bc_used", bc_used, "bc_type")
   }
+  .check_radian_angles(inputs)
   rust_compute_derivatives(
     as.double(pos), as.double(vel), inputs, wind_vector, atmosphere,
     bc_used, omega_vector, time_s, atmo_segments

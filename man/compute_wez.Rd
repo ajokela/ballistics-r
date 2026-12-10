@@ -39,7 +39,8 @@ compute_wez(
 \item{angle}{Zero/launch angle in radians (the bore's elevation above level, up is
 positive), held for every range. \code{NULL} (the default) zeroes the rifle the way the
 WEZ flies it: level, in still air, on its line of sight (the engine's WEZ bore height of
-1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial.}
+1.5 m plus its default sight height), at 100 m in metric or 100 yd in imperial. More
+than a quarter turn (pi / 2) warns, as an angle in degrees would.}
 
 \item{bc}{Ballistic coefficient (no unit), for the drag model in \code{drag_model}, which must
 be given with it: a BC without its drag model is an error. Not used when
@@ -55,7 +56,7 @@ be given with it: a BC without its drag model is an error. Not used when
 CLI's \code{--velocity-std}: 1.0).}
 
 \item{angle_std}{SD of the vertical aim, in radians (0.000290888 is about 1 MOA, the
-default). The sideways aim SD is half of it.}
+default). The sideways aim SD is half of it. More than a quarter turn (pi / 2) warns.}
 
 \item{bc_std}{SD of the ballistic coefficient (no unit). Default 0, off (the CLI's
 \code{--bc-std}: 0.01).}
@@ -63,13 +64,15 @@ default). The sideways aim SD is half of it.}
 \item{wind_std}{SD of the wind speed from gusts and variation (m/s metric, mph imperial).
 Default 0, off (the CLI's \code{--wind-std}: 1.0).}
 
-\item{wind_direction_std}{SD of the wind direction (radians).}
+\item{wind_direction_std}{SD of the wind direction (radians). More than a full turn
+(2 * pi) warns, as an angle in degrees would.}
 
 \item{wind_speed}{Mean wind speed (m/s metric, mph imperial).}
 
 \item{wind_direction}{Mean wind direction in radians, the direction the wind blows FROM:
 0 = headwind, pi/2 = from the right (the default), pi = tailwind, 3*pi/2 = from the
-left. Not converted by \code{units}.}
+left. Not converted by \code{units}. More than a full turn (2 * pi) warns, as an angle in
+degrees would.}
 
 \item{wind_vertical}{Vertical wind (m/s metric, mph imperial). Positive = updraft.}
 
@@ -106,7 +109,8 @@ affected.}
 (1 = no change). It has no effect without a custom table.}
 
 \item{cant}{Rifle cant (tilt) in radians. Positive = clockwise as seen from the shooter.
-Not converted by \code{units}.}
+Not converted by \code{units}. More than a quarter turn (pi / 2) warns, as an angle in
+degrees would.}
 
 \item{sight_offset_lateral_m}{Sideways distance from bore to sight, in metres in both
 unit systems. Positive = the sight is to the right of the bore.}

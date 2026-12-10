@@ -864,6 +864,7 @@ apply_dsf_trajectory <- function(inputs = ballistic_inputs(),
                                  wind = NULL,
                                  atmosphere = NULL,
                                  max_range_m = 1500) {
+  .check_radian_angles(inputs, wind)
   res <- rust_dsf_apply_to_trajectory(inputs, wind, atmosphere, max_range_m, dsf_points)
   res <- .convert_trajectory_result_units(res, "metric")
   class(res) <- c("ballistics_trajectory", class(res))

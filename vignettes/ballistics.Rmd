@@ -28,7 +28,9 @@ library(ballistics)
 engine_version()
 ```
 
-Every result below is computed when this page is built.
+Every result below is computed when this page is built. The chunks build on each other: a
+chunk uses the objects made above it (`load` and `right`, for example), so run them in
+order, from the top, in one R session.
 
 ## Install
 
@@ -438,7 +440,8 @@ unlist(ell)
 Half the shots fall within `r round(cep, 2)` in of the group's centre, which sits
 `r round(ell$center_x, 2)` in right and `r round(ell$center_y, 2)` in low of the aim point.
 The plot shows the shots, the CEP circle (dashed), the 95 % ellipse and the aim point (+).
-Its vertical axis runs downward, so a low shot plots low:
+The axes are the target as you see it, measured from the aim point: right is positive across
+and up is positive, so a low shot plots below the aim point:
 
 ```{r group-plot, fig.width = 4.5, fig.height = 4.5}
 t <- seq(0, 2 * pi, length.out = 200)
@@ -446,10 +449,10 @@ ex <- ell$center_x + ell$semi_major * cos(t) * cos(ell$angle_rad) -
   ell$semi_minor * sin(t) * sin(ell$angle_rad)
 ey <- ell$center_y + ell$semi_major * cos(t) * sin(ell$angle_rad) +
   ell$semi_minor * sin(t) * cos(ell$angle_rad)
-plot(right, low, asp = 1, xlim = range(ex), ylim = rev(range(ey)), pch = 19,
-     xlab = "Right of aim (in)", ylab = "Below aim (in)")
-lines(ex, ey)
-lines(ell$center_x + cep * cos(t), ell$center_y + cep * sin(t), lty = 2)
+plot(right, -low, asp = 1, xlim = range(ex), ylim = range(-ey), pch = 19,
+     xlab = "Horizontal from aim (in, right +)", ylab = "Vertical from aim (in, up +)")
+lines(ex, -ey)                                # -low is the height above the aim point
+lines(ell$center_x + cep * cos(t), -(ell$center_y + cep * sin(t)), lty = 2)
 points(0, 0, pch = 3, cex = 2)
 ```
 

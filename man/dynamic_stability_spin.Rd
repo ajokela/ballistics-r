@@ -32,7 +32,8 @@ A single number: the stability factor Sg (no unit). Above 1 is stable.
 }
 \description{
 Miller stability at the CURRENT speed, using the spin rate you give (the twist is worked back
-from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps)
+from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps,
+and below 1120 ft/s kept at its 1120 ft/s value from engine 0.54.0, as in \code{\link[=effective_sg]{effective_sg()}})
 and a correction for air density (relative to 1.225 kg/m^3).
 }
 \examples{

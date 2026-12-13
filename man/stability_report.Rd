@@ -69,7 +69,10 @@ at a given twist. An \code{Sg} of 1.5 or more is "Fully Stable", from 1.0 up to 
 "Marginally Stable", and under 1.0 is "UNSTABLE". The report also gives the slowest
 twist (the largest inches or mm per turn) that still reaches an \code{Sg} of 1.5 and of 1.0.
 The table labels the twist \code{RH} (right-hand). The air matters only through temperature,
-pressure and altitude; humidity is not used.
+pressure and altitude; humidity is not used. Below 1120 ft/s Miller's velocity correction
+keeps its 1120 ft/s value (engine 0.54.0, as in \code{\link[=effective_sg]{effective_sg()}}): a 220 gr .308, 1.5 in
+long, from a 1:8 in twist at 1000 ft/s reports 2.05 and minimum twists of 9.4 and 11.5 in,
+where 0.53.0 reported 1.97, 9.2 and 11.2 in.
 }
 \details{
 The air is the air a trajectory flies at the site, as the CLI's \code{stability} resolves it: a

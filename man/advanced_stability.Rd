@@ -48,6 +48,9 @@ Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
 Miller stability with a nose-shape factor, the velocity correction and a density correction.
+Below 1120 ft/s the velocity correction keeps its 1120 ft/s value (engine 0.54.0, as in
+\code{\link[=effective_sg]{effective_sg()}}): a 220 gr .308, 1.5 in long, from a 1:8 in twist at 1000 ft/s gives
+1.793, where it gave 1.727.
 }
 \examples{
 # .308, 175 gr match boat tail, 1.24 in long, 2650 ft/s, 1:10 in twist

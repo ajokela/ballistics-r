@@ -41,7 +41,8 @@ compatibility.}
 Gyroscopic stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 }
 \description{
-Miller stability at the muzzle, with the engine's muzzle-velocity correction and a dry-air
+Miller stability at the muzzle, with the engine's muzzle-velocity correction (below 1120
+ft/s kept at its 1120 ft/s value from engine 0.54.0, as in \code{\link[=effective_sg]{effective_sg()}}) and a dry-air
 temperature and pressure correction. A \code{bullet_length} left out of a list that gives
 \code{bullet_mass} or \code{bullet_diameter} is estimated from them when the list is read, as for
 \code{\link[=effective_sg]{effective_sg()}}. Unlike \code{\link[=effective_sg]{effective_sg()}}, it does NOT estimate a length you give as 0: it

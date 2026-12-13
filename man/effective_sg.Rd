@@ -37,6 +37,12 @@ velocity and for temperature and pressure (a dry-air rule; humidity does not cha
 bullet length is missing or not above 0, it is estimated from the diameter and mass. This is the
 Sg the engine feeds to Litz spin drift.
 }
+\details{
+Below 1120 ft/s the velocity correction keeps its 1120 ft/s value (engine 0.54.0; Miller
+2005, Courtney & Miller 2012). Through 0.53.0 it kept falling below the speed of sound, so a
+subsonic load read less stable than it is: a 300 BLK 220 gr, 1.5 in long, from a 1:8 in
+twist at 1000 ft/s gives 2.049, where it gave 1.973.
+}
 \examples{
 # .308, 175 gr, 1.24 in long, 2650 ft/s, 1:10 in twist. The list is SI, so convert.
 inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",

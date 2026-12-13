@@ -36,6 +36,11 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #' bullet length is missing or not above 0, it is estimated from the diameter and mass. This is the
 #' Sg the engine feeds to Litz spin drift.
 #'
+#' Below 1120 ft/s the velocity correction keeps its 1120 ft/s value (engine 0.54.0; Miller
+#' 2005, Courtney & Miller 2012). Through 0.53.0 it kept falling below the speed of sound, so a
+#' subsonic load read less stable than it is: a 300 BLK 220 gr, 1.5 in long, from a 1:8 in
+#' twist at 1000 ft/s gives 2.049, where it gave 1.973.
+#'
 #' @param inputs A named list as built by [ballistic_inputs()], in SI units. Fields used:
 #'   * `bullet_mass`: kg.
 #'   * `bullet_diameter`: m.
@@ -96,7 +101,8 @@ spin_rate <- function(velocity_mps, twist_rate_inches) {
 #' Dynamic gyroscopic stability from bullet geometry and spin rate
 #'
 #' Miller stability at the CURRENT speed, using the spin rate you give (the twist is worked back
-#' from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps)
+#' from the spin and the speed). It includes the engine's velocity correction (relative to 2800 fps,
+#' and below 1120 ft/s kept at its 1120 ft/s value from engine 0.54.0, as in [effective_sg()])
 #' and a correction for air density (relative to 1.225 kg/m^3).
 #'
 #' @param bullet_mass_grains Bullet weight, in grains.
@@ -1149,7 +1155,8 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 
 #' Miller gyroscopic stability coefficient Sg
 #'
-#' Miller stability at the muzzle, with the engine's muzzle-velocity correction and a dry-air
+#' Miller stability at the muzzle, with the engine's muzzle-velocity correction (below 1120
+#' ft/s kept at its 1120 ft/s value from engine 0.54.0, as in [effective_sg()]) and a dry-air
 #' temperature and pressure correction. A `bullet_length` left out of a list that gives
 #' `bullet_mass` or `bullet_diameter` is estimated from them when the list is read, as for
 #' [effective_sg()]. Unlike [effective_sg()], it does NOT estimate a length you give as 0: it
@@ -1257,6 +1264,9 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
 #' Advanced gyroscopic stability accounting for bullet type and boat tail
 #'
 #' Miller stability with a nose-shape factor, the velocity correction and a density correction.
+#' Below 1120 ft/s the velocity correction keeps its 1120 ft/s value (engine 0.54.0, as in
+#' [effective_sg()]): a 220 gr .308, 1.5 in long, from a 1:8 in twist at 1000 ft/s gives
+#' 1.793, where it gave 1.727.
 #'
 #' @param mass_grains Bullet weight, in grains.
 #' @param velocity_fps Muzzle velocity, in feet per second.

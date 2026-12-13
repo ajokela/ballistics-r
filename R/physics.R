@@ -907,55 +907,86 @@ litz_crosswind_jump <- function(sg, length_calibers, crosswind_from_right_mph, i
   rust_litz_crosswind_jump_moa(sg, length_calibers, crosswind_from_right_mph, isTRUE(is_right_twist))
 }
 
-#' Detailed aerodynamic jump components
+#' Aerodynamic jump of a bullet in a crosswind, as the solvers fly it
 #'
-#' An older step-by-step estimate of aerodynamic jump. The trajectory solver does NOT use it (it
-#' uses [litz_crosswind_jump()]). The two can disagree by several times: for a 175 grain .308 at
-#' 792 m/s with a 10 mph crosswind this gives about 0.07 MOA and the Litz estimator about 0.47.
-#' Treat this as a study tool. It splits the vertical jump into
-#' fixed 80 percent Magnus and 20 percent yaw parts. The engine notes a sign quirk in its horizontal
-#' figure, so do not rely on the sign of `horizontal_jump_moa`.
+#' The small up-or-down shift in impact a crosswind gives a spinning bullet as it leaves the
+#' muzzle: the jump every solve adds to the launch angle with `enable_aerodynamic_jump = TRUE`.
+#' It is Bryan Litz's estimator ([litz_crosswind_jump()]) on the bullet's Miller stability
+#' factor, computed as [effective_sg()] computes it (with the plastic-tip correction), so for
+#' the same bullet, twist, velocity and air its `vertical_jump_moa` is the jump a solve flies.
+#' Litz's estimator is a regression, most accurate near an `Sg` of 1.75.
+#'
+#' Through 0.53.0 this ran an older heuristic no solver used, which gave about a seventh of the
+#' solver's jump and barely changed with the twist: for a 175 gr .308, 1.24 in long, at 2650
+#' ft/s from a 1:10 twist in a 10 mph wind from the right, 0.070 MOA where the solver flies
+#' 0.465 MOA. It now gives 0.465 MOA for that bullet, and 0.477 MOA when the length is left out
+#' (the engine's estimate from the mass and caliber is 1.222 in).
 #'
 #' @param muzzle_velocity_mps Muzzle velocity, in m/s.
-#' @param spin_rate_rad_s Spin rate, in radians per second.
+#' @param spin_rate_rad_s Not used: the twist and the velocity set the spin. Giving it warns.
+#'   Kept so calls that pass it positionally still work.
 #' @param crosswind_mps Crosswind speed, in m/s. POSITIVE for a wind from the RIGHT.
 #' @param caliber_m Bullet diameter, in metres.
 #' @param mass_kg Bullet mass, in kilograms.
-#' @param barrel_length_m Barrel length, in metres (default 0.6096, 24 inches).
+#' @param barrel_length_m Not used: Litz's estimator has no barrel term. Giving it warns.
 #' @param twist_rate_calibers Twist rate in calibers per turn (twist length divided by bullet
 #'   diameter; 1:10 inch on a .308 bullet is about 32.5). Default 32.5, used when
 #'   `twist_rate_inches` is left out too. Give this or `twist_rate_inches`, not both.
 #' @param is_right_twist Logical; `TRUE` for right-hand twist.
-#' @param initial_yaw_rad Initial yaw, in radians.
-#' @param air_density_kg_m3 Air density, in kg/m^3.
+#' @param initial_yaw_rad Not used: Litz's estimator is a crosswind regression with no yaw term
+#'   (a solve models tip-off yaw separately). Giving it warns.
+#' @param air_density_kg_m3 Air density, in kg/m^3 (default 1.225, the 15 °C, 1013.25 hPa air
+#'   Miller's rule is referenced to). Thinner air raises `Sg` and so the jump.
 #' @param twist_rate_inches Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
 #'   every other twist argument in the package takes. Give this or `twist_rate_calibers`, not
 #'   both. It is converted with the bullet's diameter: `twist_rate_calibers =
 #'   twist_rate_inches * 0.0254 / caliber_m`.
-#' @return A named list of 6 numbers (all 0 when the velocity, caliber, mass or twist is 0 or
-#'   below):
-#'   * `vertical_jump_moa`: vertical jump at 100 yards, in MOA, positive UP (a right-hand twist
-#'     jumps up in a wind from the right).
-#'   * `horizontal_jump_moa`: horizontal jump at 100 yards, in MOA (small).
-#'   * `jump_angle_rad`: total size of the jump, radians (never negative).
-#'   * `magnus_component_moa`: the Magnus share, 80 percent of `abs(vertical_jump_moa)`.
-#'   * `yaw_component_moa`: the yaw share, 20 percent of `abs(vertical_jump_moa)`.
-#'   * `stabilization_factor`: how well stabilised the bullet is, `0..1` (an Sg estimate divided
-#'     by 1.5, capped at 1).
+#' @param bullet_length_m The bullet's whole length, plastic tip included, in metres. Left out,
+#'   the engine's estimate from `mass_kg` and `caliber_m`, the length a solve flies when none is
+#'   given. Give the length to match a solve that states it.
+#' @param plastic_tip_length_m The plastic tip's length, in metres, part of `bullet_length_m`
+#'   (default 0, no tip): the Courtney & Miller correction, as `plastic_tip_length` in
+#'   [ballistic_inputs()]. It needs `bullet_length_m` and must be shorter than it, or the call
+#'   is an error.
+#' @return A named list of 6 numbers (all 0 when the velocity, caliber, mass, twist or air
+#'   density is 0 or below, or the length is negative):
+#'   * `vertical_jump_moa`: the jump, in MOA, positive UP. A right-hand twist jumps up in a
+#'     wind from the right and down in one from the left; a left-hand twist the other way.
+#'   * `horizontal_jump_moa`: 0. The estimator is a vertical jump only.
+#'   * `jump_angle_rad`: the size of the jump, radians (never negative).
+#'   * `magnus_component_moa`, `yaw_component_moa`: 0. Through 0.53.0 these split the old
+#'     heuristic's jump 80/20; Litz's estimator has no such parts.
+#'   * `stabilization_factor`: `Sg / 1.5`, kept between 0 and 1.
+#' @seealso [crosswind_jump_sensitivity()] for the jump per unit of crosswind,
+#'   [aerodynamic_jump_launch_offset()] for the jump from an inputs list.
 #' @examples
-#' # 175 gr .308 at 2600 fps (792 m/s), 1:10 twist, 10 mph (4.47 m/s) wind from the right
-#' spin <- spin_rate(792, 10)$rad_s
-#' j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_inches = 10)
-#' j$vertical_jump_moa  # positive = the shot lands higher
-#' # The same twist in calibers per turn: 10 in / 0.308 in
-#' aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134,
-#'                  twist_rate_calibers = 10 * 0.0254 / 0.00782)$vertical_jump_moa
+#' # 175 gr .308, 1.24 in long, at 2650 ft/s (807.7 m/s), 1:10 twist, 10 mph wind from the right
+#' v <- 2650 * 0.3048
+#' j <- aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+#'                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+#'                       twist_rate_inches = 10, bullet_length_m = 1.24 * 0.0254)
+#' j$vertical_jump_moa  # about 0.465 MOA up: the shot lands higher
+#' # A faster twist is more stable and jumps more
+#' sapply(c(8, 10, 14), function(t) {
+#'   aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+#'                    caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+#'                    twist_rate_inches = t, bullet_length_m = 1.24 * 0.0254)$vertical_jump_moa
+#' })
+#' # Left out, the length is the engine's estimate (1.222 in here)
+#' aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+#'                  caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+#'                  twist_rate_inches = 10)$vertical_jump_moa
 #' @export
-aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps,
-                             caliber_m, mass_kg, barrel_length_m = 0.6096,
+aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s = NULL, crosswind_mps,
+                             caliber_m, mass_kg, barrel_length_m = NULL,
                              twist_rate_calibers = 32.5, is_right_twist = TRUE,
-                             initial_yaw_rad = 0, air_density_kg_m3 = 1.225,
-                             twist_rate_inches = NULL) {
+                             initial_yaw_rad = NULL, air_density_kg_m3 = 1.225,
+                             twist_rate_inches = NULL, bullet_length_m = NULL,
+                             plastic_tip_length_m = 0) {
+  .warn_unused_jump_args("aerodynamic_jump()", list(
+    spin_rate_rad_s = spin_rate_rad_s, barrel_length_m = barrel_length_m,
+    initial_yaw_rad = initial_yaw_rad
+  ))
   # The default 32.5 calibers stands only when neither twist is given.
   calibers <- if (missing(twist_rate_calibers) && !is.null(twist_rate_inches)) {
     NULL
@@ -964,11 +995,44 @@ aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps
   }
   twist_calibers <- .twist_calibers("aerodynamic_jump()", calibers, twist_rate_inches,
                                     caliber_m)
+  len <- .jump_bullet_length("aerodynamic_jump()", bullet_length_m, plastic_tip_length_m)
   rust_calculate_aerodynamic_jump(
-    muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps, caliber_m, mass_kg,
-    barrel_length_m, twist_calibers, isTRUE(is_right_twist),
-    initial_yaw_rad, air_density_kg_m3
+    muzzle_velocity_mps, crosswind_mps, caliber_m, mass_kg, len[["length"]], len[["tip"]],
+    twist_calibers, isTRUE(is_right_twist), air_density_kg_m3
   )
+}
+
+# Warn for each argument of a jump helper that Litz's estimator does not use and the caller
+# gave (not NULL): it is ignored, so a caller who varies it must learn it changes nothing.
+.warn_unused_jump_args <- function(fn, given) {
+  given <- given[!vapply(given, is.null, logical(1))]
+  if (length(given) == 0L) return(invisible(NULL))
+  why <- c(
+    spin_rate_rad_s = "the twist and the velocity set the spin",
+    barrel_length_m = "Litz's estimator has no barrel term",
+    initial_yaw_rad = "Litz's estimator has no yaw term"
+  )
+  warning(sprintf(
+    "%s ignores %s: %s. Leave %s out.",
+    fn, paste(names(given), collapse = ", "),
+    paste(why[names(given)], collapse = "; "),
+    if (length(given) == 1L) "it" else "them"
+  ), call. = FALSE)
+  invisible(NULL)
+}
+
+# The bullet length and plastic tip a jump helper passes the engine, metres: a length left out
+# is 0, the engine's estimate from mass and caliber; a tip is refused as a solve refuses it.
+.jump_bullet_length <- function(fn, bullet_length_m, plastic_tip_length_m) {
+  if (!is.null(bullet_length_m) &&
+      (!is.numeric(bullet_length_m) || length(bullet_length_m) != 1L || is.na(bullet_length_m))) {
+    stop(sprintf("%s: bullet_length_m must be one number, metres.", fn), call. = FALSE)
+  }
+  tip <- if (is.null(plastic_tip_length_m)) 0 else plastic_tip_length_m
+  .refuse_plastic_tip(tip, bullet_length_m, "m", tip_name = "plastic_tip_length_m",
+                      length_name = "bullet_length_m", fn = fn)
+  list(length = if (is.null(bullet_length_m)) 0 else as.double(bullet_length_m),
+       tip = as.double(tip))
 }
 
 #' Sight correction (elevation_rad, windage_rad) for aerodynamic jump
@@ -985,11 +1049,11 @@ aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps
 #'   (`-horizontal_jump_moa` converted to radians). Both are in RADIANS: 1 MOA = pi / 10800 rad,
 #'   so multiply by `10800 / pi` for MOA.
 #' @examples
-#' # The jump of a .308 175 gr at 2650 ft/s (1:10 in twist) in a 10 mph wind from the right
-#' v <- 2650 * 0.3048                                    # ft/s to m/s
-#' j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
+#' # The jump of a .308 175 gr, 1.24 in long, at 2650 ft/s (1:10 in twist) in a 10 mph wind
+#' # from the right
+#' j <- aerodynamic_jump(muzzle_velocity_mps = 2650 * 0.3048, crosswind_mps = 10 * 0.44704,
 #'                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
-#'                       twist_rate_inches = 10)
+#'                       twist_rate_inches = 10, bullet_length_m = 1.24 * 0.0254)
 #' corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
 #' corr$elevation_rad                  # radians, negative: aim lower
 #' corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa
@@ -1000,11 +1064,18 @@ sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight
 
 #' Crosswind aerodynamic-jump sensitivity (MOA per m/s)
 #'
-#' How much vertical jump (see [aerodynamic_jump()]) each m/s of crosswind adds. It is always
-#' positive (a size). It assumes a 0.6 m barrel and sea-level air.
+#' How much vertical jump each m/s of crosswind adds, as the solvers fly it: the size of
+#' [aerodynamic_jump()]'s `vertical_jump_moa` per m/s of crosswind (Litz's estimator on the
+#' bullet's Miller `Sg`). It is a size, never negative.
+#'
+#' Through 0.53.0 this ran the older heuristic [aerodynamic_jump()] used to, about a seventh of
+#' the solver's: 0.0154 MOA per m/s (0.0069 MOA per mph) for a 175 gr .308 at 2650 ft/s from a
+#' 1:10 twist, where it now gives 0.1040 MOA per m/s (0.0465 per mph) for a stated 1.24 in
+#' length, and 0.1066 (0.0477 per mph) with the length left out.
 #'
 #' @param muzzle_velocity_mps Muzzle velocity, in m/s.
-#' @param spin_rate_rad_s Spin rate, in radians per second.
+#' @param spin_rate_rad_s Not used: the twist and the velocity set the spin. Giving it warns.
+#'   Kept so calls that pass it positionally still work.
 #' @param caliber_m Bullet diameter, in metres.
 #' @param mass_kg Bullet mass, in kilograms.
 #' @param twist_rate_calibers Twist rate in calibers per turn (twist length divided by bullet
@@ -1014,29 +1085,39 @@ sight_correction_for_jump <- function(jump_components, zero_range_m = 100, sight
 #'   every other twist argument in the package takes. Give this or `twist_rate_calibers`,
 #'   exactly one. It is converted with the bullet's diameter: `twist_rate_calibers =
 #'   twist_rate_inches * 0.0254 / caliber_m`.
+#' @param bullet_length_m The bullet's whole length, plastic tip included, in metres. Left out,
+#'   the engine's estimate from `mass_kg` and `caliber_m`, as in [aerodynamic_jump()].
+#' @param plastic_tip_length_m The plastic tip's length, in metres (default 0, no tip); see
+#'   [aerodynamic_jump()].
+#' @param air_density_kg_m3 Air density, in kg/m^3 (default 1.225, sea-level standard air).
 #' @return Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
-#'   jump is linear in the crosswind). Never negative.
+#'   jump is linear in the crosswind). Never negative; 0 for inputs [aerodynamic_jump()] gives
+#'   no jump for.
 #' @examples
-#' # .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every other input is SI, so convert
-#' # from ft/s, inches and grains.
-#' v <- 2650 * 0.3048                                    # ft/s to m/s
+#' # .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel. Every other input is SI,
+#' # so convert from ft/s, inches and grains.
 #' s <- crosswind_jump_sensitivity(
-#'   muzzle_velocity_mps = v,
-#'   spin_rate_rad_s = spin_rate(v, 10)$rad_s,           # 1:10 in twist, in rad/s
+#'   muzzle_velocity_mps = 2650 * 0.3048,                # ft/s to m/s
 #'   caliber_m = 0.308 * 0.0254,                         # inches to m
 #'   mass_kg = 175 * 0.00006479891,                      # grains to kg
-#'   twist_rate_inches = 10)                             # 1:10 in, inches per turn
+#'   twist_rate_inches = 10,                             # 1:10 in, inches per turn
+#'   bullet_length_m = 1.24 * 0.0254)                    # inches to m
 #' s                    # MOA per m/s of crosswind
-#' s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind
+#' s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind: about 0.465
 #' @export
-crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, caliber_m,
+crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s = NULL, caliber_m,
                                        mass_kg, twist_rate_calibers = NULL, is_right_twist = TRUE,
-                                       twist_rate_inches = NULL) {
+                                       twist_rate_inches = NULL, bullet_length_m = NULL,
+                                       plastic_tip_length_m = 0, air_density_kg_m3 = 1.225) {
+  .warn_unused_jump_args("crosswind_jump_sensitivity()",
+                         list(spin_rate_rad_s = spin_rate_rad_s))
   twist_calibers <- .twist_calibers("crosswind_jump_sensitivity()", twist_rate_calibers,
                                     twist_rate_inches, caliber_m)
+  len <- .jump_bullet_length("crosswind_jump_sensitivity()", bullet_length_m,
+                             plastic_tip_length_m)
   rust_calculate_crosswind_jump_sensitivity(
-    muzzle_velocity_mps, spin_rate_rad_s, caliber_m, mass_kg,
-    twist_calibers, isTRUE(is_right_twist)
+    muzzle_velocity_mps, caliber_m, mass_kg, len[["length"]], len[["tip"]],
+    twist_calibers, isTRUE(is_right_twist), air_density_kg_m3
   )
 }
 

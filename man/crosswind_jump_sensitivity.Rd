@@ -6,18 +6,22 @@
 \usage{
 crosswind_jump_sensitivity(
   muzzle_velocity_mps,
-  spin_rate_rad_s,
+  spin_rate_rad_s = NULL,
   caliber_m,
   mass_kg,
   twist_rate_calibers = NULL,
   is_right_twist = TRUE,
-  twist_rate_inches = NULL
+  twist_rate_inches = NULL,
+  bullet_length_m = NULL,
+  plastic_tip_length_m = 0,
+  air_density_kg_m3 = 1.225
 )
 }
 \arguments{
 \item{muzzle_velocity_mps}{Muzzle velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate, in radians per second.}
+\item{spin_rate_rad_s}{Not used: the twist and the velocity set the spin. Giving it warns.
+Kept so calls that pass it positionally still work.}
 
 \item{caliber_m}{Bullet diameter, in metres.}
 
@@ -31,25 +35,40 @@ diameter). Give this or \code{twist_rate_inches}, exactly one.}
 \item{twist_rate_inches}{Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
 every other twist argument in the package takes. Give this or \code{twist_rate_calibers},
 exactly one. It is converted with the bullet's diameter: \code{twist_rate_calibers = twist_rate_inches * 0.0254 / caliber_m}.}
+
+\item{bullet_length_m}{The bullet's whole length, plastic tip included, in metres. Left out,
+the engine's estimate from \code{mass_kg} and \code{caliber_m}, as in \code{\link[=aerodynamic_jump]{aerodynamic_jump()}}.}
+
+\item{plastic_tip_length_m}{The plastic tip's length, in metres (default 0, no tip); see
+\code{\link[=aerodynamic_jump]{aerodynamic_jump()}}.}
+
+\item{air_density_kg_m3}{Air density, in kg/m^3 (default 1.225, sea-level standard air).}
 }
 \value{
 Vertical jump in MOA per m/s of crosswind (the engine evaluates 1 mph and the
-jump is linear in the crosswind). Never negative.
+jump is linear in the crosswind). Never negative; 0 for inputs \code{\link[=aerodynamic_jump]{aerodynamic_jump()}} gives
+no jump for.
 }
 \description{
-How much vertical jump (see \code{\link[=aerodynamic_jump]{aerodynamic_jump()}}) each m/s of crosswind adds. It is always
-positive (a size). It assumes a 0.6 m barrel and sea-level air.
+How much vertical jump each m/s of crosswind adds, as the solvers fly it: the size of
+\code{\link[=aerodynamic_jump]{aerodynamic_jump()}}'s \code{vertical_jump_moa} per m/s of crosswind (Litz's estimator on the
+bullet's Miller \code{Sg}). It is a size, never negative.
+}
+\details{
+Through 0.53.0 this ran the older heuristic \code{\link[=aerodynamic_jump]{aerodynamic_jump()}} used to, about a seventh of
+the solver's: 0.0154 MOA per m/s (0.0069 MOA per mph) for a 175 gr .308 at 2650 ft/s from a
+1:10 twist, where it now gives 0.1040 MOA per m/s (0.0465 per mph) for a stated 1.24 in
+length, and 0.1066 (0.0477 per mph) with the length left out.
 }
 \examples{
-# .308, 175 gr at 2650 ft/s from a 1:10 in barrel. Every other input is SI, so convert
-# from ft/s, inches and grains.
-v <- 2650 * 0.3048                                    # ft/s to m/s
+# .308, 175 gr, 1.24 in long, at 2650 ft/s from a 1:10 in barrel. Every other input is SI,
+# so convert from ft/s, inches and grains.
 s <- crosswind_jump_sensitivity(
-  muzzle_velocity_mps = v,
-  spin_rate_rad_s = spin_rate(v, 10)$rad_s,           # 1:10 in twist, in rad/s
+  muzzle_velocity_mps = 2650 * 0.3048,                # ft/s to m/s
   caliber_m = 0.308 * 0.0254,                         # inches to m
   mass_kg = 175 * 0.00006479891,                      # grains to kg
-  twist_rate_inches = 10)                             # 1:10 in, inches per turn
+  twist_rate_inches = 10,                             # 1:10 in, inches per turn
+  bullet_length_m = 1.24 * 0.0254)                    # inches to m
 s                    # MOA per m/s of crosswind
-s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind
+s * 10 * 0.44704     # MOA of jump in a 10 mph crosswind: about 0.465
 }

@@ -762,26 +762,26 @@ fn rust_litz_crosswind_jump_moa(
 #[extendr]
 fn rust_calculate_aerodynamic_jump(
     muzzle_velocity_mps: f64,
-    spin_rate_rad_s: f64,
     crosswind_mps: f64,
     caliber_m: f64,
     mass_kg: f64,
-    barrel_length_m: f64,
+    bullet_length_m: f64,
+    plastic_tip_length_m: f64,
     twist_rate_calibers: f64,
     is_right_twist: bool,
-    initial_yaw_rad: f64,
     air_density_kg_m3: f64,
 ) -> Robj {
-    let c = aerodynamic_jump::calculate_aerodynamic_jump(
+    // The solvers' jump (engine 0.54.0): Litz's estimator on the bullet's Miller Sg. A length
+    // of 0 is the engine's estimate from mass and caliber; the R wrapper refuses a tip first.
+    let c = aerodynamic_jump::calculate_aerodynamic_jump_for_bullet(
         muzzle_velocity_mps,
-        spin_rate_rad_s,
         crosswind_mps,
         caliber_m,
         mass_kg,
-        barrel_length_m,
+        bullet_length_m,
+        plastic_tip_length_m,
         twist_rate_calibers,
         is_right_twist,
-        initial_yaw_rad,
         air_density_kg_m3,
     );
     aero_jump_to_robj(&c)
@@ -805,23 +805,27 @@ fn rust_calculate_sight_correction_for_jump(
 #[extendr]
 fn rust_calculate_crosswind_jump_sensitivity(
     muzzle_velocity_mps: f64,
-    spin_rate_rad_s: f64,
     caliber_m: f64,
     mass_kg: f64,
+    bullet_length_m: f64,
+    plastic_tip_length_m: f64,
     twist_rate_calibers: f64,
     is_right_twist: bool,
+    air_density_kg_m3: f64,
 ) -> f64 {
     // The engine's sensitivity is MOA per MPH of crosswind (it evaluates a 1 mph crosswind);
     // R documents MOA per m/s. 1 m/s = 1 / 0.44704 mph, and the jump is linear in crosswind.
     (1.0 / 0.44704)
-        * aerodynamic_jump::calculate_crosswind_jump_sensitivity(
-        muzzle_velocity_mps,
-        spin_rate_rad_s,
-        caliber_m,
-        mass_kg,
-        twist_rate_calibers,
-        is_right_twist,
-    )
+        * aerodynamic_jump::calculate_crosswind_jump_sensitivity_for_bullet(
+            muzzle_velocity_mps,
+            caliber_m,
+            mass_kg,
+            bullet_length_m,
+            plastic_tip_length_m,
+            twist_rate_calibers,
+            is_right_twist,
+            air_density_kg_m3,
+        )
 }
 
 // --- Angle calculations ---

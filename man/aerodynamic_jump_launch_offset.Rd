@@ -9,7 +9,8 @@ aerodynamic_jump_launch_offset(inputs = ballistic_inputs(), atmosphere = NULL)
 \arguments{
 \item{inputs}{Ballistic inputs list, metric (see \code{\link[=ballistic_inputs]{ballistic_inputs()}}). It reads
 \code{enable_aerodynamic_jump}, which must be \code{TRUE}, \code{bullet_diameter} and \code{bullet_length}
-(m), \code{twist_rate} (inches per turn) and \code{is_twist_right}, \code{bullet_mass} (kg),
+(m), \code{plastic_tip_length} (m, the Courtney & Miller correction to the stability), \code{twist_rate}
+(inches per turn) and \code{is_twist_right}, \code{bullet_mass} (kg),
 \code{muzzle_velocity} (m/s), and the crosswind from \code{wind_speed} (m/s) and \code{wind_angle}
 (radians, the direction the wind blows FROM: \code{pi / 2} = from the right).}
 
@@ -27,7 +28,8 @@ The vertical jump a crosswind gives a spinning bullet as it leaves the muzzle, b
 Litz's estimator from the bullet's gyroscopic stability, its length in calibres and the
 crosswind. A right-hand twist jumps up in a wind from the right and down in one from the
 left; a left-hand twist the other way. With \code{enable_aerodynamic_jump = TRUE},
-\code{\link[=fast_integrate]{fast_integrate()}} turns its launch velocity up or down by this jump.
+\code{\link[=fast_integrate]{fast_integrate()}} turns its launch velocity up or down by this jump, and every solve flies
+the same jump. \code{\link[=aerodynamic_jump]{aerodynamic_jump()}} gives it from the bullet's numbers alone.
 }
 \examples{
 # SI inputs. A .308 175 gr bullet, 1.24 in long, from a 1:10 in right-hand twist,

@@ -129,17 +129,23 @@ test_that("mc_percentile takes a probability, not a percent", {
 })
 
 test_that("aerodynamic jump helpers use consistent units", {
-  sr <- spin_rate(823, 10)$rad_s
-  j <- aerodynamic_jump(823, sr, crosswind_mps = 4.4704, caliber_m = 0.00782, mass_kg = 0.010886)
+  j <- aerodynamic_jump(823, crosswind_mps = 4.4704, caliber_m = 0.00782, mass_kg = 0.010886)
   sc <- sight_correction_for_jump(j)
   expect_equal(sc$elevation_rad, -j$vertical_jump_moa * pi / 10800, tolerance = 1e-12)
   expect_equal(sc$windage_rad, -j$horizontal_jump_moa * pi / 10800, tolerance = 1e-12)
 
-  s <- crosswind_jump_sensitivity(823, sr, 0.00782, 0.010886, twist_rate_calibers = 10 / 0.308)
-  expect_equal(s, 0.015221, tolerance = 1e-4)
-  j1 <- aerodynamic_jump(823, sr, 1.0, 0.00782, 0.010886, barrel_length_m = 0.6,
+  # MOA per m/s: the jump at 1 m/s of crosswind, and Litz's estimator at 1 mph scaled by
+  # 1 / 0.44704, on the Sg effective_sg() gives for the same bullet in standard air.
+  s <- crosswind_jump_sensitivity(823, caliber_m = 0.00782, mass_kg = 0.010886,
+                                  twist_rate_calibers = 10 / 0.308)
+  j1 <- aerodynamic_jump(823, crosswind_mps = 1.0, caliber_m = 0.00782, mass_kg = 0.010886,
                          twist_rate_calibers = 10 / 0.308)
-  expect_equal(s, abs(j1$vertical_jump_moa), tolerance = 1e-5)
+  expect_equal(s, abs(j1$vertical_jump_moa), tolerance = 1e-12)
+  len <- estimate_bullet_length(0.00782, 0.010886)
+  sg <- effective_sg(ballistic_inputs(bullet_mass = 0.010886, muzzle_velocity = 823,
+                                      bullet_diameter = 0.00782, bullet_length = len,
+                                      twist_rate = 10 / 0.308 * 0.00782 / 0.0254))
+  expect_equal(s, litz_crosswind_jump(sg, len / 0.00782, 1) / 0.44704, tolerance = 1e-12)
 
   expect_equal(quick_drop_estimate(2700, 300, 168, 0.475, "G1"), 25.0, tolerance = 1e-3)
 })

@@ -1039,11 +1039,13 @@ fast_integrate <- function(inputs = ballistic_inputs(),
 #' Litz's estimator from the bullet's gyroscopic stability, its length in calibres and the
 #' crosswind. A right-hand twist jumps up in a wind from the right and down in one from the
 #' left; a left-hand twist the other way. With `enable_aerodynamic_jump = TRUE`,
-#' [fast_integrate()] turns its launch velocity up or down by this jump.
+#' [fast_integrate()] turns its launch velocity up or down by this jump, and every solve flies
+#' the same jump. [aerodynamic_jump()] gives it from the bullet's numbers alone.
 #'
 #' @param inputs Ballistic inputs list, metric (see [ballistic_inputs()]). It reads
 #'   `enable_aerodynamic_jump`, which must be `TRUE`, `bullet_diameter` and `bullet_length`
-#'   (m), `twist_rate` (inches per turn) and `is_twist_right`, `bullet_mass` (kg),
+#'   (m), `plastic_tip_length` (m, the Courtney & Miller correction to the stability), `twist_rate`
+#'   (inches per turn) and `is_twist_right`, `bullet_mass` (kg),
 #'   `muzzle_velocity` (m/s), and the crosswind from `wind_speed` (m/s) and `wind_angle`
 #'   (radians, the direction the wind blows FROM: `pi / 2` = from the right).
 #' @param atmosphere Optional air, as in [fast_integrate()]: left out, the air `inputs` names,

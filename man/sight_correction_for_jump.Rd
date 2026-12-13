@@ -29,11 +29,11 @@ The aim change that cancels a jump: the opposite of the jump. It does not depend
 range or the sight height (both only need to be valid; a \code{zero_range_m} of 0 or below gives 0).
 }
 \examples{
-# The jump of a .308 175 gr at 2650 ft/s (1:10 in twist) in a 10 mph wind from the right
-v <- 2650 * 0.3048                                    # ft/s to m/s
-j <- aerodynamic_jump(v, spin_rate(v, 10)$rad_s, crosswind_mps = 10 * 0.44704,
+# The jump of a .308 175 gr, 1.24 in long, at 2650 ft/s (1:10 in twist) in a 10 mph wind
+# from the right
+j <- aerodynamic_jump(muzzle_velocity_mps = 2650 * 0.3048, crosswind_mps = 10 * 0.44704,
                       caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
-                      twist_rate_inches = 10)
+                      twist_rate_inches = 10, bullet_length_m = 1.24 * 0.0254)
 corr <- sight_correction_for_jump(j, zero_range_m = 100 * 0.9144)  # 100 yd zero
 corr$elevation_rad                  # radians, negative: aim lower
 corr$elevation_rad * 10800 / pi     # in MOA: -j$vertical_jump_moa

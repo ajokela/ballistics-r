@@ -2,26 +2,29 @@
 % Please edit documentation in R/physics.R
 \name{aerodynamic_jump}
 \alias{aerodynamic_jump}
-\title{Detailed aerodynamic jump components}
+\title{Aerodynamic jump of a bullet in a crosswind, as the solvers fly it}
 \usage{
 aerodynamic_jump(
   muzzle_velocity_mps,
-  spin_rate_rad_s,
+  spin_rate_rad_s = NULL,
   crosswind_mps,
   caliber_m,
   mass_kg,
-  barrel_length_m = 0.6096,
+  barrel_length_m = NULL,
   twist_rate_calibers = 32.5,
   is_right_twist = TRUE,
-  initial_yaw_rad = 0,
+  initial_yaw_rad = NULL,
   air_density_kg_m3 = 1.225,
-  twist_rate_inches = NULL
+  twist_rate_inches = NULL,
+  bullet_length_m = NULL,
+  plastic_tip_length_m = 0
 )
 }
 \arguments{
 \item{muzzle_velocity_mps}{Muzzle velocity, in m/s.}
 
-\item{spin_rate_rad_s}{Spin rate, in radians per second.}
+\item{spin_rate_rad_s}{Not used: the twist and the velocity set the spin. Giving it warns.
+Kept so calls that pass it positionally still work.}
 
 \item{crosswind_mps}{Crosswind speed, in m/s. POSITIVE for a wind from the RIGHT.}
 
@@ -29,7 +32,7 @@ aerodynamic_jump(
 
 \item{mass_kg}{Bullet mass, in kilograms.}
 
-\item{barrel_length_m}{Barrel length, in metres (default 0.6096, 24 inches).}
+\item{barrel_length_m}{Not used: Litz's estimator has no barrel term. Giving it warns.}
 
 \item{twist_rate_calibers}{Twist rate in calibers per turn (twist length divided by bullet
 diameter; 1:10 inch on a .308 bullet is about 32.5). Default 32.5, used when
@@ -37,42 +40,72 @@ diameter; 1:10 inch on a .308 bullet is about 32.5). Default 32.5, used when
 
 \item{is_right_twist}{Logical; \code{TRUE} for right-hand twist.}
 
-\item{initial_yaw_rad}{Initial yaw, in radians.}
+\item{initial_yaw_rad}{Not used: Litz's estimator is a crosswind regression with no yaw term
+(a solve models tip-off yaw separately). Giving it warns.}
 
-\item{air_density_kg_m3}{Air density, in kg/m^3.}
+\item{air_density_kg_m3}{Air density, in kg/m^3 (default 1.225, the 15 °C, 1013.25 hPa air
+Miller's rule is referenced to). Thinner air raises \code{Sg} and so the jump.}
 
 \item{twist_rate_inches}{Barrel twist in inches per turn (10 for a 1:10 barrel), the unit
 every other twist argument in the package takes. Give this or \code{twist_rate_calibers}, not
 both. It is converted with the bullet's diameter: \code{twist_rate_calibers = twist_rate_inches * 0.0254 / caliber_m}.}
+
+\item{bullet_length_m}{The bullet's whole length, plastic tip included, in metres. Left out,
+the engine's estimate from \code{mass_kg} and \code{caliber_m}, the length a solve flies when none is
+given. Give the length to match a solve that states it.}
+
+\item{plastic_tip_length_m}{The plastic tip's length, in metres, part of \code{bullet_length_m}
+(default 0, no tip): the Courtney & Miller correction, as \code{plastic_tip_length} in
+\code{\link[=ballistic_inputs]{ballistic_inputs()}}. It needs \code{bullet_length_m} and must be shorter than it, or the call
+is an error.}
 }
 \value{
-A named list of 6 numbers (all 0 when the velocity, caliber, mass or twist is 0 or
-below):
+A named list of 6 numbers (all 0 when the velocity, caliber, mass, twist or air
+density is 0 or below, or the length is negative):
 \itemize{
-\item \code{vertical_jump_moa}: vertical jump at 100 yards, in MOA, positive UP (a right-hand twist
-jumps up in a wind from the right).
-\item \code{horizontal_jump_moa}: horizontal jump at 100 yards, in MOA (small).
-\item \code{jump_angle_rad}: total size of the jump, radians (never negative).
-\item \code{magnus_component_moa}: the Magnus share, 80 percent of \code{abs(vertical_jump_moa)}.
-\item \code{yaw_component_moa}: the yaw share, 20 percent of \code{abs(vertical_jump_moa)}.
-\item \code{stabilization_factor}: how well stabilised the bullet is, \verb{0..1} (an Sg estimate divided
-by 1.5, capped at 1).
+\item \code{vertical_jump_moa}: the jump, in MOA, positive UP. A right-hand twist jumps up in a
+wind from the right and down in one from the left; a left-hand twist the other way.
+\item \code{horizontal_jump_moa}: 0. The estimator is a vertical jump only.
+\item \code{jump_angle_rad}: the size of the jump, radians (never negative).
+\item \code{magnus_component_moa}, \code{yaw_component_moa}: 0. Through 0.53.0 these split the old
+heuristic's jump 80/20; Litz's estimator has no such parts.
+\item \code{stabilization_factor}: \code{Sg / 1.5}, kept between 0 and 1.
 }
 }
 \description{
-An older step-by-step estimate of aerodynamic jump. The trajectory solver does NOT use it (it
-uses \code{\link[=litz_crosswind_jump]{litz_crosswind_jump()}}). The two can disagree by several times: for a 175 grain .308 at
-792 m/s with a 10 mph crosswind this gives about 0.07 MOA and the Litz estimator about 0.47.
-Treat this as a study tool. It splits the vertical jump into
-fixed 80 percent Magnus and 20 percent yaw parts. The engine notes a sign quirk in its horizontal
-figure, so do not rely on the sign of \code{horizontal_jump_moa}.
+The small up-or-down shift in impact a crosswind gives a spinning bullet as it leaves the
+muzzle: the jump every solve adds to the launch angle with \code{enable_aerodynamic_jump = TRUE}.
+It is Bryan Litz's estimator (\code{\link[=litz_crosswind_jump]{litz_crosswind_jump()}}) on the bullet's Miller stability
+factor, computed as \code{\link[=effective_sg]{effective_sg()}} computes it (with the plastic-tip correction), so for
+the same bullet, twist, velocity and air its \code{vertical_jump_moa} is the jump a solve flies.
+Litz's estimator is a regression, most accurate near an \code{Sg} of 1.75.
+}
+\details{
+Through 0.53.0 this ran an older heuristic no solver used, which gave about a seventh of the
+solver's jump and barely changed with the twist: for a 175 gr .308, 1.24 in long, at 2650
+ft/s from a 1:10 twist in a 10 mph wind from the right, 0.070 MOA where the solver flies
+0.465 MOA. It now gives 0.465 MOA for that bullet, and 0.477 MOA when the length is left out
+(the engine's estimate from the mass and caliber is 1.222 in).
 }
 \examples{
-# 175 gr .308 at 2600 fps (792 m/s), 1:10 twist, 10 mph (4.47 m/s) wind from the right
-spin <- spin_rate(792, 10)$rad_s
-j <- aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134, twist_rate_inches = 10)
-j$vertical_jump_moa  # positive = the shot lands higher
-# The same twist in calibers per turn: 10 in / 0.308 in
-aerodynamic_jump(792, spin, 4.47, 0.00782, 0.01134,
-                 twist_rate_calibers = 10 * 0.0254 / 0.00782)$vertical_jump_moa
+# 175 gr .308, 1.24 in long, at 2650 ft/s (807.7 m/s), 1:10 twist, 10 mph wind from the right
+v <- 2650 * 0.3048
+j <- aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+                      caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+                      twist_rate_inches = 10, bullet_length_m = 1.24 * 0.0254)
+j$vertical_jump_moa  # about 0.465 MOA up: the shot lands higher
+# A faster twist is more stable and jumps more
+sapply(c(8, 10, 14), function(t) {
+  aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+                   caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+                   twist_rate_inches = t, bullet_length_m = 1.24 * 0.0254)$vertical_jump_moa
+})
+# Left out, the length is the engine's estimate (1.222 in here)
+aerodynamic_jump(muzzle_velocity_mps = v, crosswind_mps = 10 * 0.44704,
+                 caliber_m = 0.308 * 0.0254, mass_kg = 175 * 0.00006479891,
+                 twist_rate_inches = 10)$vertical_jump_moa
+}
+\seealso{
+\code{\link[=crosswind_jump_sensitivity]{crosswind_jump_sensitivity()}} for the jump per unit of crosswind,
+\code{\link[=aerodynamic_jump_launch_offset]{aerodynamic_jump_launch_offset()}} for the jump from an inputs list.
 }

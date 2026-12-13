@@ -195,11 +195,11 @@ rust_calculate_limit_cycle_yaw <- function(velocity_mps, spin_rate_rad_s, stabil
 
 rust_litz_crosswind_jump_moa <- function(sg, length_calibers, crosswind_from_right_mph, is_right_twist) .Call(wrap__rust_litz_crosswind_jump_moa, sg, length_calibers, crosswind_from_right_mph, is_right_twist)
 
-rust_calculate_aerodynamic_jump <- function(muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps, caliber_m, mass_kg, barrel_length_m, twist_rate_calibers, is_right_twist, initial_yaw_rad, air_density_kg_m3) .Call(wrap__rust_calculate_aerodynamic_jump, muzzle_velocity_mps, spin_rate_rad_s, crosswind_mps, caliber_m, mass_kg, barrel_length_m, twist_rate_calibers, is_right_twist, initial_yaw_rad, air_density_kg_m3)
+rust_calculate_aerodynamic_jump <- function(muzzle_velocity_mps, crosswind_mps, caliber_m, mass_kg, bullet_length_m, plastic_tip_length_m, twist_rate_calibers, is_right_twist, air_density_kg_m3) .Call(wrap__rust_calculate_aerodynamic_jump, muzzle_velocity_mps, crosswind_mps, caliber_m, mass_kg, bullet_length_m, plastic_tip_length_m, twist_rate_calibers, is_right_twist, air_density_kg_m3)
 
 rust_calculate_sight_correction_for_jump <- function(jump_components, zero_range_m, sight_height_m) .Call(wrap__rust_calculate_sight_correction_for_jump, jump_components, zero_range_m, sight_height_m)
 
-rust_calculate_crosswind_jump_sensitivity <- function(muzzle_velocity_mps, spin_rate_rad_s, caliber_m, mass_kg, twist_rate_calibers, is_right_twist) .Call(wrap__rust_calculate_crosswind_jump_sensitivity, muzzle_velocity_mps, spin_rate_rad_s, caliber_m, mass_kg, twist_rate_calibers, is_right_twist)
+rust_calculate_crosswind_jump_sensitivity <- function(muzzle_velocity_mps, caliber_m, mass_kg, bullet_length_m, plastic_tip_length_m, twist_rate_calibers, is_right_twist, air_density_kg_m3) .Call(wrap__rust_calculate_crosswind_jump_sensitivity, muzzle_velocity_mps, caliber_m, mass_kg, bullet_length_m, plastic_tip_length_m, twist_rate_calibers, is_right_twist, air_density_kg_m3)
 
 rust_brent_root_find <- function(f, a, b, x_tolerance, max_iterations) .Call(wrap__rust_brent_root_find, f, a, b, x_tolerance, max_iterations)
 

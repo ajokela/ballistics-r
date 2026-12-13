@@ -96,6 +96,8 @@ For a guided tour with one load (units, zeroing, a trajectory, range cards, wind
 
 To judge or design a rifle system (stability across twist and muzzle velocity, first-round hit probability, and how far the misses land), read [Is this rifle system precise?](vignettes/rifle-system.Rmd); `vignette("rifle-system")` opens it.
 
+To see those tools on one real shot (truing a model to the rifle, a rangefinder's equivalent range against the slope, Coriolis, and the first-shot hit probability with the dial the hunter used and with the right one), read [First-shot hit probability: an elk at 720 yards](vignettes/elk-720.Rmd); `vignette("elk-720")` opens it.
+
 ```r
 library(ballistics)
 
@@ -134,3 +136,5 @@ traj_imp <- solve_trajectory(
 )
 print(traj_imp)
 ```
+
+The inputs list, `wind_conditions()`, `atmospheric_conditions()` and the Monte Carlo `params` take their fields by name, and a name no function reads warns when the list is flown, naming the field it most likely meant (`enable_spin_drift = TRUE` warns "Did you mean `use_enhanced_spin_drift`?"). Angles are in radians: an angle larger than a radian value can be (a wind direction over 2 * pi, a slope over pi / 2) warns that it looks like degrees.

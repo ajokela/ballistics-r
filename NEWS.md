@@ -17,7 +17,75 @@
   from the right (`pi / 2`). The value still flies as given; `suppressWarnings()` silences
   the warning, and under `options(warn = 2)` it is an error. An angle in degrees small
   enough to be a legal radian value (a 1 degree cant) cannot be told apart and does not
-  warn.
+  warn. `integrate_trajectory()`'s `params$shooting_angle` warns the same way.
+- A list flown with a name no function reads warns, naming the name and the field it most
+  likely meant. In 0.53.0 such a name was dropped without a word, so the call flew as if it
+  were not there. For a 175 gr G7 0.262 load at 2650 fps (1.24 in, 1:10 in twist, 1.5 in
+  sight height, 100 yd zero, imperial), `enable_spin_drift = TRUE` in the inputs list gave
+  a 1000 yd drift of 0 in, where `use_enhanced_spin_drift = TRUE` gives 11.69 in; it now
+  warns "The inputs list has `enable_spin_drift`, which no function reads, so it does
+  nothing. Did you mean `use_enhanced_spin_drift`?". A 10 mph wind list with
+  `angle = pi / 2` drifted 0 in, where `direction = pi / 2` drifts -96.57 in, and an
+  atmosphere list with `altitude_ft = 9000, temperature = 25` flew 25 °F air at sea level
+  (1139.23 ft/s at 1000 yd, against 1507.74 ft/s with `altitude = 9000`). The check covers the inputs list in every function that flies
+  one, `wind_conditions()` and `atmospheric_conditions()` lists, the `atmosphere` of
+  `fast_integrate()`, `compute_derivatives()`, `aerodynamic_jump_launch_offset()`, `air_at()`
+  and `integrate_trajectory()` (which also read `temperature_c`, `pressure_hpa`,
+  `altitude_m` and `density_kg_m3`), the Monte Carlo
+  `params` and the adaptive Monte Carlo's `convergence`, and `integrate_trajectory()`'s
+  `params`. A name the function takes as its own argument (`max_range` or `auto_zero` in the
+  inputs list, `seed` or `wind_direction_std_dev` in `params`) says to give it there;
+  `caliber_inches` and `weight_grains`, which every solve derives from `bullet_diameter` and
+  `bullet_mass`, say so. Names are matched as written, so `Muzzle_Velocity` warns too. The
+  list still flies as given; `suppressWarnings()` silences the warning.
+
+## Vignettes
+
+- **new** "First-shot hit probability: an elk at 720 yards" (`vignette("elk-720")`) works
+  through a real hunt a reader sent: a .300 Win Mag shot 720 yd downhill at 25 °F, dialled
+  3.4 mil up and 0.87 mil right for the 690 yd the rangefinder called. It trues the muzzle
+  velocity to the hunter's own check (2940.8 ft/s, against the published 2925, makes a
+  level 690 yd need 3.4 mil) and shows `true_velocity()`'s answer for a rifle zeroed in the
+  check's air (2949.2 ft/s); takes the slope from the two elevations (8.92° down) and the
+  engine's equivalent range (712.5 yd, not 690); finds the hold the shot needed (3.593 mil,
+  3.628 with Coriolis at an assumed 40° N) and where the dial put the group (5.00 in low and
+  3.09 in right, 5.91 in low and 4.19 in right with Coriolis); and gives the first-shot hit
+  probability on 12 in and 18 in circles for the right dial, his elevation alone and his
+  dial as flown, with five-shot groups of 1 and 2 MOA (each converted to a per-axis SD by
+  simulating the five-shot extreme spread) and a wind call off by 1 and 2 mph (for a 1 MOA
+  group and 1 mph: 85.1 %, 37.6 % and 25.1 % on the 12 in circle, 98.6 %, 79.6 % and 65.3 %
+  on the 18 in). It says what the engine cannot know: how the rangefinder computed 690 yd,
+  and where exactly the elk stood. "Getting started" and "Is this rifle system precise?"
+  link to it.
+- Both group plots in "Getting started" and "Is this rifle system precise?" plot height
+  above the aim point on an ordinary axis, labelled "Horizontal from aim (in, right +)" and
+  "Vertical from aim (in, up +)", so a low shot plots low. They put inches below aim on a
+  reversed axis, which read as a mislabel. In "Is this rifle system precise?" the sentence
+  after the 4000-group table names the 10-shot paper group its R95 comes from, a line under
+  the table says what its two columns are, the impacts paragraph says `x` is always 0 (each
+  shot is measured on the plate), and both vignettes say their chunks run in order, from the
+  top, in one session.
+
+## Help pages
+
+- `?integrate_trajectory` lists `ground_threshold` among the `params` it reads, and
+  `?ballistic_inputs`, `?wind_conditions`, `?atmospheric_conditions` and
+  `?run_monte_carlo` say that a name no function reads warns.
+- `?bc5d_table_load` says that in WebAssembly (webR), where the engine has no path cache,
+  `verified = TRUE` gives the file the same header, checksum and caliber checks and reads
+  it on every call.
+
+## Builds
+
+- R-universe's WebAssembly (webR) and Windows arm64 builds failed in 0.52.0 and 0.53.0, so
+  neither had a binary. WebAssembly: `bc5d_table_load(verified = TRUE)` called the engine's
+  BC5D path cache, which the engine leaves out on wasm32, so the package did not compile;
+  on wasm32 it now reads and checks the file without the cache. Windows arm64: pest 2.9.3
+  and later, which the engine reaches through ndarray-npy, pulls in stacker and psm, whose
+  build scripts compile C for the build host, and that runner's host has no MSVC headers.
+  The package holds pest below 2.9.3, so no crate in its build compiles C. The crate now
+  passes `cargo check` for wasm32 and for aarch64-pc-windows-gnullvm; whether the two
+  builds link shows in the next R-universe build.
 
 # ballistics 0.53.0
 

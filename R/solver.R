@@ -1090,9 +1090,12 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'   optional:
 #'   * `mass_kg` (default 0.01), `bc` and `drag_model`, the BC and the drag model it was
 #'     published for (`"G1"`, `"G7"`, ...), `bullet_diameter` (m, default 0.00782),
-#'     `bullet_length` (m), `twist_rate` (inches per turn, default 10), `is_twist_right`
-#'     (default `TRUE`), `cd_scale` (default 1). A `bc` without `drag_model` is an error; left
-#'     out together they are 0.5 and `"G1"`.
+#'     `bullet_length` (m, plastic tip included), `plastic_tip_length` (m, part of
+#'     `bullet_length`, default 0: the Courtney & Miller correction to the Sg, as in
+#'     [ballistic_inputs()]; it needs `bullet_length` and must be shorter than it, or the call
+#'     is an error), `twist_rate` (inches per turn, default 10), `is_twist_right` (default
+#'     `TRUE`), `cd_scale` (default 1). A `bc` without `drag_model` is an error; left out
+#'     together they are 0.5 and `"G1"`.
 #'   * `custom_drag_table` (a [drag_table()] handle, or a `data.frame` of `mach`, `cd`);
 #'     `bc_segments` (pairs of `mach`, `bc`); `bc_segments_data` (`velocity_min`,
 #'     `velocity_max` in fps, `bc_value`), flown when given unless `use_bc_segments` is
@@ -1102,7 +1105,15 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     (Earth's rotation, rad/s), `target_distance_m` (m, default 1000; the integration stops
 #'     when the bullet reaches it downrange, the last row placed exactly there).
 #'   * `enable_spin_drift`, `enable_magnus`, `enable_coriolis`, `enable_wind_shear`, each
-#'     `FALSE` by default. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
+#'     `FALSE` by default. `enable_spin_drift` adds Litz's spin drift, `1.25 (Sg + 1.2)
+#'     t^1.83` inches, to `z` at every row, `t` the time since `t_span[1]`, right for a
+#'     right-hand twist; `Sg` is the bullet's Miller stability at the launch speed (held at
+#'     Miller's 1120 ft/s floor below it, with the plastic-tip correction) in the station air
+#'     of `atmosphere`, as [effective_sg()] forms it and every solve flies it. As in every
+#'     solve, the flight then flies no Magnus force even with `enable_magnus`: the empirical
+#'     drift already holds the sideways throw of the Magnus force and the yaw of repose.
+#'     Through engine 0.53.0 `enable_spin_drift` added no drift here; it only turned the
+#'     Magnus force off. `wind_shear_model`, read when `enable_wind_shear` is `TRUE`:
 #'     `"power_law"` (default, as the CLI's `--enable-wind-shear`), `"logarithmic"`,
 #'     `"ekman_spiral"`, `"custom_layers"` or `"none"`, or any alias [ballistic_inputs()] lists
 #'     for `wind_shear_model`, flown as there.

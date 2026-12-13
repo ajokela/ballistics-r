@@ -24,9 +24,12 @@ optional:
 \itemize{
 \item \code{mass_kg} (default 0.01), \code{bc} and \code{drag_model}, the BC and the drag model it was
 published for (\code{"G1"}, \code{"G7"}, ...), \code{bullet_diameter} (m, default 0.00782),
-\code{bullet_length} (m), \code{twist_rate} (inches per turn, default 10), \code{is_twist_right}
-(default \code{TRUE}), \code{cd_scale} (default 1). A \code{bc} without \code{drag_model} is an error; left
-out together they are 0.5 and \code{"G1"}.
+\code{bullet_length} (m, plastic tip included), \code{plastic_tip_length} (m, part of
+\code{bullet_length}, default 0: the Courtney & Miller correction to the Sg, as in
+\code{\link[=ballistic_inputs]{ballistic_inputs()}}; it needs \code{bullet_length} and must be shorter than it, or the call
+is an error), \code{twist_rate} (inches per turn, default 10), \code{is_twist_right} (default
+\code{TRUE}), \code{cd_scale} (default 1). A \code{bc} without \code{drag_model} is an error; left out
+together they are 0.5 and \code{"G1"}.
 \item \code{custom_drag_table} (a \code{\link[=drag_table]{drag_table()}} handle, or a \code{data.frame} of \code{mach}, \code{cd});
 \code{bc_segments} (pairs of \code{mach}, \code{bc}); \code{bc_segments_data} (\code{velocity_min},
 \code{velocity_max} in fps, \code{bc_value}), flown when given unless \code{use_bc_segments} is
@@ -36,7 +39,14 @@ out together they are 0.5 and \code{"G1"}.
 (Earth's rotation, rad/s), \code{target_distance_m} (m, default 1000; the integration stops
 when the bullet reaches it downrange, the last row placed exactly there).
 \item \code{enable_spin_drift}, \code{enable_magnus}, \code{enable_coriolis}, \code{enable_wind_shear}, each
-\code{FALSE} by default. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
+\code{FALSE} by default. \code{enable_spin_drift} adds Litz's spin drift, \verb{1.25 (Sg + 1.2) t^1.83} inches, to \code{z} at every row, \code{t} the time since \code{t_span[1]}, right for a
+right-hand twist; \code{Sg} is the bullet's Miller stability at the launch speed (held at
+Miller's 1120 ft/s floor below it, with the plastic-tip correction) in the station air
+of \code{atmosphere}, as \code{\link[=effective_sg]{effective_sg()}} forms it and every solve flies it. As in every
+solve, the flight then flies no Magnus force even with \code{enable_magnus}: the empirical
+drift already holds the sideways throw of the Magnus force and the yaw of repose.
+Through engine 0.53.0 \code{enable_spin_drift} added no drift here; it only turned the
+Magnus force off. \code{wind_shear_model}, read when \code{enable_wind_shear} is \code{TRUE}:
 \code{"power_law"} (default, as the CLI's \code{--enable-wind-shear}), \code{"logarithmic"},
 \code{"ekman_spiral"}, \code{"custom_layers"} or \code{"none"}, or any alias \code{\link[=ballistic_inputs]{ballistic_inputs()}} lists
 for \code{wind_shear_model}, flown as there.

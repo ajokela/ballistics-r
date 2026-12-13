@@ -420,8 +420,8 @@ cli_commands <- function() {
 
 .FIELD_LABELS <- c(
   inputs = "The inputs list", wind = "The wind list", atmosphere = "The atmosphere list",
-  kernel_atmosphere = "The atmosphere list", mc_params = "The Monte Carlo params",
-  convergence = "The convergence list", integration_params = "integrate_trajectory()'s params"
+  kernel_atmosphere = "The atmosphere list", mc_params = "The Monte Carlo params list",
+  convergence = "The convergence list", integration_params = "integrate_trajectory()'s params list"
 )
 
 # The field of `kind` nearest to `name`: the same name in lower case with underscores, a hint,

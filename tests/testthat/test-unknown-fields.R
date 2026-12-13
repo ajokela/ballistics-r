@@ -137,7 +137,7 @@ test_that("Monte Carlo params and convergence lists are checked", {
   mc <- function(...) run_monte_carlo(inp, ..., seed = 1, units = "imperial")
   expect_warning(
     typo <- mc(params = list(num_simulations = 50, velocity_sd = 10, target_distance = 300)),
-    "The Monte Carlo params has `velocity_sd`, which no function reads, so it does nothing. Did you mean `velocity_std_dev`?",
+    "The Monte Carlo params list has `velocity_sd`, which no function reads, so it does nothing. Did you mean `velocity_std_dev`?",
     fixed = TRUE
   )
   real <- mc(params = list(num_simulations = 50, velocity_std_dev = 10, target_distance = 300))
@@ -168,7 +168,7 @@ test_that("integrate_trajectory() checks its params against the kernel's names",
   # Here the inputs list's names are the wrong ones.
   expect_warning(
     run(c(p, use_enhanced_spin_drift = TRUE)),
-    "integrate_trajectory()'s params has `use_enhanced_spin_drift`, which no function reads, so it does nothing. Did you mean `enable_spin_drift`?",
+    "integrate_trajectory()'s params list has `use_enhanced_spin_drift`, which no function reads, so it does nothing. Did you mean `enable_spin_drift`?",
     fixed = TRUE
   )
   no_bc <- p[names(p) != "bc"]

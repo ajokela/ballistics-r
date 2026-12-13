@@ -296,6 +296,197 @@ cli_commands <- function() {
   invisible(NULL)
 }
 
+# The names each list is read by, exactly as the Rust mappers read them (src/rust/src/mappers.rs
+# and mod_solver.rs). Any other name is ignored there, silently: in 0.53.0
+# `ballistic_inputs(enable_spin_drift = TRUE)` (the name integrate_trajectory()'s params and the
+# CLI's flag use) flew no spin drift, and `list(speed = 10, angle = pi / 2)` as a wind flew a
+# headwind. A test holds each list to the fields the mapper reads.
+.FIELDS <- list(
+  inputs = c(
+    "bc_value", "bc_type", "bc_reference_standard", "bullet_mass", "muzzle_velocity",
+    "bullet_diameter", "bullet_length", "muzzle_angle", "target_distance", "azimuth_angle",
+    "shot_azimuth", "shooting_angle", "cant_angle", "sight_height", "sight_offset_lateral_m",
+    "muzzle_height", "target_height", "zero_poi_vertical_m", "zero_poi_horizontal_m",
+    "ground_threshold", "altitude", "temperature", "pressure", "humidity_percent", "humidity",
+    "latitude", "wind_speed", "wind_angle", "wind_layers", "twist_rate", "is_twist_right",
+    "manufacturer", "bullet_model", "bullet_id", "bullet_cluster", "use_rk4",
+    "use_adaptive_rk45", "enable_advanced_effects", "enable_magnus", "enable_coriolis",
+    "use_powder_sensitivity", "powder_temp_sensitivity", "powder_temp", "powder_temp_curve",
+    "powder_curve_temp_c", "tipoff_yaw", "tipoff_decay_distance", "cd_delta2", "bc_segments",
+    "bc_segments_data", "use_bc_segments", "use_enhanced_spin_drift", "use_form_factor",
+    "enable_wind_shear", "wind_shear_model", "enable_trajectory_sampling", "sample_interval",
+    "drops_reference", "enable_pitch_damping", "enable_precession_nutation",
+    "enable_aerodynamic_jump", "use_cluster_bc", "custom_drag_table", "cd_scale",
+    "custom_drag_reference", "bc_type_str"
+  ),
+  wind = c("speed", "direction", "vertical_speed"),
+  # `atmospheric_conditions()`, as the solves read it.
+  atmosphere = c(
+    "temperature", "pressure", "humidity", "humidity_percent", "altitude",
+    "temperature_supplied", "pressure_supplied"
+  ),
+  # The integration kernels' air (fast_integrate(), compute_derivatives(), air_at(),
+  # aerodynamic_jump_launch_offset(), integrate_trajectory()'s params$atmosphere).
+  kernel_atmosphere = c(
+    "temperature", "pressure", "humidity", "humidity_percent", "altitude",
+    "temperature_supplied", "pressure_supplied", "temperature_c", "pressure_hpa", "altitude_m",
+    "density_kg_m3", "speed_of_sound_mps", "density_ratio"
+  ),
+  mc_params = c(
+    "num_simulations", "velocity_std_dev", "angle_std_dev", "bc_std_dev", "wind_speed_std_dev",
+    "target_distance", "base_wind_speed", "base_wind_direction", "azimuth_std_dev"
+  ),
+  convergence = c("level", "target_half_width", "min_samples", "max_samples", "batch_size"),
+  integration_params = c(
+    "mass_kg", "bc", "drag_model", "wind_segments", "atmosphere", "omega_vector",
+    "enable_spin_drift", "enable_magnus", "enable_coriolis", "target_distance_m",
+    "enable_wind_shear", "wind_shear_model", "latitude_deg", "wind_layers",
+    "shooter_altitude_m", "is_twist_right", "shooting_angle", "bullet_diameter",
+    "bullet_length", "twist_rate", "custom_drag_table", "cd_scale", "custom_drag_reference",
+    "bc_segments", "bc_segments_data", "use_bc_segments", "ground_threshold", "atmo_segments"
+  )
+)
+
+# Names a reader is likely to try, from the CLI's flags and the package's other lists, and the
+# field each list reads instead. A name not here is matched to the nearest field by edit
+# distance.
+.FIELD_HINTS <- list(
+  inputs = c(
+    enable_spin_drift = "use_enhanced_spin_drift", spin_drift = "use_enhanced_spin_drift",
+    use_spin_drift = "use_enhanced_spin_drift",
+    velocity = "muzzle_velocity", muzzle_velocity_mps = "muzzle_velocity", mv = "muzzle_velocity",
+    mass = "bullet_mass", mass_kg = "bullet_mass", weight = "bullet_mass",
+    diameter = "bullet_diameter", caliber = "bullet_diameter", length = "bullet_length",
+    bc = "bc_value", ballistic_coefficient = "bc_value",
+    drag_model = "bc_type", model = "bc_type",
+    angle = "muzzle_angle", launch_angle = "muzzle_angle",
+    zero_distance = "target_distance", zero_range = "target_distance",
+    target_distance_m = "target_distance",
+    wind_direction = "wind_angle", wind_dir = "wind_angle",
+    bore_height = "muzzle_height", sight_offset = "sight_offset_lateral_m",
+    zero_poi_up = "zero_poi_vertical_m", zero_poi_right = "zero_poi_horizontal_m",
+    drag_table = "custom_drag_table", cant = "cant_angle",
+    enable_precession = "enable_precession_nutation",
+    twist_right = "is_twist_right", right_twist = "is_twist_right", twist = "twist_rate",
+    shot_direction = "shot_azimuth", latitude_deg = "latitude",
+    bc_segment = "bc_segments_data", wind_layer = "wind_layers",
+    shooter_altitude_m = "altitude", elevation = "altitude",
+    enable_powder_sensitivity = "use_powder_sensitivity",
+    powder_sensitivity = "powder_temp_sensitivity",
+    relative_humidity = "humidity_percent"
+  ),
+  wind = c(
+    angle = "direction", wind_angle = "direction", wind_direction = "direction",
+    direction_rad = "direction", wind_speed = "speed", vertical = "vertical_speed",
+    wind_vertical = "vertical_speed", updraft = "vertical_speed"
+  ),
+  atmosphere = c(
+    temperature_c = "temperature", temp = "temperature", temp_c = "temperature",
+    pressure_hpa = "pressure", station_pressure = "pressure",
+    altitude_m = "altitude", elevation = "altitude", relative_humidity = "humidity"
+  ),
+  kernel_atmosphere = c(
+    temp = "temperature", temp_c = "temperature_c", station_pressure = "pressure_hpa",
+    elevation = "altitude_m", relative_humidity = "humidity_percent",
+    density = "density_kg_m3", rho = "density_kg_m3", speed_of_sound = "speed_of_sound_mps"
+  ),
+  mc_params = c(
+    velocity_sd = "velocity_std_dev", mv_sd = "velocity_std_dev",
+    velocity_std = "velocity_std_dev", bc_sd = "bc_std_dev", bc_std = "bc_std_dev",
+    wind_sd = "wind_speed_std_dev", wind_std = "wind_speed_std_dev",
+    wind_speed_sd = "wind_speed_std_dev", angle_sd = "angle_std_dev",
+    angle_std = "angle_std_dev", azimuth_sd = "azimuth_std_dev",
+    simulations = "num_simulations", n = "num_simulations", trials = "num_simulations",
+    num_sims = "num_simulations", range = "target_distance", distance = "target_distance",
+    wind_speed = "base_wind_speed", wind_direction = "base_wind_direction",
+    wind_angle = "base_wind_direction"
+  ),
+  convergence = c(
+    confidence = "level", half_width = "target_half_width", batch = "batch_size"
+  ),
+  integration_params = c(
+    use_enhanced_spin_drift = "enable_spin_drift", spin_drift = "enable_spin_drift",
+    bullet_mass = "mass_kg", mass = "mass_kg", bc_value = "bc", bc_type = "drag_model",
+    latitude = "latitude_deg", target_distance = "target_distance_m",
+    altitude = "shooter_altitude_m", wind_speed = "wind_segments", wind_angle = "wind_segments"
+  )
+)
+
+# Names that are an argument of the function, not a field of the list.
+.FIELD_ARGUMENTS <- list(
+  inputs = c("max_range", "time_step", "auto_zero", "units", "wind_segments", "atmo_segments"),
+  mc_params = c("wind_direction_std_dev", "seed", "hit_radius", "units")
+)
+
+.FIELD_LABELS <- c(
+  inputs = "The inputs list", wind = "The wind list", atmosphere = "The atmosphere list",
+  kernel_atmosphere = "The atmosphere list", mc_params = "The Monte Carlo params",
+  convergence = "The convergence list", integration_params = "integrate_trajectory()'s params"
+)
+
+# The field of `kind` nearest to `name`: the same name in lower case with underscores, a hint,
+# then the smallest edit distance among the fields that contain the name or are contained in
+# it (`coriolis` and `enable_coriolis`, `altitude_ft` and `altitude`), else among all fields;
+# the first in `.FIELDS` order on a tie.
+.closest_field <- function(name, kind) {
+  known <- .FIELDS[[kind]]
+  key <- gsub("[-. ]", "_", tolower(name))
+  if (key %in% known) return(key)
+  hint <- .FIELD_HINTS[[kind]][key]
+  if (!is.null(hint) && !is.na(hint)) return(unname(hint))
+  related <- known[vapply(known, function(f) {
+    grepl(key, f, fixed = TRUE) || grepl(f, key, fixed = TRUE)
+  }, logical(1))]
+  pool <- if (length(related)) related else known
+  pool[[which.min(utils::adist(key, pool)[1L, ])]]
+}
+
+# Warn for each name of list `x` that the `kind` reader never reads, naming the field it most
+# likely meant. A name read but always replaced (`caliber_inches`, `weight_grains`, which every
+# solve derives from `bullet_diameter` and `bullet_mass`) warns too. Like the angle check, this
+# runs in R so that suppressWarnings() and testthat can see it.
+.warn_unknown_fields <- function(x, kind) {
+  if (!is.list(x) || is.data.frame(x) || is.null(names(x))) return(invisible(NULL))
+  label <- .FIELD_LABELS[[kind]]
+  derived <- if (identical(kind, "inputs")) {
+    c(caliber_inches = "bullet_diameter", weight_grains = "bullet_mass")
+  } else {
+    character()
+  }
+  for (name in names(x)) {
+    if (!nzchar(name) || is.null(x[[name]]) || name %in% .FIELDS[[kind]]) next
+    if (name %in% names(derived)) {
+      warning(sprintf(paste0(
+        "%s has `%s`, which every solve derives from `%s`, so the value given does nothing. ",
+        "Give `%s` instead."
+      ), label, name, derived[[name]], derived[[name]]), call. = FALSE)
+    } else if (name %in% .FIELD_ARGUMENTS[[kind]]) {
+      warning(sprintf(paste0(
+        "%s has `%s`, which no function reads from the list, so it does nothing. ",
+        "Give it as the function's own `%s` argument."
+      ), label, name, name), call. = FALSE)
+    } else {
+      warning(sprintf(
+        "%s has `%s`, which no function reads, so it does nothing. Did you mean `%s`?",
+        label, name, .closest_field(name, kind)
+      ), call. = FALSE)
+    }
+  }
+  invisible(NULL)
+}
+
+# Every check a list gets when it is flown: names no reader reads, then angles in degrees.
+# `kernel_air` says the atmosphere list goes to an integration kernel, which reads more names.
+.check_flown_lists <- function(inputs = NULL, wind = NULL, atmosphere = NULL, params = NULL,
+                               convergence = NULL, kernel_air = FALSE) {
+  .warn_unknown_fields(inputs, "inputs")
+  .warn_unknown_fields(wind, "wind")
+  .warn_unknown_fields(atmosphere, if (kernel_air) "kernel_atmosphere" else "atmosphere")
+  .warn_unknown_fields(params, "mc_params")
+  .warn_unknown_fields(convergence, "convergence")
+  .check_radian_angles(inputs, wind, params)
+}
+
 # Internal helpers for imperial <-> SI unit conversion on high-level R wrappers
 .to_si_inputs <- function(inputs, units) {
   if (identical(units, "metric") || is.null(inputs)) return(inputs)

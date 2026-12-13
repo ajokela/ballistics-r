@@ -46,7 +46,13 @@ from the equator.
 \code{altitude_m} (above the ground), \code{speed_mps} and \code{direction_deg} (the direction the wind
 blows FROM: 0 = headwind, 90 = from the right). They are the wind: a wind segment with
 a speed beside them is an error, as are layers without that model.
+\item \code{ground_threshold}: metres; the flight stops below it (default -1000).
 }
+
+These names differ from an inputs list's (\code{\link[=ballistic_inputs]{ballistic_inputs()}}): \code{mass_kg}, \code{bc},
+\code{drag_model}, \code{enable_spin_drift}, \code{latitude_deg}, \code{target_distance_m}. Any other name
+(\code{use_enhanced_spin_drift}, \code{bc_value}) warns, naming the field it most likely meant, and
+does nothing; so does a name in \code{atmosphere} that list does not read.
 
 Shear that cannot be flown (an unknown model, \code{"ekman_spiral"} without a usable latitude,
 \code{"custom_layers"} without valid layers) is an error, never flown as another model.}

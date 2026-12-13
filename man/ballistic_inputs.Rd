@@ -146,7 +146,15 @@ and a negative or non-finite height or speed.
 }
 
 A field whose name states a unit (\verb{*_m}, \verb{*_c}, \verb{*_mps}) is in that unit in both unit
-systems.}
+systems.
+
+A name no function reads warns when the list is flown, naming the field it most likely
+meant, and still does nothing: \code{enable_spin_drift = TRUE} (the CLI's flag and
+\code{\link[=integrate_trajectory]{integrate_trajectory()}}'s name) warns \verb{Did you mean use_enhanced_spin_drift?}, and so do
+misspellings and a function's own argument (\code{max_range}) put in the list. So do
+\code{caliber_inches} and \code{weight_grains}, which every solve derives from \code{bullet_diameter} and
+\code{bullet_mass}. The wind, atmosphere, Monte Carlo \code{params} and \code{convergence} lists are
+checked the same way. In 0.53.0 such a name was dropped without a word.}
 }
 \value{
 A named list suitable for \code{\link[=solve_trajectory]{solve_trajectory()}},

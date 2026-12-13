@@ -17,7 +17,9 @@ would.}
 }
 \value{
 A named list with \code{speed}, \code{direction} and \code{vertical_speed}, as given. The
-function you pass it to converts the speeds according to its own \code{units}.
+function you pass it to converts the speeds according to its own \code{units}. A wind list
+you build yourself with any other name (\code{angle}, \code{wind_speed}) warns when it is flown,
+naming the field it most likely meant, and the name does nothing.
 }
 \description{
 Construct a \code{WindConditions} configuration list

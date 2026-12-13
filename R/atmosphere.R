@@ -283,6 +283,7 @@ air_at <- function(atmosphere = NULL,
                    downrange_m = 0,
                    altitude_m = 0,
                    atmo_segments = NULL) {
+  .check_flown_lists(atmosphere = atmosphere, kernel_air = TRUE)
   rust_air_at(atmosphere, atmo_segments, as.double(downrange_m), as.double(altitude_m))
 }
 

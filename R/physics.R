@@ -62,6 +62,7 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #' effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
 #' @export
 effective_sg <- function(inputs = ballistic_inputs(), temp_c = NULL, press_hpa = NULL) {
+  .check_flown_lists(inputs)
   rust_effective_sg_from_inputs(inputs, temp_c, press_hpa)
 }
 
@@ -1097,6 +1098,7 @@ brent_root_find <- function(f, a, b, x_tolerance = 1e-8, max_iterations = 100) {
 #' adjusted_muzzle_velocity(inp) / 0.3048     # 2575
 #' @export
 adjusted_muzzle_velocity <- function(inputs = ballistic_inputs()) {
+  .check_flown_lists(inputs)
   rust_adjusted_muzzle_velocity(inputs)
 }
 
@@ -1174,6 +1176,7 @@ stability_coefficient <- function(inputs = ballistic_inputs(),
                                   temperature_c = NULL,
                                   pressure_hpa = NULL,
                                   density_ratio = 1.0) {
+  .check_flown_lists(inputs)
   rust_compute_stability_coefficient(inputs, altitude_m, temperature_c, pressure_hpa, density_ratio)
 }
 

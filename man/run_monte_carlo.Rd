@@ -64,7 +64,9 @@ Left out: 0. Not converted by \code{units}. More than a full turn (2 * pi) warns
 angle in degrees would.
 }
 
-\code{base_wind_speed} and \code{base_wind_direction} are the base wind if you do not use \code{wind}.}
+\code{base_wind_speed} and \code{base_wind_direction} are the base wind if you do not use \code{wind}.
+Any other name (\code{velocity_sd}, or \code{wind_direction_std_dev}, which is an argument) warns,
+naming the field or argument it most likely meant, and does nothing.}
 
 \item{wind_direction_std_dev}{SD of the wind direction, in radians. Default 0. Not
 converted by \code{units}. More than a full turn (2 * pi) warns, as an angle in degrees would.}

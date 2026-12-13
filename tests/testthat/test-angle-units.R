@@ -100,7 +100,12 @@ test_that("every function that flies an inputs list checks it", {
     apply_dsf_trajectory = function() apply_dsf_trajectory(bad, data.frame()),
     fast_integrate = function() fast_integrate(bad, c(0, 0, 0, 800, 0, 0)),
     aerodynamic_jump_launch_offset = function() aerodynamic_jump_launch_offset(bad),
-    compute_derivatives = function() compute_derivatives(c(0, 0, 0), c(800, 0, 0), bad)
+    compute_derivatives = function() compute_derivatives(c(0, 0, 0), c(800, 0, 0), bad),
+    ballistics_solver = function() ballistics_solver(bad),
+    derivatives_interpolated_bc = function() derivatives_interpolated_bc(1, data.frame(), bad),
+    effective_sg = function() effective_sg(bad),
+    stability_coefficient = function() stability_coefficient(bad),
+    adjusted_muzzle_velocity = function() adjusted_muzzle_velocity(bad)
   )
   for (nm in names(calls)) {
     expect_warning(quiet(calls[[nm]]()), "wind_angle = 90 is read in radians", fixed = TRUE,

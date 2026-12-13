@@ -22,7 +22,11 @@ atmospheric_conditions(
 }
 \value{
 A named list with \code{temperature}, \code{pressure}, \code{humidity} and \code{altitude}, as given.
-The function you pass it to converts them according to its own \code{units}.
+The function you pass it to converts them according to its own \code{units}. An atmosphere
+list you build yourself with any other name (\code{altitude_ft}, \code{temperature_c}) warns when it
+is flown, naming the field it most likely meant, and the name does nothing. (The
+integration kernels, \code{\link[=fast_integrate]{fast_integrate()}} and \code{\link[=compute_derivatives]{compute_derivatives()}}, read \code{altitude_m},
+\code{temperature_c} and \code{pressure_hpa} too.)
 }
 \description{
 Omitted (\code{NULL}) \code{temperature} or \code{pressure} preserves \code{StationAtmospherePresence}

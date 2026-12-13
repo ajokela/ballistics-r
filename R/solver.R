@@ -125,6 +125,14 @@
 #'
 #'   A field whose name states a unit (`*_m`, `*_c`, `*_mps`) is in that unit in both unit
 #'   systems.
+#'
+#'   A name no function reads warns when the list is flown, naming the field it most likely
+#'   meant, and still does nothing: `enable_spin_drift = TRUE` (the CLI's flag and
+#'   [integrate_trajectory()]'s name) warns `Did you mean use_enhanced_spin_drift?`, and so do
+#'   misspellings and a function's own argument (`max_range`) put in the list. So do
+#'   `caliber_inches` and `weight_grains`, which every solve derives from `bullet_diameter` and
+#'   `bullet_mass`. The wind, atmosphere, Monte Carlo `params` and `convergence` lists are
+#'   checked the same way. In 0.53.0 such a name was dropped without a word.
 #' @return A named list suitable for [solve_trajectory()],
 #'   [calculate_zero_angle()], [run_monte_carlo()], and [ballistics_solver()].
 #' @examples
@@ -202,7 +210,9 @@ ballistic_inputs <- function(bc_value = 0.5,
 #'   would.
 #' @param vertical_speed Vertical wind component (m/s in metric, mph in imperial; positive = updraft).
 #' @return A named list with `speed`, `direction` and `vertical_speed`, as given. The
-#'   function you pass it to converts the speeds according to its own `units`.
+#'   function you pass it to converts the speeds according to its own `units`. A wind list
+#'   you build yourself with any other name (`angle`, `wind_speed`) warns when it is flown,
+#'   naming the field it most likely meant, and the name does nothing.
 #' @examples
 #' # 10 mph from the right (with units = "imperial" in the function that uses it)
 #' wind <- wind_conditions(speed = 10, direction = pi / 2)
@@ -227,7 +237,11 @@ wind_conditions <- function(speed = 0, direction = 0, vertical_speed = 0) {
 #' @param humidity Relative humidity percent (`0..100`; sensor band `-5..105`).
 #' @param altitude Station altitude (m in metric, ft in imperial).
 #' @return A named list with `temperature`, `pressure`, `humidity` and `altitude`, as given.
-#'   The function you pass it to converts them according to its own `units`.
+#'   The function you pass it to converts them according to its own `units`. An atmosphere
+#'   list you build yourself with any other name (`altitude_ft`, `temperature_c`) warns when it
+#'   is flown, naming the field it most likely meant, and the name does nothing. (The
+#'   integration kernels, [fast_integrate()] and [compute_derivatives()], read `altitude_m`,
+#'   `temperature_c` and `pressure_hpa` too.)
 #' @examples
 #' # 40 F, 25.0 inHg station pressure, 30 % humidity, 5000 ft (with units = "imperial")
 #' air <- atmospheric_conditions(temperature = 40, pressure = 25.0, humidity = 30, altitude = 5000)
@@ -315,6 +329,7 @@ atmospheric_conditions <- function(temperature = NULL,
 ballistics_solver <- function(inputs = ballistic_inputs(),
                               wind = NULL,
                               atmosphere = NULL) {
+  .check_flown_lists(inputs, wind, atmosphere)
   BallisticsSolver$new(inputs, wind, atmosphere)
 }
 
@@ -406,7 +421,7 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
                              units = c("metric", "imperial"),
                              auto_zero = FALSE) {
   units <- match.arg(units)
-  .check_radian_angles(inputs, wind)
+  .check_flown_lists(inputs, wind, atmosphere)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -700,7 +715,7 @@ calculate_zero_angle <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
-  .check_radian_angles(inputs, wind)
+  .check_flown_lists(inputs, wind, atmosphere)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -746,7 +761,7 @@ calculate_zero_range <- function(inputs = ballistic_inputs(),
                                  resolved = FALSE,
                                  units = c("metric", "imperial")) {
   units <- match.arg(units)
-  .check_radian_angles(inputs, wind)
+  .check_flown_lists(inputs, wind, atmosphere)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
   a_si <- .to_si_atmosphere(atmosphere, units)
@@ -817,6 +832,7 @@ estimate_bc <- function(velocity,
                         units = c("metric", "imperial")) {
   units <- match.arg(units)
   mode <- match.arg(mode)
+  .check_flown_lists(atmosphere = atmosphere)
   a_si <- .to_si_atmosphere(atmosphere, units)
   if (identical(units, "imperial")) {
     velocity <- velocity * 0.3048
@@ -987,7 +1003,7 @@ fast_integrate <- function(inputs = ballistic_inputs(),
                            wind_segments = NULL,
                            atmo_segments = NULL,
                            query_times = NULL) {
-  .check_radian_angles(inputs)
+  .check_flown_lists(inputs, atmosphere = atmosphere, kernel_air = TRUE)
   rust_fast_integrate(
     inputs, as.double(initial_state), t_span[1], t_span[2],
     horiz_m, vert_m, atmosphere, wind_segments, atmo_segments, query_times
@@ -1028,7 +1044,7 @@ fast_integrate <- function(inputs = ballistic_inputs(),
 #' aerodynamic_jump_launch_offset(load) * 180 / pi * 60
 #' @export
 aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
-  .check_radian_angles(inputs)
+  .check_flown_lists(inputs, atmosphere = atmosphere, kernel_air = TRUE)
   rust_aerodynamic_jump_launch_offset_rad(inputs, atmosphere)
 }
 
@@ -1065,6 +1081,12 @@ aerodynamic_jump_launch_offset <- function(inputs = ballistic_inputs(), atmosphe
 #'     `altitude_m` (above the ground), `speed_mps` and `direction_deg` (the direction the wind
 #'     blows FROM: 0 = headwind, 90 = from the right). They are the wind: a wind segment with
 #'     a speed beside them is an error, as are layers without that model.
+#'   * `ground_threshold`: metres; the flight stops below it (default -1000).
+#'
+#'   These names differ from an inputs list's ([ballistic_inputs()]): `mass_kg`, `bc`,
+#'   `drag_model`, `enable_spin_drift`, `latitude_deg`, `target_distance_m`. Any other name
+#'   (`use_enhanced_spin_drift`, `bc_value`) warns, naming the field it most likely meant, and
+#'   does nothing; so does a name in `atmosphere` that list does not read.
 #'
 #'   Shear that cannot be flown (an unknown model, `"ekman_spiral"` without a usable latitude,
 #'   `"custom_layers"` without valid layers) is an error, never flown as another model.
@@ -1118,6 +1140,11 @@ integrate_trajectory <- function(initial_state,
   }
   method <- match.arg(method)
   .require_list_model(params, c("bc", "bc_segments", "bc_segments_data"), "drag_model")
+  .warn_unknown_fields(params, "integration_params")
+  if (is.list(params)) {
+    .warn_unknown_fields(params[["atmosphere"]], "kernel_atmosphere")
+    .warn_if_degrees("shooting_angle", params[["shooting_angle"]], pi / 2)
+  }
   rust_integrate_trajectory(
     as.double(initial_state), t_span[1], t_span[2], params, method, tolerance, max_step
   )
@@ -1165,7 +1192,7 @@ compute_derivatives <- function(pos,
   if (!missing(bc_used) && (!is.list(inputs) || is.null(inputs[["bc_type"]]))) {
     .bc_without_model("bc_used", bc_used, "bc_type")
   }
-  .check_radian_angles(inputs)
+  .check_flown_lists(inputs, atmosphere = atmosphere, kernel_air = TRUE)
   rust_compute_derivatives(
     as.double(pos), as.double(vel), inputs, wind_vector, atmosphere,
     bc_used, omega_vector, time_s, atmo_segments
@@ -1188,6 +1215,7 @@ compute_derivatives <- function(pos,
 #' derivatives_interpolated_bc(mach = c(0.8, 3.5), segments = segments)
 #' @export
 derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
+  .check_flown_lists(inputs)
   rust_derivatives_interpolated_bc(as.double(mach), segments, inputs)
 }
 

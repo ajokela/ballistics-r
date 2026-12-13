@@ -144,6 +144,8 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'     angle in degrees would.
 #'
 #'   `base_wind_speed` and `base_wind_direction` are the base wind if you do not use `wind`.
+#'   Any other name (`velocity_sd`, or `wind_direction_std_dev`, which is an argument) warns,
+#'   naming the field or argument it most likely meant, and does nothing.
 #' @param wind_direction_std_dev SD of the wind direction, in radians. Default 0. Not
 #'   converted by `units`. More than a full turn (2 * pi) warns, as an angle in degrees would.
 #' @param seed Optional whole number to seed the random draws, so a run can be repeated.
@@ -207,7 +209,7 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
                             hit_radius = if (match.arg(units) == "imperial") 11.811 else 0.3,
                             units = c("metric", "imperial")) {
   units <- match.arg(units)
-  .check_radian_angles(inputs, wind, params)
+  .check_flown_lists(inputs, wind, atmosphere, params)
   .warn_if_degrees("wind_direction_std_dev", wind_direction_std_dev, 2 * pi)
   inp_si <- .to_si_inputs(.cli_sight_height(inputs, units), units)
   w_si <- .to_si_wind(wind, units)
@@ -332,7 +334,7 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      ),
                                      hit_radius_m = 0.3,
                                      seed = 42) {
-  .check_radian_angles(inputs, wind, params)
+  .check_flown_lists(inputs, wind, atmosphere, params, convergence)
   rust_run_monte_carlo_adaptive(inputs, wind, atmosphere, params, convergence, hit_radius_m, seed)
 }
 
@@ -377,7 +379,7 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
 #'   velocity_fps = r$velocity / 0.3048)
 #' @export
 solve_trajectory_mc <- function(inputs = ballistic_inputs(), atmosphere = NULL) {
-  .check_radian_angles(inputs)
+  .check_flown_lists(inputs, atmosphere = atmosphere)
   rust_solve_trajectory_for_monte_carlo(inputs, atmosphere)
 }
 

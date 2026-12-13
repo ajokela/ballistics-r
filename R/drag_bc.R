@@ -705,7 +705,8 @@ bc_table_load <- function(path) {
 #'
 #' @param path File path to a `.bin` / `.bc5d` table file.
 #' @param verified Logical; use verified path cache (`bc_table_5d::path_cache`), which also checks
-#'   the file's header and checksum and keeps the parsed table in memory.
+#'   the file's header and checksum and keeps the parsed table in memory. In WebAssembly (webR),
+#'   where the engine has no path cache, the file gets the same checks and is read on every call.
 #' @param caliber_in Optional expected caliber in inches (used when `verified = TRUE`). An
 #'   error is raised if the table is for a different caliber (to the nearest 0.001 inch).
 #' @return A handle of class `"Bc5dTableHandle"`. Methods (call with `$`):

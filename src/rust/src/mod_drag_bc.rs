@@ -120,6 +120,35 @@ impl BcTableHandle {
     }
 }
 
+/// A table file loaded and verified (header, dimensions, CRC32) and, given a caliber in inches,
+/// checked to be that caliber's table, through the engine's process-wide path cache.
+#[cfg(not(target_arch = "wasm32"))]
+fn load_verified_table(
+    p: &Path,
+    caliber_in: Option<f64>,
+) -> std::result::Result<Arc<Bc5dTable>, bc_table_5d::Bc5dError> {
+    match caliber_in {
+        Some(c) => bc_table_5d::path_cache::load_verified_for_caliber(p, c),
+        None => bc_table_5d::path_cache::load_verified(p),
+    }
+}
+
+/// The engine compiles its path cache out on WebAssembly (webR), so there the file is read and
+/// verified by `Bc5dTable::load`, the same checks without the cache, and the caliber guard is
+/// applied as `load_verified_for_caliber` applies it. The R-universe WebAssembly build failed
+/// on the missing cache until 0.54.0.
+#[cfg(target_arch = "wasm32")]
+fn load_verified_table(
+    p: &Path,
+    caliber_in: Option<f64>,
+) -> std::result::Result<Arc<Bc5dTable>, bc_table_5d::Bc5dError> {
+    let table = Bc5dTable::load(p)?;
+    if let Some(c) = caliber_in {
+        table.ensure_caliber_matches(c)?;
+    }
+    Ok(Arc::new(table))
+}
+
 /// Opaque handle around caliber-specific 5D ML BC table (`Arc<Bc5dTable>`).
 #[extendr]
 #[derive(Debug, Clone)]
@@ -137,12 +166,8 @@ impl Bc5dTableHandle {
     }
 
     pub fn load_verified(path: &str, caliber_in: Nullable<f64>) -> Result<Self> {
-        let p = Path::new(path);
-        let inner = match opt_f64(caliber_in) {
-            Some(c) => bc_table_5d::path_cache::load_verified_for_caliber(p, c),
-            None => bc_table_5d::path_cache::load_verified(p),
-        }
-        .map_err(|e| err_msg(e.to_string()))?;
+        let inner = load_verified_table(Path::new(path), opt_f64(caliber_in))
+            .map_err(|e| err_msg(e.to_string()))?;
         Ok(Self { inner })
     }
 

@@ -10,7 +10,8 @@ bc5d_table_load(path, verified = FALSE, caliber_in = NULL)
 \item{path}{File path to a \code{.bin} / \code{.bc5d} table file.}
 
 \item{verified}{Logical; use verified path cache (\code{bc_table_5d::path_cache}), which also checks
-the file's header and checksum and keeps the parsed table in memory.}
+the file's header and checksum and keeps the parsed table in memory. In WebAssembly (webR),
+where the engine has no path cache, the file gets the same checks and is read on every call.}
 
 \item{caliber_in}{Optional expected caliber in inches (used when \code{verified = TRUE}). An
 error is raised if the table is for a different caliber (to the nearest 0.001 inch).}

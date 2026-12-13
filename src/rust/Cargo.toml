@@ -22,6 +22,12 @@ extendr-api = "0.9.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
 nalgebra = "0.35"
+# Not used here: it holds a dependency of the engine (ndarray-npy -> py_literal -> pest) below
+# 2.9.3. From 2.9.3 pest pulls in stacker and psm, whose build scripts compile C for the build
+# host; R-universe's Windows arm64 runners build for aarch64-pc-windows-gnullvm on an
+# aarch64-pc-windows-msvc host that has no MSVC headers, so that compile failed ("'windows.h'
+# file not found") and with it the whole Windows arm64 build. Below 2.9.3 no C is compiled.
+pest = ">=2.0, <2.9.3"
 
 [profile.release]
 opt-level = 3

@@ -44,18 +44,21 @@ What the reader gave:
 
 * The rifle and load: a 200 grain, 0.308 inch bullet with a G1 BC of 0.588, a muzzle velocity
   of 2,925 ft/s (an extreme spread of 30 ft/s), a 1:10 in right-hand twist and a scope 1.6
-  in above the bore, zeroed at 200 yards in standard air at 750 feet.
-* The shot: 720 yards along the line of sight, at 25 °F, with a 10 mph wind worth its full
-  value, on a bearing of about 310 degrees (north-west). The hunter stood at 8,982 feet and
-  the elk at 8,647 feet; both elevations are from the USGS elevation service, read at the
-  spots he marked.
+  in above the bore, zeroed at 200 yards in standard air at about 1,000 feet.
+* The shot: 720 yards along the line of sight, downhill to the north-west, at 25 °F, with a
+  10 mph wind worth its full value. The hunter stood at about 9,000 feet and the elk 335 feet
+  below him, both elevations read from a map at the spots he marked.
 * His check: before the hunt he shot the rifle at 700 yards at 9,000 feet, so his
   calculator's numbers had been tested on this rifle in this kind of air.
+
+To keep the place private, this guide rounds the hunter's elevation to 9,000 feet (and the
+elk's to 8,665, keeping the 335 foot drop), the direction of the shot to 315° and the
+altitude of the zero to 1,000 feet.
 
 What this guide assumes, because the reader did not say:
 
 * The wind came from the right.
-* The pressure was the standard pressure for 8,982 feet (no reading was given), with 50 %
+* The pressure was the standard pressure for 9,000 feet (no reading was given), with 50 %
   humidity.
 * For Coriolis, a latitude of 40° N. Section 4 shows that anywhere from 35° to 45° N moves the
   answer by less than a quarter of an inch.
@@ -69,7 +72,7 @@ radians: 1 mil is 0.001 rad.
 gr <- 0.00006479891; inch <- 0.0254; yd <- 0.9144; ft <- 0.3048; mph <- 0.44704
 mil <- 0.001; moa <- pi / 180 / 60
 
-shooter_ft <- 8982; elk_ft <- 8647; line_of_sight_yd <- 720; bearing_deg <- 310
+shooter_ft <- 9000; elk_ft <- 8665; line_of_sight_yd <- 720; bearing_deg <- 315
 
 load <- function(mv_fps, ...) {
   ballistic_inputs(bc_value = 0.588, bc_type = "G1", bullet_mass = 200 * gr,
@@ -77,9 +80,9 @@ load <- function(mv_fps, ...) {
                    sight_height = 1.6 * inch, twist_rate = 10, is_twist_right = TRUE, ...)
 }
 
-# The bore's angle for a 200 yd zero, in standard air at 750 ft
+# The bore's angle for a 200 yd zero, in standard air at 1,000 ft
 zero_of <- function(mv_fps) {
-  calculate_zero_angle(load(mv_fps, altitude = 750 * ft), target_distance = 200 * yd)
+  calculate_zero_angle(load(mv_fps, altitude = 1000 * ft), target_distance = 200 * yd)
 }
 
 # The shot: the air at the hunter's spot, the wind from the right, spin drift on, and the
@@ -139,8 +142,10 @@ segments(0, shooter_ft, horizontal_ft, shooter_ft, col = "grey60")           # l
 segments(horizontal_ft, shooter_ft, horizontal_ft, elk_ft, col = "grey60", lty = 3)
 segments(0, shooter_ft, horizontal_ft, elk_ft, lty = 2, lwd = 2)             # line of sight
 points(c(0, horizontal_ft), c(shooter_ft, elk_ft), pch = c(17, 19), cex = 1.3)
-text(0, shooter_ft, "Shooter, 8,982 ft", adj = c(0, -1))
-text(horizontal_ft, elk_ft, "Elk, 8,647 ft", adj = c(1.1, 1.8))
+text(0, shooter_ft, sprintf("Shooter, %s ft", format(shooter_ft, big.mark = ",")),
+     adj = c(0, -1))
+text(horizontal_ft, elk_ft, sprintf("Elk, %s ft", format(elk_ft, big.mark = ",")),
+     adj = c(1.1, 1.8))
 text(horizontal_ft, (shooter_ft + elk_ft) / 2, sprintf("%.0f ft", drop_ft), pos = 2,
      col = "grey30", cex = 0.85)
 text(horizontal_ft * 0.42, shooter_ft - horizontal_ft * 0.42 * tan(-slope), adj = c(0.5, 1.6),
@@ -205,10 +210,10 @@ true_velocity(3.4, 690, bc = 0.588, drag_model = "G1", mass = 200, diameter = 0.
 ```
 
 It answers for a rifle zeroed in the air of the check, with no wind or spin. This rifle was
-zeroed at 750 feet, where the denser air needs a slightly larger zero angle (mil):
+zeroed at 1,000 feet, where the denser air needs a slightly larger zero angle (mil):
 
 ```{r}
-c(`zeroed at 750 ft` = zero_of(mv),
+c(`zeroed at 1,000 ft` = zero_of(mv),
   `zeroed in the shot's air` = calculate_zero_angle(
     load(mv, altitude = shooter_ft * ft, temperature = (25 - 32) * 5 / 9,
          humidity_percent = 50), target_distance = 200 * yd)) / mil

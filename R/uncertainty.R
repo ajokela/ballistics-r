@@ -175,8 +175,10 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #'   * `dispersion`: the miss radii of the trials that reached the plane about their own
 #'     centre, as the CLI's `monte-carlo -o json` reports them in its `dispersion` object: a
 #'     [radial_dispersion()] result (class `"ballistics_dispersion"`) of `impacts$z` and
-#'     `impacts$y` for those trials, in metres, with the measured and Rayleigh R50 to R99
-#'     and the `measured_supported` flags. Unlike `target_plane_cep`, its radii are measured
+#'     `impacts$y` for those trials, in metres, with the measured and Rayleigh R50 to R99,
+#'     the 90 percent interval for the true sigma (`rayleigh_sigma_lower`,
+#'     `rayleigh_sigma_upper`) and the `measured_supported` flags. Unlike `target_plane_cep`,
+#'     its radii are measured
 #'     from the group's centre, not the point of aim. `NULL` if fewer than 2 trials reached
 #'     the plane.
 #'   * `hit_probability`: the fraction (0 to 1) of all trials that landed within
@@ -523,6 +525,9 @@ confidence_ellipse <- function(x, y, wind_drift, drop) {
 #'   length unit, but the same unit as `y`.
 #' @param y Numeric vector of the vertical position of each shot, the same length as `x` and
 #'   in the same unit.
+#' @param sigma_confidence The confidence level of the interval for the true sigma
+#'   (`rayleigh_sigma_lower`, `rayleigh_sigma_upper`): a number between 0 and 1, exclusive.
+#'   Default 0.9, the engine's (and the CLI's `Sigma 90% CI` row). Anything else is an error.
 #' @return An object of S3 class `"ballistics_dispersion"`: a named list, every radius in the
 #'   unit you passed in. The fields, as the CLI's `monte-carlo -o json` `dispersion` object
 #'   names them:
@@ -532,6 +537,15 @@ confidence_ellipse <- function(x, y, wind_drift, drop) {
 #'   * `mean_radius`, `r50`, `r90`, `r95`, `r99`: the measured mean radius and radius
 #'     percentiles. `r50` is the CEP.
 #'   * `rayleigh_sigma`: the estimated circular normal sigma (per-axis standard deviation).
+#'   * `sigma_confidence`, `rayleigh_sigma_lower`, `rayleigh_sigma_upper`: the two-sided
+#'     `sigma_confidence` interval for the true sigma (engine 0.54.0). With `S` the sum of the
+#'     squared radii about the centre, `S / sigma^2` is chi-square with `2(n - 1)` degrees of
+#'     freedom, so the interval is `sqrt(S / qchisq(c(1 + c, 1 - c) / 2, 2 * (n - 1)))`, the
+#'     closed form of Ballistipedia's "Confidence Intervals". A small group's interval is wide:
+#'     ten shots give about 0.78 to 1.37 times `rayleigh_sigma` at 90 percent. `rayleigh_sigma`
+#'     carries a small-sample correction, so it is not the interval's midpoint. Every Rayleigh
+#'     radius is a fixed multiple of sigma, so the interval scales to any of them: `r95`'s is
+#'     `rayleigh_r95 / rayleigh_sigma` times these bounds.
 #'   * `rayleigh_mean_radius`, `rayleigh_r50`, `rayleigh_r90`, `rayleigh_r95`,
 #'     `rayleigh_r99`: the Rayleigh mean radius and radius percentiles.
 #'   * `measured_supported`: a named logical vector (`r50`, `r90`, `r95`, `r99`), `TRUE` where at
@@ -556,6 +570,10 @@ confidence_ellipse <- function(x, y, wind_drift, drop) {
 #' d                         # every measured percentile is marked: 10 shots are too few
 #' d$rayleigh_r95            # inches: read this, not d$r95
 #' d$r50 == calculate_cep(right, up)
+#' # The 90% interval for the true sigma, and a 95% one
+#' c(d$rayleigh_sigma_lower, d$rayleigh_sigma, d$rayleigh_sigma_upper)
+#' d95 <- radial_dispersion(right, up, sigma_confidence = 0.95)
+#' c(d95$rayleigh_sigma_lower, d95$rayleigh_sigma_upper)
 #'
 #' # 400 simulated shots support R50, R90 and R95, but not R99 (that needs 1000)
 #' set.seed(1)
@@ -568,9 +586,16 @@ confidence_ellipse <- function(x, y, wind_drift, drop) {
 #' symbols(rep(d$center_x, 2), rep(d$center_y, 2),
 #'         circles = c(d$rayleigh_r50, d$rayleigh_r95), inches = FALSE, add = TRUE)
 #' @export
-radial_dispersion <- function(x, y) {
+radial_dispersion <- function(x, y, sigma_confidence = 0.9) {
   .check_group_vectors("radial_dispersion()", x, y)
-  res <- rust_radial_dispersion(as.double(x), as.double(y))
+  if (!is.numeric(sigma_confidence) || length(sigma_confidence) != 1L ||
+      is.na(sigma_confidence) || !(sigma_confidence > 0 && sigma_confidence < 1)) {
+    stop(paste0(
+      "radial_dispersion(): sigma_confidence must be one number between 0 and 1 (exclusive), ",
+      "the confidence level of the sigma interval, such as 0.9 for 90 percent."
+    ), call. = FALSE)
+  }
+  res <- rust_radial_dispersion(as.double(x), as.double(y), as.double(sigma_confidence))
   class(res) <- c("ballistics_dispersion", class(res))
   res
 }

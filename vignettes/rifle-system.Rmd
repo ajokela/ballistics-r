@@ -404,6 +404,16 @@ Rayleigh R95 is `r round(paper$rayleigh_r95, 2)` in, where the measured R95 says
 rest on `r paper$min_shots_beyond` beyond it; see `?radial_dispersion` for the rule and its
 source.
 
+The Rayleigh figures of ten shots are estimates too. The printout's last row is the 90 %
+confidence interval for the true sigma: from `r sprintf("%.2f", paper$rayleigh_sigma_lower)` to
+`r sprintf("%.2f", paper$rayleigh_sigma_upper)` in, about the estimate of
+`r sprintf("%.2f", paper$rayleigh_sigma)` in. Every Rayleigh radius is a fixed multiple of sigma, so
+the true R95 lies between
+`r sprintf("%.2f", paper$rayleigh_sigma_lower * paper$rayleigh_r95 / paper$rayleigh_sigma)` and
+`r sprintf("%.2f", paper$rayleigh_sigma_upper * paper$rayleigh_r95 / paper$rayleigh_sigma)` in at
+the same confidence. Ten more shots would narrow it; `radial_dispersion(right, low,
+sigma_confidence = 0.95)` gives the wider 95 % interval.
+
 The Rayleigh figures assume the group is round: equal, uncorrelated horizontal and vertical
 spreads about one centre. Check that before trusting them on a larger group, as the
 simulated one above shows.

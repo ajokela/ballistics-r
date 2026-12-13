@@ -1150,7 +1150,17 @@ pub fn robj_to_mc_convergence(robj: &Robj) -> Result<McConvergence> {
 /// A group's miss radii as R gets them from `radial_dispersion()` and `run_monte_carlo()`'s
 /// `dispersion`: the fields of the CLI's `monte-carlo -o json` `dispersion` object, in the
 /// units of the impacts, plus `min_shots_beyond`.
-pub fn radial_dispersion_to_robj(rd: &RadialDispersion) -> Result<Robj> {
+pub fn radial_dispersion_to_robj(rd: &RadialDispersion, sigma_confidence: f64) -> Result<Robj> {
+    // The engine carries the 90 % interval; another level is computed from the same group.
+    let (sigma_lower, sigma_upper) = if sigma_confidence == rd.sigma_confidence {
+        (rd.rayleigh_sigma_lower, rd.rayleigh_sigma_upper)
+    } else {
+        rd.sigma_interval(sigma_confidence).ok_or_else(|| {
+            err_msg(format!(
+                "sigma_confidence must be between 0 and 1 (exclusive), not {sigma_confidence}"
+            ))
+        })?
+    };
     let mut supported: Robj = r!([
         rd.measured_is_supported(0.50),
         rd.measured_is_supported(0.90),
@@ -1169,6 +1179,9 @@ pub fn radial_dispersion_to_robj(rd: &RadialDispersion) -> Result<Robj> {
         r95 = rd.r95,
         r99 = rd.r99,
         rayleigh_sigma = rd.rayleigh_sigma,
+        sigma_confidence = sigma_confidence,
+        rayleigh_sigma_lower = sigma_lower,
+        rayleigh_sigma_upper = sigma_upper,
         rayleigh_mean_radius = rd.rayleigh_mean_radius,
         rayleigh_r50 = rd.rayleigh_r50,
         rayleigh_r90 = rd.rayleigh_r90,
@@ -1214,7 +1227,7 @@ pub fn mc_results_to_robj(res: &MonteCarloResults, hit_radius_m: f64) -> Result<
         // (MonteCarloResults::target_plane_dispersion: x lateral, y vertical, metres); NULL
         // when fewer than 2 trials reached the target plane.
         dispersion = match res.target_plane_dispersion() {
-            Some(rd) => radial_dispersion_to_robj(&rd)?,
+            Some(rd) => radial_dispersion_to_robj(&rd, rd.sigma_confidence)?,
             None => nil_value(),
         },
         hit_probability = res.hit_probability(hit_radius_m),

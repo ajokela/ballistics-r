@@ -4,7 +4,7 @@
 \alias{radial_dispersion}
 \title{Miss radii of a group about its centre: measured and Rayleigh}
 \usage{
-radial_dispersion(x, y)
+radial_dispersion(x, y, sigma_confidence = 0.9)
 }
 \arguments{
 \item{x}{Numeric vector of the sideways position of each shot, one element per shot. Any
@@ -12,6 +12,10 @@ length unit, but the same unit as \code{y}.}
 
 \item{y}{Numeric vector of the vertical position of each shot, the same length as \code{x} and
 in the same unit.}
+
+\item{sigma_confidence}{The confidence level of the interval for the true sigma
+(\code{rayleigh_sigma_lower}, \code{rayleigh_sigma_upper}): a number between 0 and 1, exclusive.
+Default 0.9, the engine's (and the CLI's \verb{Sigma 90\% CI} row). Anything else is an error.}
 }
 \value{
 An object of S3 class \code{"ballistics_dispersion"}: a named list, every radius in the
@@ -24,6 +28,15 @@ of \code{y}.
 \item \code{mean_radius}, \code{r50}, \code{r90}, \code{r95}, \code{r99}: the measured mean radius and radius
 percentiles. \code{r50} is the CEP.
 \item \code{rayleigh_sigma}: the estimated circular normal sigma (per-axis standard deviation).
+\item \code{sigma_confidence}, \code{rayleigh_sigma_lower}, \code{rayleigh_sigma_upper}: the two-sided
+\code{sigma_confidence} interval for the true sigma (engine 0.54.0). With \code{S} the sum of the
+squared radii about the centre, \code{S / sigma^2} is chi-square with \code{2(n - 1)} degrees of
+freedom, so the interval is \code{sqrt(S / qchisq(c(1 + c, 1 - c) / 2, 2 * (n - 1)))}, the
+closed form of Ballistipedia's "Confidence Intervals". A small group's interval is wide:
+ten shots give about 0.78 to 1.37 times \code{rayleigh_sigma} at 90 percent. \code{rayleigh_sigma}
+carries a small-sample correction, so it is not the interval's midpoint. Every Rayleigh
+radius is a fixed multiple of sigma, so the interval scales to any of them: \code{r95}'s is
+\code{rayleigh_r95 / rayleigh_sigma} times these bounds.
 \item \code{rayleigh_mean_radius}, \code{rayleigh_r50}, \code{rayleigh_r90}, \code{rayleigh_r95},
 \code{rayleigh_r99}: the Rayleigh mean radius and radius percentiles.
 \item \code{measured_supported}: a named logical vector (\code{r50}, \code{r90}, \code{r95}, \code{r99}), \code{TRUE} where at
@@ -92,6 +105,10 @@ d <- radial_dispersion(x = right, y = up)
 d                         # every measured percentile is marked: 10 shots are too few
 d$rayleigh_r95            # inches: read this, not d$r95
 d$r50 == calculate_cep(right, up)
+# The 90\% interval for the true sigma, and a 95\% one
+c(d$rayleigh_sigma_lower, d$rayleigh_sigma, d$rayleigh_sigma_upper)
+d95 <- radial_dispersion(right, up, sigma_confidence = 0.95)
+c(d95$rayleigh_sigma_lower, d95$rayleigh_sigma_upper)
 
 # 400 simulated shots support R50, R90 and R95, but not R99 (that needs 1000)
 set.seed(1)

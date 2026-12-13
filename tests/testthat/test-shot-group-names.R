@@ -51,8 +51,8 @@ test_that("a name and its old name together, or a missing position, are errors",
                fixed = TRUE)
 })
 
-test_that("radial_dispersion(), new in this version, takes x and y only", {
-  expect_identical(names(formals(radial_dispersion)), c("x", "y"))
+test_that("radial_dispersion() takes x and y, never the old names, and the interval's level", {
+  expect_identical(names(formals(radial_dispersion)), c("x", "y", "sigma_confidence"))
   expect_error(radial_dispersion(wind_drift = right, drop = up), "unused arguments")
   expect_error(radial_dispersion(1:3, 1:2), "`x` has 3 shots and `y` has 2", fixed = TRUE)
   expect_output(print(radial_dispersion(right, up)), "Centre: .* \\(x\\), .* \\(y\\)")

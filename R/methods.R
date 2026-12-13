@@ -387,6 +387,12 @@ print.ballistics_dispersion <- function(x, ...) {
   w_r <- max(nchar(c("Rayleigh", r_txt)))
   cat(sprintf("  %-11s  %*s   %*s\n", "", w_m, "Measured", w_r, "Rayleigh"))
   cat(sprintf("  %-11s  %*s%s  %*s\n", label, w_m, m_txt, star, w_r, r_txt), sep = "")
+  # The interval for the true sigma, one row under it, as the CLI's "Sigma 90% CI" row.
+  if (!is.null(x[["rayleigh_sigma_lower"]]) && !is.null(x[["rayleigh_sigma_upper"]])) {
+    cat(sprintf("  Sigma %s%% CI: %s - %s\n",
+                format(100 * (x[["sigma_confidence"]] %||% 0.9), drop0trailing = TRUE),
+                .fmt_sig(x[["rayleigh_sigma_lower"]]), .fmt_sig(x[["rayleigh_sigma_upper"]])))
+  }
   if (any(!ok)) {
     cat(strwrap(sprintf(paste0(
       "* Fewer than %d shots lie beyond this measured radius, so on a group this small it runs ",

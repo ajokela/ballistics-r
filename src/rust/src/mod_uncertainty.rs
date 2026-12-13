@@ -423,7 +423,11 @@ fn rust_calculate_confidence_ellipse(wind_drift_values: Doubles, drop_values: Do
 /// wrapper refuses NA, non-finite, mismatched and too-short input first, with its own messages;
 /// what reaches here and still has no answer (a statistic that overflows) is an error too.
 #[extendr]
-fn rust_radial_dispersion(wind_drift_values: Doubles, drop_values: Doubles) -> Result<Robj> {
+fn rust_radial_dispersion(
+    wind_drift_values: Doubles,
+    drop_values: Doubles,
+    sigma_confidence: f64,
+) -> Result<Robj> {
     let w: Vec<f64> = wind_drift_values.iter().map(|x| x.0).collect();
     let d: Vec<f64> = drop_values.iter().map(|x| x.0).collect();
     let rd = monte_carlo::radial_dispersion(&w, &d).ok_or_else(|| {
@@ -432,7 +436,7 @@ fn rust_radial_dispersion(wind_drift_values: Doubles, drop_values: Doubles) -> R
              points of equal length, small enough that their squared radii stay finite",
         )
     })?;
-    radial_dispersion_to_robj(&rd)
+    radial_dispersion_to_robj(&rd, sigma_confidence)
 }
 
 #[extendr]

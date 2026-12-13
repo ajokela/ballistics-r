@@ -21,8 +21,10 @@ test_that("radial_dispersion() returns the CLI's dispersion fields, in the input
   d <- radial_dispersion(x = g$x, y = g$y)
   expect_s3_class(d, "ballistics_dispersion")
   expect_named(d, c("n", "center_x", "center_y", "mean_radius", "r50", "r90", "r95", "r99",
-                    "rayleigh_sigma", "rayleigh_mean_radius", "rayleigh_r50", "rayleigh_r90",
-                    "rayleigh_r95", "rayleigh_r99", "measured_supported", "min_shots_beyond"))
+                    "rayleigh_sigma", "sigma_confidence", "rayleigh_sigma_lower",
+                    "rayleigh_sigma_upper", "rayleigh_mean_radius", "rayleigh_r50",
+                    "rayleigh_r90", "rayleigh_r95", "rayleigh_r99", "measured_supported",
+                    "min_shots_beyond"))
   expect_identical(d$n, 30L)
   expect_identical(d$min_shots_beyond, 10L)
   expect_equal(d$center_x, mean(g$x), tolerance = 1e-14)
@@ -32,9 +34,12 @@ test_that("radial_dispersion() returns the CLI's dispersion fields, in the input
   expect_equal(unname(unlist(d[c("r50", "r90", "r95", "r99")])),
                stats::quantile(r, c(0.5, 0.9, 0.95, 0.99), names = FALSE),
                tolerance = 1e-14)
-  # Inches to millimetres: every radius and the centre scale by 25.4; the flags do not move.
+  # Inches to millimetres: every radius and the centre scale by 25.4; the flags and the
+  # interval's confidence level do not move.
   mm <- radial_dispersion(g$x * 25.4, g$y * 25.4)
-  for (k in setdiff(names(d), c("n", "measured_supported", "min_shots_beyond"))) {
+  expect_identical(mm$sigma_confidence, d$sigma_confidence)
+  for (k in setdiff(names(d), c("n", "measured_supported", "min_shots_beyond",
+                                "sigma_confidence"))) {
     expect_equal(mm[[k]], d[[k]] * 25.4, tolerance = 1e-13, label = k)
   }
   expect_identical(mm$measured_supported, d$measured_supported)

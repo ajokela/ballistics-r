@@ -1,0 +1,484 @@
+---
+title: "First-shot hit probability: an elk at 720 yards"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{First-shot hit probability: an elk at 720 yards}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+```
+
+A reader sent the numbers from a real hunt. A hunter took one shot at an elk 720 yards away
+along the line of sight, downhill, with a .300 Winchester Magnum. His rangefinder called the
+shot 690 yards, its equivalent level range, and his ballistic calculator gave 3.4 mil up and
+0.87 mil right for a level 690 yards. He dialled that and fired once. Asked afterwards how far
+the hit was from his point of aim, he said it was right on it.
+
+This guide asks what the engine makes of that shot: what it needed, where his dial put the
+centre of his group, and how often a first shot hits a 12 inch and an 18 inch circle with the
+right dial and with his. It assumes you have read `vignette("ballistics")` (units, zeroing,
+the inputs list); `vignette("rifle-system")` covers hit probability on a plate in more
+detail.
+
+```{r}
+library(ballistics)
+engine_version()
+```
+
+Every number below is computed when this page is built, and every random draw takes a fixed
+seed, so a rebuild gives the same numbers. The chunks build on each other: run them in order,
+from the top, in one R session.
+
+## 1. The shot
+
+What the reader gave:
+
+* The rifle and load: a 200 grain, 0.308 inch bullet with a G1 BC of 0.588, a muzzle velocity
+  of 2,925 ft/s (an extreme spread of 30 ft/s), a 1:10 in right-hand twist and a scope 1.6
+  in above the bore, zeroed at 200 yards in standard air at 750 feet.
+* The shot: 720 yards along the line of sight, at 25 °F, with a 10 mph wind worth its full
+  value, on a bearing of about 310 degrees (north-west). The hunter stood at 8,982 feet and
+  the elk at 8,647 feet; both elevations are from the USGS elevation service, read at the
+  spots he marked.
+* His check: before the hunt he shot the rifle at 700 yards at 9,000 feet, so his
+  calculator's numbers had been tested on this rifle in this kind of air.
+
+What this guide assumes, because the reader did not say:
+
+* The wind came from the right.
+* The pressure was the standard pressure for 8,982 feet (no reading was given), with 50 %
+  humidity.
+* For Coriolis, a latitude of 40° N. Section 4 shows that anywhere from 35° to 45° N moves the
+  answer by less than a quarter of an inch.
+* Spin drift is on. The bullet's length was not given, so the engine estimates it from the
+  mass and diameter.
+
+The solver handle below is metric, so the inputs are converted once, here. Angles are in
+radians: 1 mil is 0.001 rad.
+
+```{r}
+gr <- 0.00006479891; inch <- 0.0254; yd <- 0.9144; ft <- 0.3048; mph <- 0.44704
+mil <- 0.001; moa <- pi / 180 / 60
+
+shooter_ft <- 8982; elk_ft <- 8647; line_of_sight_yd <- 720; bearing_deg <- 310
+
+load <- function(mv_fps, ...) {
+  ballistic_inputs(bc_value = 0.588, bc_type = "G1", bullet_mass = 200 * gr,
+                   muzzle_velocity = mv_fps * ft, bullet_diameter = 0.308 * inch,
+                   sight_height = 1.6 * inch, twist_rate = 10, is_twist_right = TRUE, ...)
+}
+
+# The bore's angle for a 200 yd zero, in standard air at 750 ft
+zero_of <- function(mv_fps) {
+  calculate_zero_angle(load(mv_fps, altitude = 750 * ft), target_distance = 200 * yd)
+}
+
+# The shot: the air at the hunter's spot, the wind from the right, spin drift on, and the
+# dial (`up`, `right`, in radians) added to the zero. `slope` is the line of sight's angle,
+# negative downhill.
+shot <- function(mv_fps, up = 0, right = 0, slope = 0, coriolis = FALSE, latitude = 40) {
+  load(mv_fps, altitude = shooter_ft * ft, temperature = (25 - 32) * 5 / 9,
+       humidity_percent = 50, wind_speed = 10 * mph, wind_angle = pi / 2,
+       use_enhanced_spin_drift = TRUE, shooting_angle = slope,
+       muzzle_angle = zero_of(mv_fps) + up, azimuth_angle = right,
+       enable_coriolis = coriolis, latitude = latitude,
+       shot_azimuth = bearing_deg * pi / 180)
+}
+
+# Where the bullet is at a range along the line of sight: inches low and inches right of
+# the point of aim
+at <- function(inputs, range_yd) {
+  s <- ballistics_solver(inputs)
+  s$set_max_range((range_yd + 60) * yd)
+  invisible(s$solve())
+  o <- s$observation_at_range(range_yd * yd)
+  c(low_in = o$drop_m / inch, right_in = o$windage_m / inch)
+}
+
+# The elevation that puts the bullet on the line of sight at a range, and the windage that
+# puts it on the vertical through the aim point
+elevation_needed <- function(mv_fps, range_yd, slope = 0, coriolis = FALSE) {
+  uniroot(function(u) at(shot(mv_fps, u, 0, slope, coriolis), range_yd)[["low_in"]],
+          c(0, 10 * mil), tol = 1e-12)$root
+}
+windage_needed <- function(mv_fps, up, range_yd, slope = 0, coriolis = FALSE) {
+  uniroot(function(r) at(shot(mv_fps, up, r, slope, coriolis), range_yd)[["right_in"]],
+          c(-3 * mil, 3 * mil), tol = 1e-12)$root
+}
+```
+
+The slope comes from the two elevations: 335 feet of drop over 2,160 feet of line of sight.
+
+```{r}
+slope <- -asin((shooter_ft - elk_ft) / (line_of_sight_yd * 3))
+slope * 180 / pi            # degrees, negative = downhill
+line_of_sight_yd * cos(slope)  # the horizontal distance, yd
+```
+
+A sketch of the shot, from the side (drawn to scale) and from above:
+
+```{r schematic, fig.height = 2.9}
+op <- par(no.readonly = TRUE)
+layout(matrix(1:2, 1), widths = c(3, 1.2))
+horizontal_ft <- line_of_sight_yd * 3 * cos(slope)
+drop_ft <- shooter_ft - elk_ft
+par(mar = c(4, 4.5, 0.5, 0.5))
+plot(c(0, horizontal_ft), c(shooter_ft, elk_ft), type = "n", asp = 1,
+     xlim = c(-50, horizontal_ft + 50), ylim = c(elk_ft - 60, shooter_ft + 60),
+     xlab = "Horizontal distance (ft), drawn to scale", ylab = "Elevation (ft)")
+segments(0, shooter_ft, horizontal_ft, shooter_ft, col = "grey60")           # level
+segments(horizontal_ft, shooter_ft, horizontal_ft, elk_ft, col = "grey60", lty = 3)
+segments(0, shooter_ft, horizontal_ft, elk_ft, lty = 2, lwd = 2)             # line of sight
+points(c(0, horizontal_ft), c(shooter_ft, elk_ft), pch = c(17, 19), cex = 1.3)
+text(0, shooter_ft, "Shooter, 8,982 ft", adj = c(0, -1))
+text(horizontal_ft, elk_ft, "Elk, 8,647 ft", adj = c(1.1, 1.8))
+text(horizontal_ft, (shooter_ft + elk_ft) / 2, sprintf("%.0f ft", drop_ft), pos = 2,
+     col = "grey30", cex = 0.85)
+text(horizontal_ft * 0.42, shooter_ft - horizontal_ft * 0.42 * tan(-slope), adj = c(0.5, 1.6),
+     "720 yd line of sight", srt = slope * 180 / pi)
+text(horizontal_ft * 0.55, shooter_ft - horizontal_ft * 0.55 * tan(-slope) / 2,
+     sprintf("%.1f° down", -slope * 180 / pi), cex = 0.85, col = "grey30")
+par(mar = c(0.5, 0.5, 0.5, 0.5))
+plot(0, 0, type = "n", asp = 1, xlim = c(-1.3, 1.3), ylim = c(-1.3, 1.3), axes = FALSE,
+     xlab = "", ylab = "")
+symbols(0, 0, circles = 1, inches = FALSE, add = TRUE, fg = "grey60")
+text(c(0, 1.18, 0, -1.18), c(1.18, 0, -1.18, 0), c("N", "E", "S", "W"))
+b <- bearing_deg * pi / 180
+arrows(0, 0, sin(b), cos(b), lwd = 2, length = 0.1)
+text(0.5 * sin(b) - 0.25 * cos(b), 0.5 * cos(b) + 0.25 * sin(b), "shot", cex = 0.85,
+     adj = c(0.5, 1))
+w <- b + pi / 2                 # the wind blows from the shooter's right
+arrows(0.95 * sin(w), 0.95 * cos(w), 0.35 * sin(w), 0.35 * cos(w), col = "steelblue",
+       lwd = 1.5, length = 0.08)
+text(0.1, -0.5, "wind from the\nright (assumed)", col = "steelblue", cex = 0.75)
+par(op)
+```
+
+## 2. Truing the model to the rifle
+
+A ballistic solver is a model: a drag curve, a BC, a muzzle velocity, a sight height, a zero.
+Each is a little wrong, and the errors pile up with range. Truing adjusts one input until the
+model reproduces something the rifle is known to do. The muzzle velocity is the usual one to
+adjust, because it is the least certain number in the list and it moves the drop the most.
+
+The hunter's check is that something. He shot the rifle at 700 yards at 9,000 feet before the
+hunt, so his calculator's 3.4 mil for a level 690 yards in that air rests on a test of this
+rifle, not only on a model. Truing treats it as a measurement. With the published 2,925 ft/s
+the engine asks for a little more:
+
+```{r}
+elevation_needed(2925, 690) / mil   # mil, for a level 690 yd in the shot's air
+```
+
+So the muzzle velocity is solved for: the speed at which a level 690 yards needs exactly
+3.4 mil.
+
+```{r}
+mv <- uniroot(function(v) elevation_needed(v, 690) - 3.4 * mil, c(2700, 3100),
+              tol = 1e-6)$root
+mv                                   # ft/s
+elevation_needed(mv, 690) / mil      # mil: now 3.4
+```
+
+The trued `r sprintf("%.0f", mv)` ft/s is `r sprintf("%.0f", mv - 2925)` ft/s above the
+published speed. That is not a claim that the rifle shoots faster than its chronograph said:
+the trued speed is whatever makes this model, with this BC, drag curve and sight height,
+match what the rifle did, and it carries every small difference between the model and the
+rifle. It is good for ranges and air near the check, which this shot is.
+
+The package's `true_velocity()` makes the same search in one call:
+
+```{r}
+true_velocity(3.4, 690, bc = 0.588, drag_model = "G1", mass = 200, diameter = 0.308,
+              zero_distance = 200, sight_height = 1.6, temperature = 25,
+              humidity_pct = 50, altitude = shooter_ft,
+              units = "imperial")$effective_velocity_fps
+```
+
+It answers for a rifle zeroed in the air of the check, with no wind or spin. This rifle was
+zeroed at 750 feet, where the denser air needs a slightly larger zero angle (mil):
+
+```{r}
+c(`zeroed at 750 ft` = zero_of(mv),
+  `zeroed in the shot's air` = calculate_zero_angle(
+    load(mv, altitude = shooter_ft * ft, temperature = (25 - 32) * 5 / 9,
+         humidity_percent = 50), target_distance = 200 * yd)) / mil
+```
+
+so this guide writes the search out with the zero where it was made.
+
+The windage tells a second story. For the same level 690 yards in a full-value 10 mph wind,
+the trued model asks for less than the calculator's 0.87 mil, and with spin drift switched
+off it asks for nearly the same:
+
+```{r}
+windage_needed(mv, 3.4 * mil, 690) / mil          # mil, spin drift on
+no_spin <- function(r) {
+  inp <- shot(mv, 3.4 * mil, r)
+  inp$use_enhanced_spin_drift <- FALSE
+  at(inp, 690)[["right_in"]]
+}
+uniroot(no_spin, c(0, 3 * mil), tol = 1e-12)$root / mil   # mil, the wind alone
+```
+
+A right-hand twist drifts the bullet right, so it takes about 0.14 mil off what the wind
+needs. The calculator's 0.87 mil is close to the wind alone; whether it left spin drift out,
+or saw a different wind, the numbers cannot say.
+
+## 3. The slope and the equivalent range
+
+A rangefinder that reports an "equivalent" or "shoot-to" range gives the level range whose
+hold suits the inclined shot. The engine computes the same thing from the trajectory:
+
+```{r}
+s <- ballistics_solver(shot(mv, slope = slope))
+s$set_max_range(800 * yd)
+invisible(s$solve())
+equivalent_yd <- s$equivalent_horizontal_range(720 * yd, 200 * yd) / yd
+equivalent_yd                    # the engine, yd
+line_of_sight_yd * cos(slope)    # the rifleman's rule, horizontal distance, yd
+```
+
+The engine's equivalent range is `r sprintf("%.1f", equivalent_yd)` yards, not 690. For the
+engine to call this shot 690 yards, the slope would have to be much steeper:
+
+```{r}
+equivalent_at <- function(a) {
+  s <- ballistics_solver(shot(mv, slope = a))
+  s$set_max_range(800 * yd)
+  invisible(s$solve())
+  s$equivalent_horizontal_range(720 * yd, 200 * yd) / yd
+}
+slope_690 <- uniroot(function(a) equivalent_at(a) - 690, c(-0.6, -0.1), tol = 1e-10)$root
+-slope_690 * 180 / pi                                  # degrees down
+line_of_sight_yd * 3 * sin(-slope_690)                 # feet of drop over the 720 yd
+```
+
+That is about twice the 335 feet the two elevations give.
+
+## 4. What the shot needed, and where his dial put the group
+
+On the `r sprintf("%.1f", -slope * 180 / pi)`° slope, with the trued muzzle velocity, the
+shot needed this dial (mil):
+
+```{r}
+need_up <- elevation_needed(mv, 720, slope)
+need_right <- windage_needed(mv, need_up, 720, slope)
+need_up_c <- elevation_needed(mv, 720, slope, coriolis = TRUE)
+need_right_c <- windage_needed(mv, need_up_c, 720, slope, coriolis = TRUE)
+round(rbind(`without Coriolis` = c(up = need_up, right = need_right),
+            `with Coriolis, 40 N` = c(up = need_up_c, right = need_right_c)) / mil, 3)
+```
+
+His 3.4 mil up and 0.87 mil right put the centre of the group here at 720 yards (inches
+from the point of aim):
+
+```{r}
+his <- at(shot(mv, 3.4 * mil, 0.87 * mil, slope), 720)
+his_c <- at(shot(mv, 3.4 * mil, 0.87 * mil, slope, coriolis = TRUE), 720)
+round(rbind(`without Coriolis` = his, `with Coriolis, 40 N` = his_c), 2)
+```
+
+The elevation is about `r sprintf("%.2f", (need_up - 3.4 * mil) / mil)` mil short: the dial
+for 690 yards on a shot whose equivalent range is `r sprintf("%.1f", equivalent_yd)`. In
+inches that is `r sprintf("%.1f", his[["low_in"]])` low, or `r sprintf("%.1f",
+his_c[["low_in"]])` low once the earth's rotation is counted: north of the equator it turns
+a bullet to the right, and a shot with a westward component lands a little low.
+
+Coriolis depends on the latitude, which this guide assumed. From 35° to 45° N it hardly
+changes (inches up and right that Coriolis adds to his dial):
+
+```{r}
+coriolis_at <- function(lat) {
+  at(shot(mv, 3.4 * mil, 0.87 * mil, slope, coriolis = TRUE, latitude = lat), 720) - his
+}
+round(sapply(c(`35 N` = 35, `40 N` = 40, `45 N` = 45), coriolis_at), 2)
+```
+
+## 5. First-shot hit probability
+
+A first shot misses its aim point by the dial error (the offsets above) plus the scatter a
+shot has however well it is dialled. The scatter comes from:
+
+* **Muzzle velocity.** An extreme spread of 30 ft/s over a handful of shots is about three
+  standard deviations, so the SD is taken as 10 ft/s.
+* **BC.** 2 % (one SD) of 0.588, for lot-to-lot and model error.
+* **The rifle and shooter.** Two cases: a five-shot group of 1 MOA, for a sub-MOA rifle from
+  a position almost like a bench, and 2 MOA, the hunter's own figure for a hunting shot.
+* **The wind call**, off by 1 or 2 mph (one SD).
+
+A group size is not a standard deviation. The Monte Carlo draws each shot's aim error from a
+normal distribution with an SD per axis, so the five-shot group has to be converted. The
+average extreme spread of five shots from a circular normal distribution is about 3.07 times
+its per-axis SD, which a simulation shows:
+
+```{r}
+set.seed(720)
+n <- 200000
+x <- matrix(rnorm(5 * n), n)
+y <- matrix(rnorm(5 * n), n)
+spread <- numeric(n)
+for (i in 1:4) for (j in (i + 1):5) {
+  spread <- pmax(spread, sqrt((x[, i] - x[, j])^2 + (y[, i] - y[, j])^2))
+}
+es5 <- mean(spread)
+es5                                   # mean five-shot extreme spread, in SDs
+c(`1 MOA group` = 1, `2 MOA group` = 2) / es5   # the SD per axis, MOA
+```
+
+The Monte Carlo flies the shot as dialled, with Coriolis on, 5,000 times for each pair of
+group size and wind error. It reports each shot's miss from where the undisturbed bullet
+lands, so a shot's position from the aim point is that miss plus the centre of the group. The
+scatter hardly depends on the dial, so one run serves three dials, each moving only the
+centre:
+
+* **the right dial**: the group centred on the aim point;
+* **his dial, windage centred**: his elevation error alone, `r sprintf("%.1f",
+  his_c[["low_in"]])` in low;
+* **his dial as flown**: `r sprintf("%.1f", his_c[["low_in"]])` in low and
+  `r sprintf("%.1f", his_c[["right_in"]])` in right, which leans on the assumed wind
+  direction.
+
+```{r}
+flown <- shot(mv, 3.4 * mil, 0.87 * mil, slope, coriolis = TRUE)
+centres <- rbind(`right dial` = c(0, 0),
+                 `his dial, windage centred` = c(his_c[["low_in"]], 0),
+                 `his dial as flown` = his_c)
+runs <- list()
+clouds <- list()
+for (wind_sd in c(1, 2)) for (group in c(1, 2)) {
+  mc <- run_monte_carlo(flown, seed = 1, params = list(
+    num_simulations = 5000, target_distance = 720 * yd,
+    velocity_std_dev = 10 * ft, bc_std_dev = 0.02 * 0.588,
+    wind_speed_std_dev = wind_sd * mph,
+    angle_std_dev = group / es5 * moa, azimuth_std_dev = group / es5 * moa))
+  stopifnot(mc$target_shortfall_fraction == 0)
+  up_in <- mc$impacts$y / inch          # from the undisturbed bullet, up +
+  right_in <- mc$impacts$z / inch       # right +
+  if (wind_sd == 1 && group == 1) clouds <- list(up = up_in, right = right_in)
+  for (k in rownames(centres)) {
+    off_up <- up_in - centres[k, 1]
+    off_right <- right_in + centres[k, 2]
+    miss <- sqrt(off_up^2 + off_right^2)
+    runs[[length(runs) + 1]] <- data.frame(
+      dial = k, wind_call_mph = wind_sd, group_moa = group,
+      `circle_12in_pct` = 100 * mean(miss <= 6), `circle_18in_pct` = 100 * mean(miss <= 9),
+      check.names = FALSE)
+  }
+}
+hits <- do.call(rbind, runs)
+hits <- hits[order(match(hits$dial, rownames(centres)), hits$wind_call_mph, hits$group_moa), ]
+print(format(hits, digits = 3), row.names = FALSE)
+```
+
+Each row gives the percentage of first shots that land inside a 12 inch and an 18 inch circle
+centred on the aim point. Each figure is from 5,000 draws, so it is good to
+`r sprintf("%.1f", 100 * 1.96 * sqrt(0.25 / 5000))` percentage points either way at most
+(95 %).
+
+```{r}
+pct <- function(dial, wind, group, circle = "circle_12in_pct") {
+  hits[hits$dial == dial & hits$wind_call_mph == wind & hits$group_moa == group, circle]
+}
+best <- pct("right dial", 1, 1)
+c(`right dial, 1 MOA, 1 mph` = best,
+  `his elevation instead` = pct("his dial, windage centred", 1, 1) - best,
+  `a 2 MOA group instead` = pct("right dial", 1, 2) - best,
+  `a 2 mph wind call instead` = pct("right dial", 2, 1) - best)
+```
+
+What the table says:
+
+* The dial is the largest single factor. With a 1 MOA group and a wind call good to 1 mph,
+  the right dial hits the 12 inch circle `r sprintf("%.0f", best)` % of the time. Changing
+  one thing at a time, his elevation alone costs
+  `r sprintf("%.0f", best - pct("his dial, windage centred", 1, 1))` points, a 2 MOA group
+  `r sprintf("%.0f", best - pct("right dial", 1, 2))` and a wind call off by 2 mph
+  `r sprintf("%.0f", best - pct("right dial", 2, 1))`.
+* With a 2 MOA group every cost is smaller, because the scatter is already wider than the
+  12 inch circle: the right dial hits it `r sprintf("%.0f", pct("right dial", 1, 2))` % of
+  the time and his dial as flown `r sprintf("%.0f", pct("his dial as flown", 1, 2))` %.
+
+The 18 inch circle is generous enough that a steady shooter with his dial still hits it most
+of the time. Here are the 5,000 shots of the 1 MOA, 1 mph run, placed by each dial, with the
+12 inch circle in red and the 18 inch circle in orange:
+
+```{r impacts, fig.height = 3.4}
+op <- par(no.readonly = TRUE)
+par(mfrow = c(1, 3), mar = c(4, 4, 2.5, 0.5))
+for (k in rownames(centres)) {
+  plot(clouds$right + centres[k, 2], clouds$up - centres[k, 1], pch = 16, cex = 0.25,
+       col = rgb(0.2, 0.3, 0.6, 0.25), asp = 1, xlim = c(-14, 14), ylim = c(-14, 14),
+       xlab = "Horizontal from aim (in, right +)", ylab = "Vertical from aim (in, up +)",
+       main = k, cex.main = 0.95)
+  symbols(c(0, 0), c(0, 0), circles = c(6, 9), inches = FALSE, add = TRUE,
+          fg = c("firebrick", "darkorange"), lwd = 2)
+  abline(h = 0, v = 0, col = "grey60", lty = 3)
+}
+par(op)
+```
+
+## 6. What the engine cannot know
+
+The engine can only work from the numbers it is given, and two of them it cannot check.
+
+* **How the rangefinder computed 690 yards.** It may have read a steeper slope than the
+  elevations give, used its own bullet model, or applied a simpler rule. From the elevations,
+  the slope is `r sprintf("%.1f", -slope * 180 / pi)`° and the engine's equivalent range
+  `r sprintf("%.1f", equivalent_yd)` yards; 690 yards would take a slope of
+  `r sprintf("%.0f", -slope_690 * 180 / pi)`°.
+* **Where exactly the elk stood.** The elk's spot is the hunter's estimate, and an elevation
+  read from a map service has its own error. Fifty feet either way at the elk moves the slope
+  by more than a degree, and the hold this much:
+
+```{r}
+need_if_elk_at <- function(ft) {
+  a <- -asin((shooter_ft - ft) / (line_of_sight_yd * 3))
+  c(slope_deg = -a * 180 / pi, up_mil = elevation_needed(mv, 720, a) / mil)
+}
+round(sapply(c(`50 ft higher` = elk_ft + 50, `as read` = elk_ft,
+               `50 ft lower` = elk_ft - 50), need_if_elk_at), 3)
+```
+
+  For the engine to agree with the rangefinder's 690 yards, the elk would have had to stand
+  about `r sprintf("%.0f", line_of_sight_yd * 3 * sin(-slope_690) - (shooter_ft - elk_ft))`
+  feet lower than the elevation read for its spot.
+
+It also cannot know the wind's direction, which this guide assumed, or the latitude, which
+barely matters.
+
+Finally, the hunter's "right on the point of aim" and the engine's
+`r sprintf("%.0f", his[["low_in"]])` to `r sprintf("%.0f", his_c[["low_in"]])` inches low
+are closer than they sound. At 720 yards 1 MOA is `r sprintf("%.1f", 720 * 36 * moa)`
+inches, so both put the hit within 1 MOA of the aim point. They also answer different
+questions: the engine's figure is where the centre of the group was, and the hunter's is where
+one bullet went, judged on an animal at 720 yards. One bullet scatters around the centre; in
+the 1 MOA, 1 mph run above, a single shot's standard deviation (inches) is
+
+```{r}
+c(vertical = sd(clouds$up), horizontal = sd(clouds$right))
+```
+
+Only a group fired in those conditions could show where the centre was.
+
+## Summary
+
+* Truing the muzzle velocity to a check the rifle passed makes the model agree with the rifle
+  where it matters, here `r sprintf("%.0f", mv)` ft/s against the published 2,925.
+* From the two elevations, the shot needed `r sprintf("%.2f", need_up / mil)` mil up; the dial
+  for 690 yards was about 0.2 mil short and centred the group
+  `r sprintf("%.0f", his[["low_in"]])` to `r sprintf("%.0f", his_c[["low_in"]])` inches low.
+* With a steady position (a 1 MOA group) and a wind call good to 1 mph, his dial as flown
+  put `r sprintf("%.0f", pct("his dial as flown", 1, 1, "circle_18in_pct"))` % of first
+  shots inside an 18 inch circle and the right dial
+  `r sprintf("%.0f", pct("right dial", 1, 1, "circle_18in_pct"))` %. The dial and the size
+  of the shooter's group moved the odds more than the wind call.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The release builds ship the vignettes: `R CMD build` knits each vignettes/*.Rmd
-# (ballistics.Rmd, rifle-system.Rmd) into inst/doc, and every binary is installed from that
+# (ballistics.Rmd, rifle-system.Rmd, elk-720.Rmd) into inst/doc, and every binary is installed from that
 # tarball, so it carries inst/doc too.
 #
 #   scripts/check-vignette-build.sh tools            # before R CMD build

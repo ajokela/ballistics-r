@@ -463,6 +463,11 @@ system precise?". It runs the stability of this bullet across twists and muzzle 
 the first-round hit probability on a plate at 800 yd and what drives it, and the miss radii
 of a group, this one included, with `radial_dispersion()`.
 
+To see the same tools on one real shot, read `vignette("elk-720")`, "First-shot hit
+probability: an elk at 720 yards". It trues a model to the rifle, checks a rangefinder's
+equivalent range against the slope, and asks how often the first shot hits with the dial the
+hunter used and with the right one.
+
 Each family below has its own help pages:
 
 * **Uncertainty and Monte Carlo**: how far real shots scatter when the inputs are uncertain.

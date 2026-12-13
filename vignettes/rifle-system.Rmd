@@ -323,6 +323,9 @@ call; the simulation gives you the numbers to make it.
   about a second. Rerun with another seed: if the hit rate moves outside its Wilson
   interval, use more shots.
 
+For first-shot hit probability on one real shot, with a dial error, a slope and Coriolis,
+read `vignette("elk-720")`, "First-shot hit probability: an elk at 720 yards".
+
 ## 3. Miss radii
 
 The CEP is one radius. `radial_dispersion()` gives the rest: the mean radius and the R90,

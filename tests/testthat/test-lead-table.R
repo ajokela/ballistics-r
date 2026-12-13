@@ -11,8 +11,6 @@ met_load <- function() {
                    bullet_diameter = 7.82)
 }
 
-digits17 <- function(x) sprintf("%.17g", x)
-
 # A lead_table() as the CLI's `lead -o csv` prints it: the dial column to 3 decimals, the
 # leads and bodies to 2, the intercept to 1, a failed row with its error and no numbers.
 lead_csv <- function(t) {
@@ -37,12 +35,13 @@ test_that("calculate_lead() keeps its 0.52.0 fields and numbers, and adds SMOA a
                                     "corrected_range_yd"))
   expect_identical(names(r)[9:10], c("lead_smoa", "lead_iphy"))
   # ballistics lead -v 2650 -b 0.262 --drag-model g7 -m 175 -d 0.308 --target-speed 5
-  # --start 500 --end 500 -o json: tof_s, lead_mil, lead_moa and lead (yd), to every digit.
-  # Compared as 17 significant digits, which name one double: R's parser can read a 17-digit
-  # literal one unit in the last place off. (The JSON prints tof_s as 0.6767692686782263.)
-  expect_identical(digits17(c(r$time_of_flight_s, r$lead_mil, r$lead_moa, r$lead_m / 0.9144)),
-                   c("0.67676926867822629", "3.3086497579824394", "11.375137867943627",
-                     "1.6543248789912197"))
+  # --start 500 --end 500 -o json: tof_s, lead_mil, lead_moa and lead (yd). Pinned to 1e-12,
+  # not the last bit: the flight passes through libm's exp and pow, which each OS rounds its
+  # own way in the last place (Windows arm64 gave tof_s 0.67676926867822633, macOS and Linux
+  # 0.67676926867822629).
+  expect_equal(c(r$time_of_flight_s, r$lead_mil, r$lead_moa, r$lead_m / 0.9144),
+               c(0.6767692686782263, 3.3086497579824394, 11.375137867943627, 1.6543248789912197),
+               tolerance = 1e-12)
   expect_identical(r$iterations, 0L)
   # ... -o csv prints 0.677 s and 3.309 mil; --adjustment-unit smoa and iphy both 11.911
   expect_identical(sprintf("%.3f", c(r$time_of_flight_s, r$lead_mil, r$lead_smoa, r$lead_iphy)),
@@ -209,11 +208,11 @@ test_that("lead_table() prints the CLI lead table in every unit (metric)", {
                        "400,0.576,0.82,20.000,399.2,2,1.63,",
                        "550,0.845,1.19,21.000,548.8,2,2.39,",
                        "700,1.151,1.63,23.000,698.4,2,3.26,"))
-  # -o json, to every digit: the dial lead (divided by the CF), bodies and the intercept
-  # (printed 1.7627229100351673, 3.256192980563933 and 399.1847453863309)
+  # -o json: the dial lead (divided by the CF), bodies and the intercept, pinned to 1e-12 for
+  # the reason calculate_lead()'s are
   t <- m()
-  expect_identical(digits17(c(t$lead_mil[1], t$bodies[5], t$intercept_m[3])),
-                   c("1.7627229100351673", "3.2561929805639331", "399.18474538633092"))
+  expect_equal(c(t$lead_mil[1], t$bodies[5], t$intercept_m[3]),
+               c(1.7627229100351673, 3.256192980563933, 399.1847453863309), tolerance = 1e-12)
 })
 
 test_that("lead_table() and calculate_lead() refuse what the CLI lead refuses", {

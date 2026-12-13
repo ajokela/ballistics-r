@@ -217,9 +217,12 @@ with 0.53.0.
   on wasm32 it now reads and checks the file without the cache. Windows arm64: pest 2.9.3
   and later, which the engine reaches through ndarray-npy, pulls in stacker and psm, whose
   build scripts compile C for the build host, and that runner's host has no MSVC headers.
-  The package holds pest below 2.9.3, so no crate in its build compiles C. The crate now
-  passes `cargo check` for wasm32 and for aarch64-pc-windows-gnullvm; whether the two
-  builds link shows in the next R-universe build.
+  The package holds pest below 2.9.3, so no crate in its build compiles C. Both now build:
+  the WebAssembly binary passed its check, and the Windows arm64 one compiled and ran the
+  tests. One test failed there: it compared a `calculate_lead()` time of flight with the
+  CLI's to the last bit, which that platform's libm rounds differently (0.67676926867822633 s
+  against 0.67676926867822629 s). It and the one `lead_table()` test that compared to the
+  last bit now allow 1e-12.
 
 # ballistics 0.53.0
 

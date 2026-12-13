@@ -30,9 +30,12 @@ A \code{data.frame}, one row every \code{step_m} from the muzzle, interpolated l
 between the rows of \code{trajectory}: \code{distance_m}, \code{drop_m} (below the line of sight,
 positive below), \code{wind_drift_m} (\code{z}, positive right), \code{velocity_mps}, \code{energy_j},
 \code{time_s} and \code{flags} (comma-separated: \code{zero_crossing}, \code{apex}, \code{mach_transition};
-\code{zero_crossing} marks the sample nearest each crossing of the line of sight; a crossing
-is found only where the drop changes sign between two samples, so two crossings between
-the same two samples flag none).
+\code{zero_crossing} marks the sample nearest each crossing of the line of sight). Its
+attribute \code{line_of_sight_crossings_m} holds the exact distances (m, ascending) where the
+path crosses the line of sight, found on \code{trajectory} itself, not between the samples
+(engine 0.54.0): read it with \code{attr(smp, "line_of_sight_crossings_m")}. Through 0.53.0 a
+crossing was found only where the drop changed sign between two samples, so two
+crossings between the same two samples flagged none.
 }
 \description{
 Sample a solved state trajectory at regular distance intervals
@@ -49,4 +52,6 @@ smp <- sample_trajectory(tr, outputs = list(sight_height_m = 1.5 * 0.0254,
                                             target_distance_horiz_m = 500 * 0.9144),
                          step_m = 100 * 0.9144, mass_kg = mass)
 data.frame(yd = smp$distance_m / 0.9144, drop_in = smp$drop_m / 0.0254, flags = smp$flags)
+# Where the path crosses the line of sight, in yards
+attr(smp, "line_of_sight_crossings_m") / 0.9144
 }

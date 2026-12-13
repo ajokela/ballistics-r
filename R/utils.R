@@ -660,6 +660,7 @@ cli_commands <- function() {
   res <- renamed(res, "mach_1_0_distance_m", "mach_1_0_distance_yd", m_to_yd)
   res <- renamed(res, "mach_0_9_distance_m", "mach_0_9_distance_yd", m_to_yd)
   res <- renamed(res, "line_of_sight_height_m", "line_of_sight_height_in", m_to_in)
+  res <- renamed(res, "line_of_sight_crossings_m", "line_of_sight_crossings_yd", m_to_yd)
   if (is.data.frame(res[["points"]])) {
     res[["points"]][["x"]] <- res[["points"]][["x"]] * m_to_yd
     res[["points"]][["y"]] <- res[["points"]][["y"]] * m_to_in

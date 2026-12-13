@@ -388,11 +388,17 @@ ballistics_solver <- function(inputs = ballistic_inputs(),
 #'     `wind_drift_m` (the sideways position, positive right), `velocity_mps`,
 #'     `energy_j`, `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`,
 #'     `mach_transition`; `zero_crossing` marks the sample nearest each crossing of the line
-#'     of sight, as the CLI's `--sample-trajectory`. A crossing is found only where the drop
-#'     changes sign between two samples, so a coarse interval can miss both: a 100 yd zero
-#'     with a 2 in sight height, sampled every 100 yd, crosses twice before the 100 yd
-#'     sample, which is 0.0024 in low, and no sample is flagged). In imperial they are
-#'     `distance_yd`, `drop_in`, `wind_drift_in`, `velocity_fps`, `energy_ftlb`.
+#'     of sight, as the CLI's `--sample-trajectory`). In imperial they are `distance_yd`,
+#'     `drop_in`, `wind_drift_in`, `velocity_fps`, `energy_ftlb`.
+#'   * `line_of_sight_crossings_m`: with sampling, the exact distances where the path crosses
+#'     the line of sight, ascending, found on the solver's dense trajectory, not between the
+#'     samples (engine 0.54.0; `line_of_sight_crossings_yd` in imperial). These are the
+#'     distances to quote: the flags only mark the nearest sample, and a coarse interval can
+#'     put both crossings next to one sample. A 168 gr G1 0.475 at 2700 ft/s zeroed at 100 yd
+#'     with a 2 in sight height, sampled every 100 yd, crosses at 77.46 and 99.66 yd, both
+#'     nearest the 100 yd sample, which is flagged. Through 0.53.0 a crossing was found only
+#'     where the drop changed sign between two samples, and that zero flagged none. Empty
+#'     without sampling, or when the path never crosses the line.
 #'   * `max_range`: the distance the solve reached; `max_height`: the highest `y`;
 #'     `time_of_flight` (s); `impact_velocity` and `impact_energy`: speed and energy at the
 #'     last point.
@@ -1262,9 +1268,12 @@ derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
 #'   between the rows of `trajectory`: `distance_m`, `drop_m` (below the line of sight,
 #'   positive below), `wind_drift_m` (`z`, positive right), `velocity_mps`, `energy_j`,
 #'   `time_s` and `flags` (comma-separated: `zero_crossing`, `apex`, `mach_transition`;
-#'   `zero_crossing` marks the sample nearest each crossing of the line of sight; a crossing
-#'   is found only where the drop changes sign between two samples, so two crossings between
-#'   the same two samples flag none).
+#'   `zero_crossing` marks the sample nearest each crossing of the line of sight). Its
+#'   attribute `line_of_sight_crossings_m` holds the exact distances (m, ascending) where the
+#'   path crosses the line of sight, found on `trajectory` itself, not between the samples
+#'   (engine 0.54.0): read it with `attr(smp, "line_of_sight_crossings_m")`. Through 0.53.0 a
+#'   crossing was found only where the drop changed sign between two samples, so two
+#'   crossings between the same two samples flagged none.
 #' @examples
 #' # Integrate the .308 175 gr load (SI), then sample it every 100 yd (91.44 m)
 #' v0 <- 2650 * 0.3048
@@ -1277,6 +1286,8 @@ derivatives_interpolated_bc <- function(mach, segments, inputs = NULL) {
 #'                                             target_distance_horiz_m = 500 * 0.9144),
 #'                          step_m = 100 * 0.9144, mass_kg = mass)
 #' data.frame(yd = smp$distance_m / 0.9144, drop_in = smp$drop_m / 0.0254, flags = smp$flags)
+#' # Where the path crosses the line of sight, in yards
+#' attr(smp, "line_of_sight_crossings_m") / 0.9144
 #' @export
 sample_trajectory <- function(trajectory, outputs = list(), step_m = 50, mass_kg = 0.01) {
   rust_sample_trajectory(trajectory, outputs, step_m, mass_kg)

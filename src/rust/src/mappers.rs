@@ -1065,6 +1065,7 @@ pub fn trajectory_result_to_robj(res: &TrajectoryResult) -> Result<Robj> {
         termination = termination_to_str(res.termination),
         points = points_df,
         sampled_points = sampled_df,
+        line_of_sight_crossings_m = res.line_of_sight_crossings_m.clone(),
         min_pitch_damping = opt_f64_to_robj(res.min_pitch_damping),
         transonic_mach = opt_f64_to_robj(res.transonic_mach),
         angular_state = ang,

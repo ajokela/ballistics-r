@@ -855,9 +855,14 @@ fn rust_sample_trajectory(
         max_ord_dist_horiz_m: get_f64(&om, "max_ord_dist_horiz_m")?.unwrap_or(0.0),
         sight_height_m,
     };
-    let samples = trajectory_sampling::sample_trajectory(&td, &to, step_m, mass_kg)
-        .map_err(|e| err_msg(e.to_string()))?;
-    trajectory_samples_to_df(&samples)
+    // The samples and the exact line-of-sight crossings found on the dense trajectory (engine
+    // 0.54.0), the crossings as the data frame's `line_of_sight_crossings_m` attribute.
+    let (samples, crossings) =
+        trajectory_sampling::sample_trajectory_with_crossings(&td, &to, step_m, mass_kg)
+            .map_err(|e| err_msg(e.to_string()))?;
+    let mut df = trajectory_samples_to_df(&samples)?;
+    df.set_attrib("line_of_sight_crossings_m", r!(crossings))?;
+    Ok(df)
 }
 
 /// Return all physical and numerical constants from `ballistics_engine::constants`.

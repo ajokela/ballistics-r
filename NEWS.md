@@ -1,6 +1,81 @@
 # ballistics (development version)
 
+Built on engine 0.54.0. Each "now" number below was measured with this version, each "was"
+with 0.53.0.
+
+## Newly erroring calls
+
+- `courtney_miller_plastic_tip()` stops when the tip cannot be part of the bullet: a tip at
+  least as long as `total_length_inches`, a negative one, or one that is not a number. 0.53.0
+  returned the Sg unchanged (1.728864 for a 178 gr .308, 1.40 in long, given a 1.40 in tip);
+  it now gives the engine's reason, for example "courtney_miller_plastic_tip():
+  tip_length_inches = 1.4 in with total_length_inches = 1.4 in: the plastic tip must be
+  shorter than the bullet (its length includes the tip)". A tip of 0 still returns the Sg
+  unchanged.
+- `stability_report()` stops when `length` is 0, negative or not a number, as the CLI's
+  `stability` now does: "stability_report(): length = 0 in: the bullet length must be greater
+  than 0". 0.53.0 reported an Sg of 0.00 for a length of 0 and -4.54 for -1 in (178 gr .308,
+  1:10 in twist, 2650 ft/s).
+
+## Results that move
+
+- **changed** Below 1120 ft/s Miller's velocity correction keeps its 1120 ft/s value (engine
+  0.54.0; Miller 2005, Courtney & Miller 2012). Through 0.53.0 it kept falling below the speed
+  of sound, so a subsonic load read less stable than it is. For a 300 BLK 220 gr .308, 1.5 in
+  long, from a 1:8 in twist at 1000 ft/s, `stability_report()` gives Sg 2.05 and minimum
+  twists of 9.4 and 11.5 in, where it gave 1.97, 9.2 and 11.2 in (the CLI's `stability`);
+  `effective_sg()`, `stability_coefficient()` and `dynamic_stability_spin()` give 2.04932,
+  where they gave 1.973349, and `advanced_stability()` 1.793442, where it gave 1.726956. A
+  solve flies the same Sg: with G1 0.6, a 1.5 in sight height and a 100 yd zero, the 200 yd
+  spin drift (`use_enhanced_spin_drift = TRUE`) goes from 1.654107 to 1.693707 in and the
+  aerodynamic jump in a 10 mph wind from the right from 0.4004517 to 0.4080489 MOA. Launches
+  at 1120 ft/s or faster do not move.
+- **changed** `aerodynamic_jump()` and `crosswind_jump_sensitivity()` run the jump every
+  solve flies: Litz's estimator on the bullet's Miller Sg (engine 0.54.0). They ran an older
+  heuristic no solver used, which gave about a seventh of the solver's jump and barely moved
+  with the twist. For a 175 gr .308 at 2650 ft/s in a 10 mph wind from the right, the jump
+  at 1:8, 1:10 and 1:14 in twist goes from 0.0722, 0.0704 and 0.0683 MOA to 0.6008, 0.4649
+  and 0.3466 MOA with the new `bullet_length_m` at 1.24 in (the jump `solve_trajectory()`
+  flies for that bullet), or 0.6184, 0.4767 and 0.3533 MOA with the length left out (the
+  engine's estimate, 1.222 in). `crosswind_jump_sensitivity()` at 1:10 goes from 0.0154 MOA
+  per m/s to 0.1040 with the 1.24 in length, 0.1066 without it. The list's
+  `magnus_component_moa` and `yaw_component_moa` are now 0: they split the old heuristic's
+  jump 80/20, and Litz's estimator has no such parts.
+- **changed** `integrate_trajectory()`'s `params$enable_spin_drift = TRUE` adds Litz's spin
+  drift, `1.25 (Sg + 1.2) t^1.83` inches, to `z` at every row, with the launch Sg as
+  `effective_sg()` forms it (engine 0.54.0). Through 0.53.0 it added nothing and only turned
+  the Magnus force off, which it still does, as in every solve. A 175 gr .308, 1.24 in long,
+  from a 1:10 in twist, G7 0.262 at 2650 ft/s launched level, ends 0.284408 m right at 900 m,
+  where it ended at 0.
+- **changed** The `zero_crossing` flag of `solve_trajectory()`'s `sampled_points` and of
+  `sample_trajectory()` is found on the solver's dense trajectory and marks the sample
+  nearest each crossing (engine 0.54.0). It was found only where the drop changed sign
+  between two samples, so two crossings inside one interval were both missed. For 168 gr, G1
+  0.475 at 2700 ft/s, sampled every 100 yd: with a 2 in sight height and a 100 yd zero, the
+  100 yd sample is flagged `zero_crossing,apex`, where no sample was flagged (the crossings
+  are at 77.46 and 99.66 yd); with a 2 in sight height and a 200 yd zero, the flags move from
+  the 100 and 200 yd samples to the 0 and 200 yd ones (crossings at 37.30 and 200.00 yd).
+  Distances, drops, drifts and times do not move.
+- **changed** A printed `radial_dispersion()`, and the printed `dispersion` of a
+  `run_monte_carlo()` result, end with a row for the 90 % confidence interval of sigma, and
+  `export_a7p()`'s `not_carried` has 34 entries, where it had 33: the new
+  `plastic_tip_length`, which the format cannot hold.
+
 ## New warnings
+
+- `run_monte_carlo()` and `run_monte_carlo_adaptive()` warn when more than half the trials
+  fall short of a `params$target_distance` you gave, the rule the CLI's `monte-carlo` prints
+  its note by (engine 0.54.0's `MONTE_CARLO_SHORTFALL_NOTE_ABOVE`). Nothing zeroes the rifle
+  in a run: each trial is launched at the inputs' `muzzle_angle` (level when the list sets
+  none) from a bore 1.5 m above the ground. A 175 gr .308, G7 0.262 at 2650 ft/s, launched
+  level, lands about 440 yd out, so every trial misses a 600 yd target; 0.53.0 returned the
+  misses without a word. It now warns, in the run's units: "run_monte_carlo(): 100.0 % of the
+  trials fell short of the target distance, 600 yd: each is launched from a bore 4.9 ft above
+  the ground at muzzle_angle 0 (level), with no zero solved, and a trial that reaches the
+  ground first is a miss. Zero the rifle at the target first, as the CLI's monte-carlo
+  --auto-zero does: inputs$muzzle_angle <- calculate_zero_angle(inputs, 600, units =
+  "imperial"). Or raise the bore with inputs$muzzle_height." Zeroed at 600 yd, every trial
+  arrives and nothing warns. The adaptive run is metric, so it warns in metres.
 
 - An angle the package takes in radians warns when it is larger than it can be, because that
   is what an angle in degrees looks like. A direction warns over a full turn (2 * pi): the
@@ -39,6 +114,48 @@
   `bullet_mass`, say so. Names are matched as written, so `Muzzle_Velocity` warns too. The
   list still flies as given; `suppressWarnings()` silences the warning.
 
+## New
+
+- **Plastic tips** (engine 0.54.0). `ballistic_inputs(plastic_tip_length = )` is the tip's
+  length, part of `bullet_length`, in the list's length unit (inches imperial, metres
+  metric). Every function that flies an inputs list applies the Courtney & Miller correction
+  (2012, arXiv:1410.5340) to the Miller Sg with it, which takes the bullet's moment of inertia
+  from its metal length, so a tip raises the Sg and the spin drift. For a 178 gr .308, 1.40
+  in long with a 0.12 in tip, from a 1:10 in twist at 2650 ft/s, `effective_sg()` goes from
+  1.728864 to 2.049648 and the 1000 yd spin drift (G7 0.24, 1.5 in sight height, 100 yd zero)
+  from 10.2878 to 11.4146 in. `stability_report(plastic_tip_length = )` reports 2.05 and
+  minimum twists of 11.7 and 14.3 in, against 1.73, 10.7 and 13.1 untipped, the CLI's
+  `stability --plastic-tip-length 0.12`. `integrate_trajectory()`'s `params$plastic_tip_length`
+  (m), `solve_request_v1(plastic_tip_length_m = )`, `aerodynamic_jump()`'s and
+  `crosswind_jump_sensitivity()`'s `plastic_tip_length_m`, and a saved profile's
+  `plastic_tip_length` (read by `validate_profile()`) take it too. A tip needs the bullet's
+  length and must be at least 0 and shorter than it; otherwise the call stops with the
+  engine's reason, in the caller's names and units: "plastic_tip_length = 1.5 in with
+  bullet_length = 1.4 in: the plastic tip must be shorter than the bullet (its length
+  includes the tip)". `courtney_miller_plastic_tip()` gives the same Sg as the inputs field.
+  `advanced_stability()`'s `has_plastic_tip` still does nothing; pass its Sg to
+  `courtney_miller_plastic_tip()` (its "hunting" Sg of 1.593477 for that bullet becomes
+  1.889140).
+- **A confidence interval for sigma** (engine 0.54.0). `radial_dispersion()` and the
+  `dispersion` of a `run_monte_carlo()` result give `sigma_confidence` (0.9 by default),
+  `rayleigh_sigma_lower` and `rayleigh_sigma_upper`, the chi-square interval for the true
+  Rayleigh sigma with 2(n - 1) degrees of freedom. `radial_dispersion(sigma_confidence = )`
+  asks for another level. For the ten shots of `?radial_dispersion` the sigma of 0.5180 in
+  lies between 0.4034 and 0.7072 in at 90 %, 0.3860 and 0.7554 in at 95 %. The three fields
+  follow `rayleigh_sigma`, so code that reads either list by position past it must move.
+- **Exact line-of-sight crossings** (engine 0.54.0). With sampling, `solve_trajectory()`
+  returns `line_of_sight_crossings_m` (`line_of_sight_crossings_yd` in imperial), the
+  distances where the path crosses the line of sight, ascending, found on the dense
+  trajectory; `sample_trajectory()` returns them as the attribute
+  `line_of_sight_crossings_m` of its data frame. These are the distances to quote; the flags
+  only mark the nearest sample.
+- `aerodynamic_jump()` takes `bullet_length_m` and `plastic_tip_length_m`, and
+  `crosswind_jump_sensitivity()` `bullet_length_m`, `plastic_tip_length_m` and
+  `air_density_kg_m3`, each appended after the existing arguments. `spin_rate_rad_s`,
+  `barrel_length_m` and `initial_yaw_rad`, which Litz's estimator does not use, now default
+  to `NULL` and warn when given; `aerodynamic_jump()` no longer needs `spin_rate_rad_s`.
+  Calls that pass them, by name or by position, still run.
+
 ## Vignettes
 
 - **new** "First-shot hit probability: an elk at 720 yards" (`vignette("elk-720")`) works
@@ -65,9 +182,23 @@
   the table says what its two columns are, the impacts paragraph says `x` is always 0 (each
   shot is measured on the plate), and both vignettes say their chunks run in order, from the
   top, in one session.
+- "Is this rifle system precise?" gives the 90 % confidence interval for the ten-shot paper
+  group's sigma (0.40 to 0.71 in, about the estimate of 0.52 in) and so for its R95 (0.99 to
+  1.73 in), and its printed groups show the interval's row. No other printed number in the
+  three vignettes moves on engine 0.54.0; the elk vignette is unchanged.
 
 ## Help pages
 
+- `?solve_trajectory` and `?sample_trajectory` no longer say a crossing is found only where
+  the drop changes sign between two samples (0.53.0's rule; see "Results that move").
+- `?effective_sg`, `?stability_coefficient`, `?dynamic_stability_spin`,
+  `?advanced_stability` and `?stability_report` give the 1120 ft/s floor;
+  `?courtney_miller_plastic_tip` says which Sg it corrects (Miller's 1.73 to 2.05, the
+  advanced "hunting" path's 1.59 to 1.89, a factor of 1.186 for the tipped 178 gr .308) and
+  cites Courtney & Miller (2012); `?validate_profile` and `?export_a7p` list
+  `plastic_tip_length`.
+- `?run_monte_carlo` has a "Far targets" section: nothing zeroes the rifle in a run, so a far
+  target is out of reach from a level bore, and the remedy is `calculate_zero_angle()`.
 - `?integrate_trajectory` lists `ground_threshold` among the `params` it reads, and
   `?ballistic_inputs`, `?wind_conditions`, `?atmospheric_conditions` and
   `?run_monte_carlo` say that a name no function reads warns.

@@ -4,16 +4,40 @@
 [![R-CMD-check](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/R-CMD-check.yaml)
 [![Release Binaries](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml/badge.svg)](https://github.com/ajokela/ballistics-r/actions/workflows/release-binaries.yaml)
 
-Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballistics-engine) Rust crate (v0.53.0) powered by [`extendr`](https://extendr.github.io/).
+Native R bindings to the [`ballistics-engine`](https://crates.io/crates/ballistics-engine) Rust crate (v0.54.0) powered by [`extendr`](https://extendr.github.io/).
 
 Runs natively in R and RStudio on **macOS (Apple Silicon & Intel)**, **Linux (`x86_64` & `aarch64`)**, and **Windows (`x86_64`, Rtools / UCRT)** with zero Python or CLI subprocess dependencies.
 
-> **If you installed 0.52.0 or earlier, update to 0.53.0.** It is built on engine 0.53.0 and flies inputs that 0.52.0 dropped, so some numbers move, some calls that ran now stop with an error, and three functions take new argument names:
+> **If you installed 0.53.0 or earlier, update to 0.54.0.** It is built on engine 0.54.0. Some numbers move, two calls that ran now stop with an error, and lists with a mistyped name or an angle in degrees now warn:
+>
+> - **Stability below 1120 ft/s.** Miller's velocity correction keeps its 1120 ft/s value below that speed (Miller 2005, Courtney & Miller 2012); it kept falling, so a subsonic load read less stable than it is. A 300 BLK 220 gr .308, 1.5 in long, from a 1:8 in twist at 1000 ft/s: `effective_sg()`, `stability_coefficient()` and `dynamic_stability_spin()` give 2.04932, where they gave 1.973349. `stability_report()` gives Sg 2.05, where it gave 1.97. With G1 0.6, a 1.5 in sight height and a 100 yd zero, its 200 yd spin drift goes from 1.654107 to 1.693707 in. Launches at 1120 ft/s or faster do not move.
+> - **Aerodynamic jump.** `aerodynamic_jump()` and `crosswind_jump_sensitivity()` run the jump every solve flies, Litz's estimator, where they ran an older heuristic that gave about a seventh of it. For a 175 gr .308 at 2650 ft/s, 1:10 in twist, in a 10 mph wind from the right, the jump goes from 0.0704 to 0.4649 MOA with the new `bullet_length_m` at 1.24 in. Leaving out the length uses the engine's estimate and gives 0.4767. The old `spin_rate_rad_s`, `barrel_length_m` and `initial_yaw_rad` do nothing now and warn when given.
+> - **`integrate_trajectory()` spin drift.** `params$enable_spin_drift = TRUE` adds Litz's spin drift, where it added none and only turned the Magnus force off. The 175 gr load above, G7 0.262, launched level, ends 0.284408 m right at 900 m, where it ended at 0.
+> - **Sampled zero flags.** The `zero_crossing` flag is found on the solver's dense trajectory and marks the sample nearest each exact crossing, now returned as `line_of_sight_crossings_m` and `_yd`. A sign change between two samples missed two crossings in one interval, and a zero at the very end of the flight was found only by chance. For 168 gr, G1 0.475 at 2700 ft/s, 2 in sight height, sampled every 100 yd:
+>   - With a 100 yd zero, the 100 yd sample is flagged `zero_crossing,apex`, where no sample was. The crossings are at 77.46 and 99.66 yd.
+>   - With a 200 yd zero, the flags move from the 100 and 200 yd samples to the 0 and 200 yd ones.
+> - **Newly erroring:**
+>   - `courtney_miller_plastic_tip()` with a tip that cannot be part of the bullet (as long as the bullet, negative, or not a number). It returned the Sg unchanged.
+>   - `stability_report()` with a `length` of 0 or less. It reported Sg 0.00 for a length of 0.
+> - **New warnings** (the call still flies as given; `suppressWarnings()` silences them):
+>   - **A list with a name no function reads.** `enable_spin_drift = TRUE` in the inputs list did nothing (1000 yd spin drift 0 in, where `use_enhanced_spin_drift = TRUE` gives 11.69 in). It now warns and names `use_enhanced_spin_drift`.
+>   - **An angle taken in radians that is larger than it can be,** which is what an angle in degrees looks like. `wind_angle = 90` flew 90 radians: 85.91 in of drift at 1000 yd, where `pi / 2` gives 96.57.
+>   - **`run_monte_carlo()` when most trials fall short of the target distance,** naming how to zero the rifle at the target.
+> - **New:**
+>   - plastic tips, through `plastic_tip_length` in `ballistic_inputs()`, `stability_report()` and the solves. A 178 gr .308, 1.40 in long, 1:10 in twist, 2650 ft/s goes from Sg 1.73 to 2.05 with a 0.12 in tip;
+>   - a confidence interval for sigma in `radial_dispersion()` and the Monte Carlo `dispersion` (90 % by default);
+>   - the exact line-of-sight crossings;
+>   - the vignette "First-shot hit probability: an elk at 720 yards" (`vignette("elk-720")`).
+> - **Builds:** the two causes of R-universe's failed WebAssembly (webR) and Windows arm64 builds are fixed (see NEWS); whether those binaries now appear shows on R-universe.
+>
+> [NEWS.md](NEWS.md) lists every change with its numbers.
+>
+> **If you installed 0.52.0 or earlier, 0.53.0 changed these too.** It is built on engine 0.53.0 and flies inputs that 0.52.0 dropped, so some numbers move, some calls that ran now stop with an error, and three functions take new argument names:
 >
 > - **The inputs list's air and wind are flown** when the `atmosphere` or `wind` argument is left out; 0.52.0 flew standard sea-level air and no wind whatever the list said. For 175 gr, G7 0.262 at 2650 fps, 1.5 in sight height, zeroed at 100 yd in imperial, a list with `temperature = 95, pressure = 25.5, altitude = 5000, humidity_percent = 20` moves the 600 yd drop from 96.8171 to 89.6307 in and the velocity from 1715.31 to 1878.58 fps, and `wind_speed = 10, wind_angle = pi / 2` moves the 600 yd drift from 0 to -29.1533 in. `stability_coefficient()` and `effective_sg()` read the list's air too: Sg 2.415598, now 2.629706, for that bullet (1.24 in, 1:10 in twist) in a list with `temperature = -10, pressure = 850`.
 > - **Zeroing.** `calculate_zero_angle()` zeroes at the list's `target_distance` when its own is left out: 200 yd gave 1.136780 mrad (a 100 yd zero) and now gives the CLI's 1.714325 mrad. `solve_trajectory(auto_zero = TRUE)` without a `target_distance` zeroes at 100 yd in imperial, not 100 m: the 500 yd drop goes from 59.2232 to 59.8549 in.
 > - **Drag.** `bc_segments_data` is flown whenever it is given, as the CLI's `--bc-segment`, not only with `use_bc_segments = TRUE`: with G7 0.24, 0.255 and 0.262 bands the 1000 yd drop of the load above goes from 387.2682 to 396.3415 in. `use_bc_segments = TRUE` without a ladder flies the estimated ladder in `solve_trajectory()`, `ballistics_solver()`, `fast_integrate()` and the zero and lead functions, which flew the plain BC: 140 gr G7 0.326 at 2710 fps reads 2044.72 ft/s at 500 yd, where it read 2051.11. `recommend_bc_family()` and `analyze_bc_segments()` try the CLI's G1 and G7 by default: G1 bands of 0.45 and 0.475 recommended G8 and now recommend G7.
-> - **Air, truing and output.** `stability_report()` flies standard air at its `altitude`: for the 175 gr bullet (1.24 in, 1:10 in twist) Sg at 5000 ft goes from 2.42 to the CLI's 2.80. Card requests, `compare_loads()` and the truing functions fly an omitted pressure as 1013.25 hPa, not 29.92 inHg: for 168 gr G1 0.475 at 2700 fps zeroed at 100 yd the 600 yd elevation goes from 4.3487383 to 4.3488237 mil. `true_velocity()` reads the drop at the range itself: for that 168 gr load 3.65 mil at 600 yd gives 2901.90 fps, where it gave 2906.25. `integrate_trajectory()`'s RK45 ends on the state at `t_span[2]`: a G1 0.475 bullet launched at 823 m/s ends 839.179 m out after 1.5 s, where its last row was 835.468 m. A printed `run_monte_carlo()` gives the population SD, as the CLI: a seeded 200-trial run's impact-velocity SD is 19.89 m/s, where it printed 19.94. The sampled `zero_crossing` flag marks the sample nearest each crossing: the 168 gr load zeroed at 200 yd and sampled every 100 yd flags 0 and 200 yd, where it flagged 100 and 300 yd (in 0.53.0 two crossings between the same two samples still flag none; the development version, on engine 0.54.0, flags the sample nearest each and returns the exact crossings, `line_of_sight_crossings_yd`). `estimate_bc(units = "imperial")` gives `rms_error` in inches or ft/s, not metres: 0.003877 in, where it gave 9.844e-05. Every unit constant is exact, which moves results in their last digits (the 168 gr load's time of flight to 600 yd goes from 0.847055138 to 0.847055124 s).
+> - **Air, truing and output.** `stability_report()` flies standard air at its `altitude`: for the 175 gr bullet (1.24 in, 1:10 in twist) Sg at 5000 ft goes from 2.42 to the CLI's 2.80. Card requests, `compare_loads()` and the truing functions fly an omitted pressure as 1013.25 hPa, not 29.92 inHg: for 168 gr G1 0.475 at 2700 fps zeroed at 100 yd the 600 yd elevation goes from 4.3487383 to 4.3488237 mil. `true_velocity()` reads the drop at the range itself: for that 168 gr load 3.65 mil at 600 yd gives 2901.90 fps, where it gave 2906.25. `integrate_trajectory()`'s RK45 ends on the state at `t_span[2]`: a G1 0.475 bullet launched at 823 m/s ends 839.179 m out after 1.5 s, where its last row was 835.468 m. A printed `run_monte_carlo()` gives the population SD, as the CLI: a seeded 200-trial run's impact-velocity SD is 19.89 m/s, where it printed 19.94. The sampled `zero_crossing` flag marks the sample nearest each crossing: the 168 gr load zeroed at 200 yd and sampled every 100 yd flags 0 and 200 yd, where it flagged 100 and 300 yd (in 0.53.0 two crossings between the same two samples still flag none; 0.54.0, on engine 0.54.0, flags the sample nearest each and returns the exact crossings, `line_of_sight_crossings_yd`). `estimate_bc(units = "imperial")` gives `rms_error` in inches or ft/s, not metres: 0.003877 in, where it gave 9.844e-05. Every unit constant is exact, which moves results in their last digits (the 168 gr load's time of flight to 600 yd goes from 0.847055138 to 0.847055124 s).
 > - **Newly erroring:** `run_monte_carlo()` and `run_monte_carlo_adaptive()` given a base wind both in `params` and in the inputs list ("give the base wind once: either params$base_wind_speed / params$base_wind_direction or the inputs' wind_speed / wind_angle, not both"); `integrate_trajectory(method = "Euler")`, which ran RK45 ("integrate_trajectory() has no Euler method: the engine's integration kernel runs "RK45" and "RK4" only ..."); `wind_at_position()` with `"ekman_spiral"` and no `latitude_deg` ("wind shear model ekman_spiral needs the latitude: ...") or `"custom_layers"` and no `wind_layers` ("wind shear model custom_layers needs at least one wind layer; set wind_layers"), where it gave the logarithmic wind or the segment's. An unknown shear model name is still refused, now in the engine's words: "unknown wind shear model 'garbage': the models are none, logarithmic, power_law, ekman_spiral and custom_layers".
 > - **Renamed arguments.** `calculate_cep()`, `confidence_ellipse()` and `sample_points_for_viz()` take each shot's position as `x` and `y`. The old names `wind_drift` and `drop` still work, with a warning naming the new ones, and give the same results; calls that pass the positions by position do not warn.
 > - **New:** `radial_dispersion(x, y)`, a group's measured and Rayleigh mean radius and R50 to R99; the `dispersion` of a `run_monte_carlo()` result, the CLI's `monte-carlo` `dispersion` (printed as R50 and R95); `lead_table()` and `calculate_lead()`'s SMOA, IPHY, clicks, `windage_cf` and `target_length`, as the CLI's `lead` (3.309 mil and 11.911 SMOA for a 5 mph crossing target at 500 yd with the 175 gr load); `wind_at_position()`'s `latitude_deg` and `wind_layers` (300 m up at 45° N a 10 m/s crosswind is turned to 0.443 m/s downrange and 16.478 m/s across, where it gave the logarithmic 15.863 m/s across); and the vignette "Is this rifle system precise?" (`vignette("rifle-system")`).
@@ -59,11 +83,11 @@ Download the package archive matching your **OS**, **CPU architecture**, and **R
 
 | Platform | Architecture | File Format | Install Command in R / RStudio |
 | --- | --- | --- | --- |
-| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.53.0_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
-| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.53.0_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.53.0_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
-| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.53.0_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
-| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.53.0_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Windows** | `x86_64` | `.zip` | `install.packages("ballistics_0.54.0_windows-x86_64_R4.6.zip", repos = NULL, type = "win.binary")` |
+| **macOS (Apple Silicon)** | `arm64` (M1–M4) | `.tgz` | `install.packages("ballistics_0.54.0_macos-arm64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **macOS (Intel)** | `x86_64` | `.tgz` | `install.packages("ballistics_0.54.0_macos-x86_64_R4.6.tgz", repos = NULL, type = "mac.binary")` |
+| **Linux** | `x86_64` | `.tar.gz` | `install.packages("ballistics_0.54.0_linux-x86_64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
+| **Linux** | `aarch64` | `.tar.gz` | `install.packages("ballistics_0.54.0_linux-aarch64-ubuntu24.04_R4.6.tar.gz", repos = NULL, type = "source")` |
 
 > **RStudio GUI:** You can also click **Tools → Install Packages… → Install from: Package Archive File (.zip; .tar.gz)** and browse to the downloaded file. (Note: on Linux, R's `type = "source"` invokes `R CMD INSTALL`, which automatically detects the precompiled binary tarball and unpacks it without compiling.)
 
@@ -76,7 +100,7 @@ Requires a C compiler (Xcode CLT on macOS, `build-essential` on Linux, Rtools on
 pak::pak("ajokela/ballistics-r")
 
 # From a downloaded source tarball:
-install.packages("ballistics_0.53.0.tar.gz", repos = NULL, type = "source")
+install.packages("ballistics_0.54.0.tar.gz", repos = NULL, type = "source")
 
 # Or from a local checkout:
 install.packages(".", repos = NULL, type = "source")
@@ -84,7 +108,7 @@ install.packages(".", repos = NULL, type = "source")
 
 ### Release & Local Build Scripts
 
-- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.53.0 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
+- **GitHub Releases:** Pushing a version tag (e.g., `git tag v0.54.0 && git push --tags`) triggers `.github/workflows/release-binaries.yaml`, which builds, tests, checksums (`SHA256SUMS.txt`), and publishes binaries for **Windows `x86_64`**, **macOS `arm64`**, **macOS `x86_64`**, **Linux `x86_64`**, **Linux `aarch64`**, and the **universal source `.tar.gz`** across both R `release` and `oldrel-1`.
 - **R-universe Registry:** Tracked via [`ajokela/ajokela.r-universe.dev`](https://github.com/ajokela/ajokela.r-universe.dev) and published at [https://ajokela.r-universe.dev](https://ajokela.r-universe.dev).
 - **Local package build scripts:**
   - `./scripts/build-macos-binary.sh` — builds and verifies the universal source tarball and host macOS `.tgz`.

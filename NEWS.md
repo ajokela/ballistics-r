@@ -1,4 +1,4 @@
-# ballistics (development version)
+# ballistics 0.54.0
 
 Built on engine 0.54.0. Each "now" number below was measured with this version, each "was"
 with 0.53.0.
@@ -55,7 +55,10 @@ with 0.53.0.
   100 yd sample is flagged `zero_crossing,apex`, where no sample was flagged (the crossings
   are at 77.46 and 99.66 yd); with a 2 in sight height and a 200 yd zero, the flags move from
   the 100 and 200 yd samples to the 0 and 200 yd ones (crossings at 37.30 and 200.00 yd).
-  Distances, drops, drifts and times do not move.
+  Distances, drops, drifts and times do not move. A zero at the very end of a sampled flight
+  (a maximum range equal to the zero distance), which the drop's sign found only by chance, is
+  always found: a flight that ends within the zero search's 0.1 mm of the line of sight counts
+  its last point as a crossing.
 - **changed** A printed `radial_dispersion()`, and the printed `dispersion` of a
   `run_monte_carlo()` result, end with a row for the 90 % confidence interval of sigma, and
   `export_a7p()`'s `not_carried` has 34 entries, where it had 33: the new

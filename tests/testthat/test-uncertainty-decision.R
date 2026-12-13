@@ -3,7 +3,9 @@ test_that("Monte Carlo, adaptive MC, mc_stats, WEZ, and special math work", {
     bc_value = 0.243, bc_type = "G7", bullet_mass = 0.010886,
     muzzle_velocity = 807.72, bullet_diameter = 0.0078232, sight_height = 0.0381
   )
-  inp$muzzle_angle <- calculate_zero_angle(inp, 100)
+  # Zeroed at the 500 m target: zeroed at 100 m from the Monte Carlo's 1.5 m bore, every trial
+  # reaches the ground short of 500 m, which now warns.
+  inp$muzzle_angle <- calculate_zero_angle(inp, 500)
 
   mc <- run_monte_carlo(
     inp,

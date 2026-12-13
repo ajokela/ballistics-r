@@ -130,10 +130,14 @@ test_that("run_monte_carlo()'s dispersion is the CLI's, for the same seed", {
                tolerance = 1e-12)
 
   # Fewer than two arrivals: no dispersion, as the CLI's JSON null.
-  none <- run_monte_carlo(ballistic_inputs(muzzle_velocity = 800, bc_value = 0.25,
-                                           bc_type = "G7"),
-                          params = list(num_simulations = 5, target_distance = 5000),
-                          seed = 1)
+  expect_warning(
+    none <- run_monte_carlo(ballistic_inputs(muzzle_velocity = 800, bc_value = 0.25,
+                                             bc_type = "G7"),
+                            params = list(num_simulations = 5, target_distance = 5000),
+                            seed = 1),
+    "100.0 % of the trials fell short of the target distance, 5000 m", fixed = TRUE
+  )
+  expect_s3_class(none, "ballistics_mc")
   expect_null(none$dispersion)
 })
 

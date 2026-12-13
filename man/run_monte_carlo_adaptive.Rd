@@ -92,6 +92,8 @@ Like \code{\link[=run_monte_carlo]{run_monte_carlo()}}, but it chooses its own n
 and stops once the anytime-valid confidence interval for the hit probability is narrow
 enough (its half-width reaches \code{convergence$target_half_width}) or the trial limit is
 reached. It keeps running totals, not every trial, so a long run uses little memory.
+Like \code{\link[=run_monte_carlo]{run_monte_carlo()}}, it warns when more than half the trials fall short of a
+\code{params$target_distance} you gave; see "Far targets" there.
 }
 \details{
 Unlike \code{\link[=run_monte_carlo]{run_monte_carlo()}}: there is no \code{units} argument, so everything is in SI;

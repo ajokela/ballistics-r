@@ -152,6 +152,19 @@ the ground and the ground at 0, unless \code{inputs} sets \code{muzzle_height} /
 \code{ground_threshold}. A trial that hits the ground before the target distance is a miss.
 A trial whose solve fails is dropped, so the result can hold fewer trials than asked.
 }
+\section{Far targets}{
+
+Nothing zeroes the rifle here: each trial is launched at the inputs' \code{muzzle_angle}, level
+(0) when the list sets none, from the bore 1.5 m above the ground. A far \code{target_distance}
+is then out of reach and most trials reach the ground first: a 175 gr .308, G7 0.262 at
+2650 ft/s, launched level 1.5 m up, lands about 440 yd out, so every trial falls short of a
+600 yd target. When more than half the trials fall short of a \code{params$target_distance} you
+gave (the CLI's rule, \code{MONTE_CARLO_SHORTFALL_NOTE_ABOVE}), the run warns, naming the share,
+the target, the launch angle and the bore height in the run's units (engine 0.54.0; through
+0.53.0 it returned the misses without a word). The remedy is what the CLI's \code{monte-carlo --auto-zero} does: zero the rifle at the target first, \code{inputs$muzzle_angle <- calculate_zero_angle(inputs, target_distance)} (with the same \code{units}), then run. Or raise
+the bore with \code{inputs$muzzle_height}.
+}
+
 \examples{
 load <- ballistic_inputs(bc_value = 0.243, bc_type = "G7", bullet_mass = 0.010886,
                          muzzle_velocity = 807.72, bullet_diameter = 0.0078232,

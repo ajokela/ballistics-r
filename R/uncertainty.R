@@ -102,6 +102,19 @@ confidence_sequence <- function(level = c("p95", "p90", "p99")) {
 #' `ground_threshold`. A trial that hits the ground before the target distance is a miss.
 #' A trial whose solve fails is dropped, so the result can hold fewer trials than asked.
 #'
+#' @section Far targets:
+#' Nothing zeroes the rifle here: each trial is launched at the inputs' `muzzle_angle`, level
+#' (0) when the list sets none, from the bore 1.5 m above the ground. A far `target_distance`
+#' is then out of reach and most trials reach the ground first: a 175 gr .308, G7 0.262 at
+#' 2650 ft/s, launched level 1.5 m up, lands about 440 yd out, so every trial falls short of a
+#' 600 yd target. When more than half the trials fall short of a `params$target_distance` you
+#' gave (the CLI's rule, `MONTE_CARLO_SHORTFALL_NOTE_ABOVE`), the run warns, naming the share,
+#' the target, the launch angle and the bore height in the run's units (engine 0.54.0; through
+#' 0.53.0 it returned the misses without a word). The remedy is what the CLI's `monte-carlo
+#' --auto-zero` does: zero the rifle at the target first, `inputs$muzzle_angle <-
+#' calculate_zero_angle(inputs, target_distance)` (with the same `units`), then run. Or raise
+#' the bore with `inputs$muzzle_height`.
+#'
 #' @param inputs The base shot: a list from [ballistic_inputs()] (bullet, muzzle velocity,
 #'   sight height, launch angle and so on). Each field is in the unit system chosen by
 #'   `units`; [ballistic_inputs()] gives every field's unit in both systems.
@@ -226,6 +239,10 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
     hr_m <- hit_radius * 0.0254
   }
   res <- rust_run_monte_carlo(inp_si, w_si, a_si, p_si, wind_direction_std_dev, seed, hr_m)
+  if (!is.null(p_si[["target_distance"]])) {
+    .warn_mc_shortfall("run_monte_carlo()", res[["target_shortfall_fraction"]],
+                       p_si[["target_distance"]], inp_si, units)
+  }
   if (!is.null(res[["dispersion"]])) {
     class(res[["dispersion"]]) <- c("ballistics_dispersion", class(res[["dispersion"]]))
   }
@@ -240,6 +257,8 @@ run_monte_carlo <- function(inputs = ballistic_inputs(),
 #' and stops once the anytime-valid confidence interval for the hit probability is narrow
 #' enough (its half-width reaches `convergence$target_half_width`) or the trial limit is
 #' reached. It keeps running totals, not every trial, so a long run uses little memory.
+#' Like [run_monte_carlo()], it warns when more than half the trials fall short of a
+#' `params$target_distance` you gave; see "Far targets" there.
 #'
 #' Unlike [run_monte_carlo()]: there is no `units` argument, so everything is in SI;
 #' `params$num_simulations` is ignored (the trial count comes from `convergence`); the wind
@@ -337,7 +356,13 @@ run_monte_carlo_adaptive <- function(inputs = ballistic_inputs(),
                                      hit_radius_m = 0.3,
                                      seed = 42) {
   .check_flown_lists(inputs, wind, atmosphere, params, convergence)
-  rust_run_monte_carlo_adaptive(inputs, wind, atmosphere, params, convergence, hit_radius_m, seed)
+  res <- rust_run_monte_carlo_adaptive(inputs, wind, atmosphere, params, convergence,
+                                       hit_radius_m, seed)
+  if (!is.null(params[["target_distance"]]) && isTRUE(res[["samples"]] > 0)) {
+    .warn_mc_shortfall("run_monte_carlo_adaptive()", 1 - res[["arrivals"]] / res[["samples"]],
+                       params[["target_distance"]], inputs, "metric")
+  }
+  res
 }
 
 #' Single-shot Monte Carlo kernel evaluation (`monte_carlo::solve_trajectory_for_monte_carlo`)
@@ -474,6 +499,41 @@ calculate_cep <- function(x, y, wind_drift, drop) {
 confidence_ellipse <- function(x, y, wind_drift, drop) {
   xy <- .shot_xy("confidence_ellipse()", environment())
   rust_calculate_confidence_ellipse(as.double(xy[["x"]]), as.double(xy[["y"]]))
+}
+
+# Warn when more than the engine's share of the trials (`MONTE_CARLO_SHORTFALL_NOTE_ABOVE`, a
+# half) fell short of the target distance that was asked for, as the CLI's `monte-carlo` notes
+# it: each trial launches from the bore, held at the inputs' `muzzle_angle` (0 when none is set)
+# from its height above the ground (`muzzle_height`, else the engine's 1.5 m), and a trial that
+# reaches the ground first is a miss. `shortfall` is the fraction, `target_m` the distance (m),
+# `inputs_si` the SI inputs and `units` the run's units, which the message speaks.
+.warn_mc_shortfall <- function(fn, shortfall, target_m, inputs_si, units) {
+  rule <- rust_monte_carlo_shortfall_rule()
+  if (is.null(shortfall) || !is.finite(shortfall) || shortfall <= rule[["note_above"]]) {
+    return(invisible(NULL))
+  }
+  num <- function(v) format(signif(v, 6), drop0trailing = TRUE, trim = TRUE)
+  imperial <- identical(units, "imperial")
+  target <- if (imperial) num(target_m / 0.9144) else num(target_m)
+  bore_m <- inputs_si[["muzzle_height"]] %||% rule[["bore_height_m"]]
+  bore <- if (imperial) sprintf("%.1f ft", bore_m / 0.3048) else sprintf("%s m", num(bore_m))
+  angle <- inputs_si[["muzzle_angle"]]
+  held <- if (is.null(angle)) {
+    "at muzzle_angle 0 (level), with no zero solved"
+  } else {
+    sprintf("at the inputs' muzzle_angle, %s rad (%s degrees)", num(angle),
+            num(angle * 180 / pi))
+  }
+  zero_call <- sprintf("inputs$muzzle_angle <- calculate_zero_angle(inputs, %s%s)", target,
+                       if (imperial) ', units = "imperial"' else "")
+  warning(sprintf(paste0(
+    "%s: %.1f %% of the trials fell short of the target distance, %s %s: each is launched ",
+    "from a bore %s above the ground %s, and a trial that reaches the ground first is a miss. ",
+    "Zero the rifle at the target first, as the CLI's monte-carlo --auto-zero does: %s. Or ",
+    "raise the bore with inputs$muzzle_height."
+  ), fn, 100 * shortfall, target, if (imperial) "yd" else "m", bore, held, zero_call),
+  call. = FALSE)
+  invisible(NULL)
 }
 
 #' Miss radii of a group about its centre: measured and Rayleigh

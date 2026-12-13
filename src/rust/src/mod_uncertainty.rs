@@ -14,6 +14,9 @@ use ballistics_engine::perturbation::{
 use ballistics_engine::solve_json::{self, ResolvedSolveRequestV1, SolveRequestV1};
 use ballistics_engine::solve_v1;
 use ballistics_engine::special;
+use ballistics_engine::terminal_commands::monte_carlo::{
+    MONTE_CARLO_BORE_HEIGHT_M, MONTE_CARLO_SHORTFALL_NOTE_ABOVE,
+};
 use ballistics_engine::tolerance;
 use ballistics_engine::wez::{self, TargetSizeMetric};
 use extendr_api::prelude::*;
@@ -243,7 +246,7 @@ impl ConfidenceSeqHandle {
 fn apply_mc_launch_geometry(inp: &mut BallisticInputs, inputs: &Robj) -> Result<()> {
     let m = robj_to_named_map(inputs)?;
     if !m.contains_key("muzzle_height") {
-        inp.muzzle_height = 1.5;
+        inp.muzzle_height = MONTE_CARLO_BORE_HEIGHT_M;
     }
     if !m.contains_key("ground_threshold") {
         inp.ground_threshold = 0.0;
@@ -437,6 +440,18 @@ fn rust_radial_dispersion(
         )
     })?;
     radial_dispersion_to_robj(&rd, sigma_confidence)
+}
+
+/// The Monte Carlo launch geometry and the shortfall rule of the CLI's `monte-carlo`: the bore
+/// height above the ground (m) and the share of shots that must fall short before it says why
+/// (more than this). R warns from these, so the numbers are the engine's.
+#[extendr]
+fn rust_monte_carlo_shortfall_rule() -> Robj {
+    list!(
+        bore_height_m = MONTE_CARLO_BORE_HEIGHT_M,
+        note_above = MONTE_CARLO_SHORTFALL_NOTE_ABOVE
+    )
+    .into()
 }
 
 #[extendr]
@@ -962,6 +977,7 @@ extendr_module! {
     fn rust_calculate_cep;
     fn rust_calculate_confidence_ellipse;
     fn rust_radial_dispersion;
+    fn rust_monte_carlo_shortfall_rule;
     fn rust_sample_points_for_visualization;
     fn rust_mc_percentile;
     fn rust_wilson_interval;

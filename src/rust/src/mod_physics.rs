@@ -916,6 +916,26 @@ fn rust_compute_stability_coefficient(
     ))
 }
 
+/// Why a plastic tip of `tip` on a bullet `bullet_length` long (one length unit) cannot be
+/// flown, in the engine's words (`stability::plastic_tip_length_refusal`), or NULL when it can.
+#[extendr]
+fn rust_plastic_tip_length_refusal(tip: f64, bullet_length: f64) -> Robj {
+    match stability::plastic_tip_length_refusal(tip, bullet_length) {
+        Some(reason) => r!(reason),
+        None => nil_value(),
+    }
+}
+
+/// Why a typed bullet length cannot be flown (`stability::bullet_length_refusal`): not finite,
+/// negative or 0. NULL when it can.
+#[extendr]
+fn rust_bullet_length_refusal(bullet_length: f64) -> Robj {
+    match stability::bullet_length_refusal(bullet_length) {
+        Some(reason) => r!(reason),
+        None => nil_value(),
+    }
+}
+
 #[extendr]
 fn rust_estimate_bullet_length_m(diameter_m: f64, mass_kg: f64) -> f64 {
     stability::estimate_bullet_length_m(diameter_m, mass_kg)
@@ -1066,6 +1086,8 @@ extendr_module! {
     fn rust_adjusted_muzzle_velocity;
     fn rust_quick_drop_estimate;
     fn rust_compute_stability_coefficient;
+    fn rust_plastic_tip_length_refusal;
+    fn rust_bullet_length_refusal;
     fn rust_estimate_bullet_length_m;
     fn rust_default_twist_inches;
     fn rust_compute_spin_drift;

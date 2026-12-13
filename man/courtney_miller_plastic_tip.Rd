@@ -25,14 +25,44 @@ Corrected Sg (no unit).
 }
 \description{
 A plastic-tipped bullet is more stable than the standard Miller formula says, because the tip
-adds length but almost no weight. The Sg is multiplied by \code{(1 + L^2) / (1 + Lm^2)}, with
-\code{L} the total length and \code{Lm} the length without the tip, both in calibers. The Sg is returned
-unchanged when the tip length is not between 0 and the total length.
+adds length but almost no weight. Courtney & Miller (2012) keep the total length in the
+formula's aerodynamic term and take the metal length for the moment of inertia, so the Sg is
+multiplied by \code{(1 + L^2) / (1 + Lm^2)}, with \code{L} the total length and \code{Lm} the length without
+the tip, both in calibers.
+}
+\details{
+This is the correction the \code{plastic_tip_length} of \code{\link[=ballistic_inputs]{ballistic_inputs()}} and of
+\code{\link[=stability_report]{stability_report()}} applies: the same factor, by the same rule. So a tip is refused here as
+it is there: a tip length that is negative, not finite, or not shorter than
+\code{total_length_inches}, or a tip on a total length that is not positive, is an error (through
+0.53.0 it returned the Sg unchanged). A tip of 0 is no tip and returns the Sg unchanged, and
+so does a caliber that is not positive and finite.
+
+Which Sg it corrects decides the answer. For a 178 gr .308, 1.40 in long with a 0.12 in tip,
+at 2650 ft/s from a 1:10 twist, the factor is 1.186:
+\itemize{
+\item Miller's rule, as \code{\link[=stability_report]{stability_report()}}, \code{\link[=effective_sg]{effective_sg()}} and every solve compute it:
+1.73 without the tip, 2.05 with it. This is what \code{plastic_tip_length} gives.
+\item \code{\link[=advanced_stability]{advanced_stability()}} with \code{bullet_type = "hunting"}, which adds a nose-shape factor:
+1.59 without the tip, 1.89 with it.
+}
 }
 \examples{
-# A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in
-sg <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
-                         bullet_type = "hunting")
+# A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in.
+# Miller's rule, as the stability report computes it: 1.73, corrected to 2.05
+sg <- read.csv(text = stability_report(178, 0.308, 1.40, 10, 2650, units = "imperial",
+                                       format = "csv"))$sg
 courtney_miller_plastic_tip(uncorrected_sg = sg, caliber_inches = 0.308,
                             total_length_inches = 1.40, tip_length_inches = 0.12)
+# ... which the report gives itself with the tip:
+cat(stability_report(178, 0.308, 1.40, 10, 2650, units = "imperial",
+                     plastic_tip_length = 0.12))
+# The advanced model's Sg for a hunting nose: 1.59, corrected to 1.89
+sg_adv <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
+                             bullet_type = "hunting")
+courtney_miller_plastic_tip(sg_adv, 0.308, 1.40, 0.12)
+}
+\references{
+Courtney, E. and Miller, D. (2012), "A Stability Formula for Plastic-Tipped
+Bullets", arXiv:1410.5340.
 }

@@ -21,6 +21,7 @@ ballistic_inputs(
   use_adaptive_rk45 = NULL,
   enable_trajectory_sampling = NULL,
   sample_interval = NULL,
+  plastic_tip_length = NULL,
   ...
 )
 }
@@ -41,7 +42,9 @@ default BC.}
 
 \item{bullet_diameter}{Bullet diameter (m in metric, inches in imperial).}
 
-\item{bullet_length}{Optional bullet length (m in metric, inches in imperial).}
+\item{bullet_length}{Optional bullet length (m in metric, inches in imperial), the whole
+bullet, plastic tip included. Left out, every solve estimates it from the mass and the
+diameter.}
 
 \item{sight_height}{Sight height above bore (m in metric, inches in imperial). Left out,
 0.05 m in metric and 2 in in imperial, as the CLI.}
@@ -67,6 +70,18 @@ as an angle in degrees would.}
 \item{enable_trajectory_sampling}{Logical; populate \code{sampled_points}.}
 
 \item{sample_interval}{Sampling interval (m in metric, yards in imperial).}
+
+\item{plastic_tip_length}{Optional length of the bullet's plastic tip, in the unit of
+\code{bullet_length} (m in metric, inches in imperial), part of \code{bullet_length}. It applies the
+Courtney & Miller plastic-tip correction to the Miller stability factor: the light tip
+adds length but almost no mass, so the bullet's moment of inertia is taken from its metal
+length, \code{bullet_length - plastic_tip_length}, and \code{Sg} rises (a 178 gr .308 1.40 in long
+at 2650 fps from a 1:10 twist: 1.73 without a tip, 2.05 with a 0.12 in tip). Every
+function that reads this list flies it wherever the engine reads \code{Sg}: the stability
+functions, the spin drift, the aerodynamic jump and the Magnus yaw of repose. Left out or
+0, no tip. A tip needs a stated \code{bullet_length} (an estimated length is a metal bullet's) and
+must be at least 0 and shorter than it; anything else is an error, as in the engine
+(0.54.0).}
 
 \item{...}{Any other \code{BallisticInputs} field. In imperial (\code{units = "imperial"} in the
 function that uses the list), these are converted:

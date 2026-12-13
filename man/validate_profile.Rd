@@ -21,7 +21,14 @@ below holds the drag data.
 \item \code{twist_rate} (optional): barrel twist as the length for one full turn. Inches per turn
 (imperial, 10 for a 1:10 barrel) or millimetres per turn (metric, 254 for 1:10).
 \item \code{twist_right} (optional, logical): \code{TRUE} for a right-hand twist.
-\item \code{bullet_length} (optional): inches (imperial) or millimetres (metric).
+\item \code{bullet_length} (optional): the whole bullet, plastic tip included. Inches (imperial)
+or millimetres (metric). A stored 0 is no length; a negative or non-finite one is
+reported as a warning (engine 0.54.0).
+\item \code{plastic_tip_length} (optional): the plastic tip's length, part of \code{bullet_length}, in
+the same unit (engine 0.54.0): a run flies the Courtney & Miller correction to the
+stability with it. It needs a \code{bullet_length} and must be at least 0 and shorter than
+it; otherwise \code{\link[=validate_profile]{validate_profile()}} reports a warning. Absent (every profile saved before
+0.54.0), no tip.
 \item \code{sight_height} (optional): height of the scope axis above the bore. Inches (imperial) or
 millimetres (metric).
 \item \code{zero_distance} (optional) and \code{auto_zero} (optional): the range the rifle is zeroed at.

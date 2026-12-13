@@ -304,8 +304,9 @@ cli_commands <- function() {
 .FIELDS <- list(
   inputs = c(
     "bc_value", "bc_type", "bc_reference_standard", "bullet_mass", "muzzle_velocity",
-    "bullet_diameter", "bullet_length", "muzzle_angle", "target_distance", "azimuth_angle",
-    "shot_azimuth", "shooting_angle", "cant_angle", "sight_height", "sight_offset_lateral_m",
+    "bullet_diameter", "bullet_length", "plastic_tip_length", "muzzle_angle", "target_distance",
+    "azimuth_angle", "shot_azimuth", "shooting_angle", "cant_angle", "sight_height",
+    "sight_offset_lateral_m",
     "muzzle_height", "target_height", "zero_poi_vertical_m", "zero_poi_horizontal_m",
     "ground_threshold", "altitude", "temperature", "pressure", "humidity_percent", "humidity",
     "latitude", "wind_speed", "wind_angle", "wind_layers", "twist_rate", "is_twist_right",
@@ -342,7 +343,8 @@ cli_commands <- function() {
     "enable_spin_drift", "enable_magnus", "enable_coriolis", "target_distance_m",
     "enable_wind_shear", "wind_shear_model", "latitude_deg", "wind_layers",
     "shooter_altitude_m", "is_twist_right", "shooting_angle", "bullet_diameter",
-    "bullet_length", "twist_rate", "custom_drag_table", "cd_scale", "custom_drag_reference",
+    "bullet_length", "plastic_tip_length", "twist_rate", "custom_drag_table", "cd_scale",
+    "custom_drag_reference",
     "bc_segments", "bc_segments_data", "use_bc_segments", "ground_threshold", "atmo_segments"
   )
 )
@@ -357,6 +359,8 @@ cli_commands <- function() {
     velocity = "muzzle_velocity", muzzle_velocity_mps = "muzzle_velocity", mv = "muzzle_velocity",
     mass = "bullet_mass", mass_kg = "bullet_mass", weight = "bullet_mass",
     diameter = "bullet_diameter", caliber = "bullet_diameter", length = "bullet_length",
+    tip_length = "plastic_tip_length", plastic_tip = "plastic_tip_length",
+    plastic_tip_length_m = "plastic_tip_length", tip = "plastic_tip_length",
     bc = "bc_value", ballistic_coefficient = "bc_value",
     drag_model = "bc_type", model = "bc_type",
     angle = "muzzle_angle", launch_angle = "muzzle_angle",
@@ -408,7 +412,9 @@ cli_commands <- function() {
     use_enhanced_spin_drift = "enable_spin_drift", spin_drift = "enable_spin_drift",
     bullet_mass = "mass_kg", mass = "mass_kg", bc_value = "bc", bc_type = "drag_model",
     latitude = "latitude_deg", target_distance = "target_distance_m",
-    altitude = "shooter_altitude_m", wind_speed = "wind_segments", wind_angle = "wind_segments"
+    altitude = "shooter_altitude_m", wind_speed = "wind_segments", wind_angle = "wind_segments",
+    tip_length = "plastic_tip_length", plastic_tip = "plastic_tip_length",
+    plastic_tip_length_m = "plastic_tip_length", tip = "plastic_tip_length"
   )
 )
 
@@ -487,14 +493,48 @@ cli_commands <- function() {
   .check_radian_angles(inputs, wind, params)
 }
 
+# Refuse a plastic tip the engine cannot fly, by the engine's one rule
+# (`stability::plastic_tip_length_refusal`): a tip is part of the bullet's stated length, so it
+# must be a finite length of at least 0 and shorter than a stated, positive `length` (`NULL`:
+# none stated; an estimated length is a metal bullet's). A tip of 0 is no tip. `unit` and the
+# names are the caller's, as the engine words it: "plastic_tip_length = 0.12 in with
+# bullet_length = 0.1 in: <reason>".
+.refuse_plastic_tip <- function(tip, length, unit, tip_name = "plastic_tip_length",
+                                length_name = "bullet_length", fn = NULL) {
+  if (is.null(tip)) return(invisible(NULL))
+  if (!is.numeric(tip) || length(tip) != 1L) {
+    stop(sprintf("%s%s must be one number, in %s.", if (is.null(fn)) "" else paste0(fn, ": "),
+                 tip_name, unit), call. = FALSE)
+  }
+  stated <- !is.null(length) && length(length) == 1L && is.numeric(length) && !is.na(length)
+  reason <- rust_plastic_tip_length_refusal(as.double(tip), if (stated) as.double(length) else 0)
+  if (is.null(reason)) return(invisible(NULL))
+  num <- function(v) format(v, digits = 15)
+  stop(sprintf(
+    "%s%s = %s %s %s: %s",
+    if (is.null(fn)) "" else paste0(fn, ": "), tip_name, num(tip), unit,
+    if (stated) sprintf("with %s = %s %s", length_name, num(length), unit)
+    else sprintf("without %s", length_name),
+    reason
+  ), call. = FALSE)
+}
+
 # Internal helpers for imperial <-> SI unit conversion on high-level R wrappers
 .to_si_inputs <- function(inputs, units) {
+  # A tip is refused in the unit it was given in, before anything is converted.
+  if (!is.null(inputs[["plastic_tip_length"]])) {
+    .refuse_plastic_tip(inputs[["plastic_tip_length"]], inputs[["bullet_length"]],
+                        if (identical(units, "imperial")) "in" else "m")
+  }
   if (identical(units, "metric") || is.null(inputs)) return(inputs)
   out <- inputs
   if (!is.null(out[["muzzle_velocity"]])) out[["muzzle_velocity"]] <- out[["muzzle_velocity"]] * 0.3048
   if (!is.null(out[["bullet_mass"]])) out[["bullet_mass"]] <- out[["bullet_mass"]] * 0.00006479891
   if (!is.null(out[["bullet_diameter"]])) out[["bullet_diameter"]] <- out[["bullet_diameter"]] * 0.0254
   if (!is.null(out[["bullet_length"]])) out[["bullet_length"]] <- out[["bullet_length"]] * 0.0254
+  if (!is.null(out[["plastic_tip_length"]])) {
+    out[["plastic_tip_length"]] <- out[["plastic_tip_length"]] * 0.0254
+  }
   if (!is.null(out[["sight_height"]])) out[["sight_height"]] <- out[["sight_height"]] * 0.0254
   if (!is.null(out[["muzzle_height"]])) out[["muzzle_height"]] <- out[["muzzle_height"]] * 0.0254
   if (!is.null(out[["target_height"]])) out[["target_height"]] <- out[["target_height"]] * 0.0254

@@ -665,6 +665,9 @@ fn rust_integrate_trajectory(
         shooting_angle: get_f64(&m, "shooting_angle")?.unwrap_or(0.0),
         bullet_diameter: get_f64(&m, "bullet_diameter")?.unwrap_or(0.00782),
         bullet_length: get_f64(&m, "bullet_length")?.unwrap_or(0.0),
+        // Part of `bullet_length` (engine 0.54.0): the Sg of the Litz spin drift and of the
+        // Magnus yaw of repose take the metal length. The kernel refuses a tip it cannot fly.
+        plastic_tip_length: get_f64(&m, "plastic_tip_length")?.unwrap_or(0.0),
         twist_rate: get_f64(&m, "twist_rate")?.unwrap_or(10.0),
         custom_drag_table,
         cd_scale: get_f64(&m, "cd_scale")?.unwrap_or(1.0),

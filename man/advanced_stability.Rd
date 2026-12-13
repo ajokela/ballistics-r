@@ -39,8 +39,9 @@ compatibility.}
 
 \item{has_boat_tail}{Logical; the bullet has a boat tail.}
 
-\item{has_plastic_tip}{Ignored by the engine's model; kept for compatibility. See
-\code{\link[=courtney_miller_plastic_tip]{courtney_miller_plastic_tip()}} for a plastic-tip correction.}
+\item{has_plastic_tip}{Ignored by the engine's model; kept for compatibility. For a
+plastic-tipped bullet, pass this function's Sg to \code{\link[=courtney_miller_plastic_tip]{courtney_miller_plastic_tip()}}, which
+needs the tip's length.}
 }
 \value{
 Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.

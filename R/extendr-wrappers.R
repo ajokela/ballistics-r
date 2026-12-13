@@ -209,6 +209,10 @@ rust_quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet
 
 rust_compute_stability_coefficient <- function(inputs, altitude_m, temperature_c, pressure_hpa, density_ratio) .Call(wrap__rust_compute_stability_coefficient, inputs, altitude_m, temperature_c, pressure_hpa, density_ratio)
 
+rust_plastic_tip_length_refusal <- function(tip, bullet_length) .Call(wrap__rust_plastic_tip_length_refusal, tip, bullet_length)
+
+rust_bullet_length_refusal <- function(bullet_length) .Call(wrap__rust_bullet_length_refusal, bullet_length)
+
 rust_estimate_bullet_length_m <- function(diameter_m, mass_kg) .Call(wrap__rust_estimate_bullet_length_m, diameter_m, mass_kg)
 
 rust_default_twist_inches <- function(diameter_m, mass_kg, muzzle_velocity_mps) .Call(wrap__rust_default_twist_inches, diameter_m, mass_kg, muzzle_velocity_mps)
@@ -369,7 +373,7 @@ rust_pdf_ladder_bc_label <- function(drag_model, band_bcs, fallback_bc, interior
 
 rust_terminal_compare <- function(loads, zero_distance, start, end, step, wind_speed, wind_direction, adjustment_unit, windage_unit, elevation_click, windage_click, elevation_cf, windage_cf, sight_height, temperature, pressure, pressure_type, humidity, altitude, units, format) .Call(wrap__rust_terminal_compare, loads, zero_distance, start, end, step, wind_speed, wind_direction, adjustment_unit, windage_unit, elevation_click, windage_click, elevation_cf, windage_cf, sight_height, temperature, pressure, pressure_type, humidity, altitude, units, format)
 
-rust_terminal_stability <- function(mass, diameter, length, twist_rate, velocity, temperature, pressure, altitude, units, format) .Call(wrap__rust_terminal_stability, mass, diameter, length, twist_rate, velocity, temperature, pressure, altitude, units, format)
+rust_terminal_stability <- function(mass, diameter, length, plastic_tip_length, twist_rate, velocity, temperature, pressure, altitude, units, format) .Call(wrap__rust_terminal_stability, mass, diameter, length, plastic_tip_length, twist_rate, velocity, temperature, pressure, altitude, units, format)
 
 rust_unit_convert <- function(value, quantity, direction, units) .Call(wrap__rust_unit_convert, value, quantity, direction, units)
 

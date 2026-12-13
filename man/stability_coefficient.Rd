@@ -19,6 +19,8 @@ here). Fields used:
 \item \code{bullet_mass}: kg.
 \item \code{bullet_diameter}: m.
 \item \code{bullet_length}: m (estimated when left out, as described above; 0 gives Sg \code{0}).
+\item \code{plastic_tip_length}: m, part of \code{bullet_length}: the Courtney & Miller plastic-tip
+correction; see \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
 \item \code{twist_rate}: inches per turn (its sign is ignored).
 \item \code{muzzle_velocity}: m/s.
 }}

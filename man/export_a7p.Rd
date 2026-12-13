@@ -19,11 +19,11 @@ A named list:
 \item \code{bytes}: an R \code{raw} vector, the file contents.
 \item \code{dropped_fields}: character vector of profile fields that could not be stored in the
 file (for example \code{"temperature_supplied"}).
-\item \code{not_carried}: a list with one entry for each profile field the file cannot hold (33
-fields, such as \code{altitude}, \code{wind_speed} and \code{elevation_click}), whether or not this
-profile sets it. Each entry is a list of \code{field} (the profile field), \code{populated} (\code{TRUE}
-if this profile sets it), \code{value} (its value, or \code{NULL}) and \code{reason} (why the file
-cannot hold it).
+\item \code{not_carried}: a list with one entry for each profile field the file cannot hold (34
+fields, such as \code{altitude}, \code{wind_speed}, \code{elevation_click} and, from engine 0.54.0,
+\code{plastic_tip_length}), whether or not this profile sets it. Each entry is a list of
+\code{field} (the profile field), \code{populated} (\code{TRUE} if this profile sets it), \code{value} (its
+value, or \code{NULL}) and \code{reason} (why the file cannot hold it).
 \item \code{warnings}: character vector, such as velocity rounding.
 }
 }

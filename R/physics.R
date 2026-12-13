@@ -40,6 +40,9 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #'   * `bullet_mass`: kg.
 #'   * `bullet_diameter`: m.
 #'   * `bullet_length`: m (estimated when missing or 0).
+#'   * `plastic_tip_length`: m, part of `bullet_length`: the Courtney & Miller plastic-tip
+#'     correction, which takes the bullet's moment of inertia from its metal length. It needs a
+#'     stated `bullet_length` and must be shorter than it; see [ballistic_inputs()].
 #'   * `twist_rate`: inches per turn, the one non-SI field (its sign is ignored).
 #'   * `muzzle_velocity`: m/s.
 #'
@@ -60,6 +63,14 @@ litz_spin_drift <- function(sg, t_s, is_twist_right = TRUE, units = c("metric", 
 #'                         twist_rate = 10)                   # inches per turn (not converted)
 #' effective_sg(inp)                                  # 15 C, 1013.25 hPa: about 2.42
 #' effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
+#'
+#' # A tipped 178 gr .308, 1.40 in long with a 0.12 in plastic tip, 2650 ft/s, 1:10 in twist
+#' tipped <- ballistic_inputs(bullet_mass = 178 * 0.00006479891,
+#'                            muzzle_velocity = 2650 * 0.3048,
+#'                            bullet_diameter = 0.308 * 0.0254,
+#'                            bullet_length = 1.40 * 0.0254, twist_rate = 10)
+#' effective_sg(tipped)                                                   # about 1.73
+#' effective_sg(modifyList(tipped, list(plastic_tip_length = 0.12 * 0.0254)))  # about 2.05
 #' @export
 effective_sg <- function(inputs = ballistic_inputs(), temp_c = NULL, press_hpa = NULL) {
   .check_flown_lists(inputs)
@@ -1149,6 +1160,8 @@ quick_drop_estimate <- function(muzzle_velocity_fps, distance_yards, bullet_mass
 #'   * `bullet_mass`: kg.
 #'   * `bullet_diameter`: m.
 #'   * `bullet_length`: m (estimated when left out, as described above; 0 gives Sg `0`).
+#'   * `plastic_tip_length`: m, part of `bullet_length`: the Courtney & Miller plastic-tip
+#'     correction; see [ballistic_inputs()].
 #'   * `twist_rate`: inches per turn (its sign is ignored).
 #'   * `muzzle_velocity`: m/s.
 #' @param altitude_m Altitude in metres. Ignored.
@@ -1257,8 +1270,9 @@ spin_drift <- function(time_s, stability_sg, twist_rate_in,
 #' @param bullet_type Bullet type: `"match"` (or `"bthp"`), `"vld"` (or `"very_low_drag"`),
 #'   `"hybrid"` or `"hunting"`. Any other name is an error.
 #' @param has_boat_tail Logical; the bullet has a boat tail.
-#' @param has_plastic_tip Ignored by the engine's model; kept for compatibility. See
-#'   [courtney_miller_plastic_tip()] for a plastic-tip correction.
+#' @param has_plastic_tip Ignored by the engine's model; kept for compatibility. For a
+#'   plastic-tipped bullet, pass this function's Sg to [courtney_miller_plastic_tip()], which
+#'   needs the tip's length.
 #' @return Stability factor Sg (no unit). Above 1 is stable; 1.5 or more is good.
 #' @examples
 #' # .308, 175 gr match boat tail, 1.24 in long, 2650 ft/s, 1:10 in twist
@@ -1281,24 +1295,52 @@ advanced_stability <- function(mass_grains, velocity_fps, twist_rate_inches,
 #' Courtney-Miller plastic-tip stability correction
 #'
 #' A plastic-tipped bullet is more stable than the standard Miller formula says, because the tip
-#' adds length but almost no weight. The Sg is multiplied by `(1 + L^2) / (1 + Lm^2)`, with
-#' `L` the total length and `Lm` the length without the tip, both in calibers. The Sg is returned
-#' unchanged when the tip length is not between 0 and the total length.
+#' adds length but almost no weight. Courtney & Miller (2012) keep the total length in the
+#' formula's aerodynamic term and take the metal length for the moment of inertia, so the Sg is
+#' multiplied by `(1 + L^2) / (1 + Lm^2)`, with `L` the total length and `Lm` the length without
+#' the tip, both in calibers.
+#'
+#' This is the correction the `plastic_tip_length` of [ballistic_inputs()] and of
+#' [stability_report()] applies: the same factor, by the same rule. So a tip is refused here as
+#' it is there: a tip length that is negative, not finite, or not shorter than
+#' `total_length_inches`, or a tip on a total length that is not positive, is an error (through
+#' 0.53.0 it returned the Sg unchanged). A tip of 0 is no tip and returns the Sg unchanged, and
+#' so does a caliber that is not positive and finite.
+#'
+#' Which Sg it corrects decides the answer. For a 178 gr .308, 1.40 in long with a 0.12 in tip,
+#' at 2650 ft/s from a 1:10 twist, the factor is 1.186:
+#' * Miller's rule, as [stability_report()], [effective_sg()] and every solve compute it:
+#'   1.73 without the tip, 2.05 with it. This is what `plastic_tip_length` gives.
+#' * [advanced_stability()] with `bullet_type = "hunting"`, which adds a nose-shape factor:
+#'   1.59 without the tip, 1.89 with it.
 #'
 #' @param uncorrected_sg Uncorrected Miller Sg (no unit).
 #' @param caliber_inches Caliber, in inches.
 #' @param total_length_inches Total length including tip, in inches.
 #' @param tip_length_inches Plastic tip length, in inches.
 #' @return Corrected Sg (no unit).
+#' @references Courtney, E. and Miller, D. (2012), "A Stability Formula for Plastic-Tipped
+#'   Bullets", arXiv:1410.5340.
 #' @examples
-#' # A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in
-#' sg <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
-#'                          bullet_type = "hunting")
+#' # A tipped .308 178 gr, 1.40 in long of which 0.12 in is the plastic tip; 2650 ft/s, 1:10 in.
+#' # Miller's rule, as the stability report computes it: 1.73, corrected to 2.05
+#' sg <- read.csv(text = stability_report(178, 0.308, 1.40, 10, 2650, units = "imperial",
+#'                                        format = "csv"))$sg
 #' courtney_miller_plastic_tip(uncorrected_sg = sg, caliber_inches = 0.308,
 #'                             total_length_inches = 1.40, tip_length_inches = 0.12)
+#' # ... which the report gives itself with the tip:
+#' cat(stability_report(178, 0.308, 1.40, 10, 2650, units = "imperial",
+#'                      plastic_tip_length = 0.12))
+#' # The advanced model's Sg for a hunting nose: 1.59, corrected to 1.89
+#' sg_adv <- advanced_stability(178, 2650, 10, caliber_inches = 0.308, length_inches = 1.40,
+#'                              bullet_type = "hunting")
+#' courtney_miller_plastic_tip(sg_adv, 0.308, 1.40, 0.12)
 #' @export
 courtney_miller_plastic_tip <- function(uncorrected_sg, caliber_inches,
                                         total_length_inches, tip_length_inches) {
+  .refuse_plastic_tip(tip_length_inches, total_length_inches, "in",
+                      tip_name = "tip_length_inches", length_name = "total_length_inches",
+                      fn = "courtney_miller_plastic_tip()")
   rust_apply_courtney_miller_plastic_tip_correction(
     uncorrected_sg, caliber_inches, total_length_inches, tip_length_inches
   )

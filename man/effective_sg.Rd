@@ -12,6 +12,9 @@ effective_sg(inputs = ballistic_inputs(), temp_c = NULL, press_hpa = NULL)
 \item \code{bullet_mass}: kg.
 \item \code{bullet_diameter}: m.
 \item \code{bullet_length}: m (estimated when missing or 0).
+\item \code{plastic_tip_length}: m, part of \code{bullet_length}: the Courtney & Miller plastic-tip
+correction, which takes the bullet's moment of inertia from its metal length. It needs a
+stated \code{bullet_length} and must be shorter than it; see \code{\link[=ballistic_inputs]{ballistic_inputs()}}.
 \item \code{twist_rate}: inches per turn, the one non-SI field (its sign is ignored).
 \item \code{muzzle_velocity}: m/s.
 }
@@ -44,4 +47,12 @@ inp <- ballistic_inputs(bc_value = 0.262, bc_type = "G7",
                         twist_rate = 10)                   # inches per turn (not converted)
 effective_sg(inp)                                  # 15 C, 1013.25 hPa: about 2.42
 effective_sg(inp, temp_c = (20 - 32) * 5 / 9)      # a 20 F day: about 2.23
+
+# A tipped 178 gr .308, 1.40 in long with a 0.12 in plastic tip, 2650 ft/s, 1:10 in twist
+tipped <- ballistic_inputs(bullet_mass = 178 * 0.00006479891,
+                           muzzle_velocity = 2650 * 0.3048,
+                           bullet_diameter = 0.308 * 0.0254,
+                           bullet_length = 1.40 * 0.0254, twist_rate = 10)
+effective_sg(tipped)                                                   # about 1.73
+effective_sg(modifyList(tipped, list(plastic_tip_length = 0.12 * 0.0254)))  # about 2.05
 }

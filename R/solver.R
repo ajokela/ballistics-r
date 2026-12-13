@@ -36,7 +36,9 @@
 #' @param bullet_mass Bullet mass (kg in metric, grains in imperial).
 #' @param muzzle_velocity Muzzle velocity (m/s in metric, fps in imperial).
 #' @param bullet_diameter Bullet diameter (m in metric, inches in imperial).
-#' @param bullet_length Optional bullet length (m in metric, inches in imperial).
+#' @param bullet_length Optional bullet length (m in metric, inches in imperial), the whole
+#'   bullet, plastic tip included. Left out, every solve estimates it from the mass and the
+#'   diameter.
 #' @param sight_height Sight height above bore (m in metric, inches in imperial). Left out,
 #'   0.05 m in metric and 2 in in imperial, as the CLI.
 #' @param target_distance The zero distance (m in metric, yards in imperial), where
@@ -52,6 +54,17 @@
 #' @param use_adaptive_rk45 Logical; use adaptive RK45 integration.
 #' @param enable_trajectory_sampling Logical; populate `sampled_points`.
 #' @param sample_interval Sampling interval (m in metric, yards in imperial).
+#' @param plastic_tip_length Optional length of the bullet's plastic tip, in the unit of
+#'   `bullet_length` (m in metric, inches in imperial), part of `bullet_length`. It applies the
+#'   Courtney & Miller plastic-tip correction to the Miller stability factor: the light tip
+#'   adds length but almost no mass, so the bullet's moment of inertia is taken from its metal
+#'   length, `bullet_length - plastic_tip_length`, and `Sg` rises (a 178 gr .308 1.40 in long
+#'   at 2650 fps from a 1:10 twist: 1.73 without a tip, 2.05 with a 0.12 in tip). Every
+#'   function that reads this list flies it wherever the engine reads `Sg`: the stability
+#'   functions, the spin drift, the aerodynamic jump and the Magnus yaw of repose. Left out or
+#'   0, no tip. A tip needs a stated `bullet_length` (an estimated length is a metal bullet's) and
+#'   must be at least 0 and shorter than it; anything else is an error, as in the engine
+#'   (0.54.0).
 #' @param ... Any other `BallisticInputs` field. In imperial (`units = "imperial"` in the
 #'   function that uses the list), these are converted:
 #'   * `muzzle_height`, `target_height`: heights above the ground (m, or inches in imperial).
@@ -170,6 +183,7 @@ ballistic_inputs <- function(bc_value = 0.5,
                              use_adaptive_rk45 = NULL,
                              enable_trajectory_sampling = NULL,
                              sample_interval = NULL,
+                             plastic_tip_length = NULL,
                              ...) {
   extra <- list(...)
   if (missing(bc_type) || is.null(bc_type)) {
@@ -196,7 +210,8 @@ ballistic_inputs <- function(bc_value = 0.5,
     use_rk4 = use_rk4,
     use_adaptive_rk45 = use_adaptive_rk45,
     enable_trajectory_sampling = enable_trajectory_sampling,
-    sample_interval = sample_interval
+    sample_interval = sample_interval,
+    plastic_tip_length = plastic_tip_length
   )
   out <- c(args, extra)
   out[!vapply(out, is.null, logical(1))]
@@ -488,7 +503,8 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #' @param twist_rate_m_per_turn Barrel twist, metres of travel per turn (0.254 = 1:10 in).
 #'   `NULL` means 1:12 in, with an assumption noted in the result.
 #' @param twist_direction `"right"` or `"left"`, viewed from the breech.
-#' @param length_m Optional projectile length (m), used by the spin effects.
+#' @param length_m Optional projectile length (m), plastic tip included, used by the spin
+#'   effects.
 #' @param atmosphere Named list; every field is optional:
 #'   * `temperature_k` (kelvin; °C + 273.15) and `pressure_pa` (pascals; hPa × 100). An
 #'     omitted one is the standard (ICAO) value at `altitude_m`.
@@ -519,6 +535,11 @@ solve_trajectory <- function(inputs = ballistic_inputs(),
 #'   [ballistic_inputs()] reads, such as `"power-law"`, are refused here). Each is flown as
 #'   [ballistic_inputs()] describes it.
 #' @param sampling Named list: `interval_m`, the spacing of the output rows (m).
+#' @param plastic_tip_length_m Optional length of the bullet's plastic tip (m), part of
+#'   `length_m`: `projectile.plastic_tip_length_m`, the Courtney & Miller correction to the
+#'   Miller stability (engine 0.54.0), as `plastic_tip_length` in [ballistic_inputs()]. It
+#'   needs `length_m` and must be at least 0 and shorter than it; [solve_v1()] refuses
+#'   anything else.
 #' @return A named list of the request blocks `schema_version`, `projectile`, `rifle`,
 #'   `shot`, `atmosphere`, `wind`, `solver`, `effects` and `sampling`. Edit it before passing
 #'   it to [solve_v1()] to reach the fields this constructor does not set, e.g.
@@ -574,7 +595,8 @@ solve_request_v1 <- function(mass_kg = 0.010886,
                              wind = as_json_object(),
                              solver = as_json_object(),
                              effects = as_json_object(),
-                             sampling = list(interval_m = 100.0)) {
+                             sampling = list(interval_m = 100.0),
+                             plastic_tip_length_m = NULL) {
   if ((missing(drag_model) || is.null(drag_model)) && !missing(ballistic_coefficient)) {
     .bc_without_model("ballistic_coefficient", ballistic_coefficient, "drag_model")
   }
@@ -582,6 +604,7 @@ solve_request_v1 <- function(mass_kg = 0.010886,
     mass_kg = mass_kg,
     diameter_m = diameter_m,
     length_m = length_m,
+    plastic_tip_length_m = plastic_tip_length_m,
     drag_model = toupper(drag_model),
     ballistic_coefficient = ballistic_coefficient
   )

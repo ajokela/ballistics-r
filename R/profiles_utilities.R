@@ -19,7 +19,14 @@
 #'   * `twist_rate` (optional): barrel twist as the length for one full turn. Inches per turn
 #'     (imperial, 10 for a 1:10 barrel) or millimetres per turn (metric, 254 for 1:10).
 #'   * `twist_right` (optional, logical): `TRUE` for a right-hand twist.
-#'   * `bullet_length` (optional): inches (imperial) or millimetres (metric).
+#'   * `bullet_length` (optional): the whole bullet, plastic tip included. Inches (imperial)
+#'     or millimetres (metric). A stored 0 is no length; a negative or non-finite one is
+#'     reported as a warning (engine 0.54.0).
+#'   * `plastic_tip_length` (optional): the plastic tip's length, part of `bullet_length`, in
+#'     the same unit (engine 0.54.0): a run flies the Courtney & Miller correction to the
+#'     stability with it. It needs a `bullet_length` and must be at least 0 and shorter than
+#'     it; otherwise [validate_profile()] reports a warning. Absent (every profile saved before
+#'     0.54.0), no tip.
 #'   * `sight_height` (optional): height of the scope axis above the bore. Inches (imperial) or
 #'     millimetres (metric).
 #'   * `zero_distance` (optional) and `auto_zero` (optional): the range the rifle is zeroed at.
@@ -201,11 +208,11 @@ import_a7p <- function(bytes = NULL, file = NULL, name_override = NULL, zero_cli
 #'   * `bytes`: an R `raw` vector, the file contents.
 #'   * `dropped_fields`: character vector of profile fields that could not be stored in the
 #'     file (for example `"temperature_supplied"`).
-#'   * `not_carried`: a list with one entry for each profile field the file cannot hold (33
-#'     fields, such as `altitude`, `wind_speed` and `elevation_click`), whether or not this
-#'     profile sets it. Each entry is a list of `field` (the profile field), `populated` (`TRUE`
-#'     if this profile sets it), `value` (its value, or `NULL`) and `reason` (why the file
-#'     cannot hold it).
+#'   * `not_carried`: a list with one entry for each profile field the file cannot hold (34
+#'     fields, such as `altitude`, `wind_speed`, `elevation_click` and, from engine 0.54.0,
+#'     `plastic_tip_length`), whether or not this profile sets it. Each entry is a list of
+#'     `field` (the profile field), `populated` (`TRUE` if this profile sets it), `value` (its
+#'     value, or `NULL`) and `reason` (why the file cannot hold it).
 #'   * `warnings`: character vector, such as velocity rounding.
 #' @examples
 #' prof <- list(name = "308 175 SMK", units = "imperial", velocity = 2650, bc = 0.262,

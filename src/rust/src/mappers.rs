@@ -10,6 +10,7 @@ use ballistics_engine::drag::DragTable;
 use ballistics_engine::mc_stats::ConfidenceLevel;
 use ballistics_engine::monte_carlo::{RadialDispersion, MEASURED_PERCENTILE_MIN_SHOTS_BEYOND};
 use ballistics_engine::precession_nutation::AngularState;
+use ballistics_engine::stability::plastic_tip_length_refusal;
 use ballistics_engine::trajectory_observation::{
     TrajectoryObservation, TrajectoryObservationFlag, TrajectoryTermination,
 };
@@ -364,6 +365,24 @@ pub fn use_bc_segments_flag(given: Option<bool>, ladder: Option<&[BCSegmentData]
     given.unwrap_or_else(|| ladder.is_some_and(|segments| !segments.is_empty()))
 }
 
+/// Why a plastic tip of `tip` on a bullet whose stated length is `length` (`None`: not stated)
+/// cannot be flown, in the engine's words ([`plastic_tip_length_refusal`]), naming the caller's
+/// fields and `unit`; `None` when it can. The solver words it `plastic_tip_length = .. m with
+/// bullet_length = .. m: <reason>`.
+pub fn plastic_tip_refusal(
+    tip: f64,
+    length: Option<f64>,
+    unit: &str,
+    tip_name: &str,
+    length_name: &str,
+) -> Option<String> {
+    let reason = plastic_tip_length_refusal(tip, length.unwrap_or(0.0))?;
+    Some(match length {
+        Some(l) => format!("{tip_name} = {tip} {unit} with {length_name} = {l} {unit}: {reason}"),
+        None => format!("{tip_name} = {tip} {unit} without {length_name}: {reason}"),
+    })
+}
+
 pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     let mut inp = BallisticInputs::default();
     if robj.is_null() {
@@ -381,7 +400,8 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
     if let Some(v) = get_f64(&map, "bullet_mass")? { inp.bullet_mass = v; }
     if let Some(v) = get_f64(&map, "muzzle_velocity")? { inp.muzzle_velocity = v; }
     if let Some(v) = get_f64(&map, "bullet_diameter")? { inp.bullet_diameter = v; }
-    if let Some(v) = get_f64(&map, "bullet_length")? {
+    let stated_length = get_f64(&map, "bullet_length")?;
+    if let Some(v) = stated_length {
         inp.bullet_length = v;
     } else if map.contains_key("bullet_mass") || map.contains_key("bullet_diameter") {
         // Keep bullet_length physically consistent if mass/diameter changed and length omitted
@@ -389,6 +409,17 @@ pub fn robj_to_ballistic_inputs(robj: &Robj) -> Result<BallisticInputs> {
             inp.bullet_diameter,
             inp.bullet_mass,
         );
+    }
+    // A plastic tip is part of the bullet's stated length (engine 0.54.0): refused, in the
+    // solver's words, when it is negative, not finite, not shorter than the bullet, or given
+    // without a stated `bullet_length` (an estimated length is not the bullet's).
+    if let Some(tip) = get_f64(&map, "plastic_tip_length")? {
+        if let Some(reason) =
+            plastic_tip_refusal(tip, stated_length, "m", "plastic_tip_length", "bullet_length")
+        {
+            return Err(err_msg(reason));
+        }
+        inp.plastic_tip_length = tip;
     }
 
     if let Some(v) = get_f64(&map, "muzzle_angle")? { inp.muzzle_angle = v; }

@@ -21,7 +21,8 @@ solve_request_v1(
   wind = as_json_object(),
   solver = as_json_object(),
   effects = as_json_object(),
-  sampling = list(interval_m = 100)
+  sampling = list(interval_m = 100),
+  plastic_tip_length_m = NULL
 )
 }
 \arguments{
@@ -51,7 +52,8 @@ of sight there.}
 
 \item{twist_direction}{\code{"right"} or \code{"left"}, viewed from the breech.}
 
-\item{length_m}{Optional projectile length (m), used by the spin effects.}
+\item{length_m}{Optional projectile length (m), plastic tip included, used by the spin
+effects.}
 
 \item{atmosphere}{Named list; every field is optional:
 \itemize{
@@ -89,6 +91,12 @@ direction as a compass bearing, which then needs \code{shot.shot_azimuth_rad}.}
 \code{\link[=ballistic_inputs]{ballistic_inputs()}} describes it.}
 
 \item{sampling}{Named list: \code{interval_m}, the spacing of the output rows (m).}
+
+\item{plastic_tip_length_m}{Optional length of the bullet's plastic tip (m), part of
+\code{length_m}: \code{projectile.plastic_tip_length_m}, the Courtney & Miller correction to the
+Miller stability (engine 0.54.0), as \code{plastic_tip_length} in \code{\link[=ballistic_inputs]{ballistic_inputs()}}. It
+needs \code{length_m} and must be at least 0 and shorter than it; \code{\link[=solve_v1]{solve_v1()}} refuses
+anything else.}
 }
 \value{
 A named list of the request blocks \code{schema_version}, \code{projectile}, \code{rifle},

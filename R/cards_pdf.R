@@ -791,7 +791,9 @@ compare_loads <- function(loads,
 #'
 #' @param mass Bullet mass: grains if `units` is `"imperial"`, grams if `"metric"`.
 #' @param diameter Bullet diameter: inches (imperial), mm (metric).
-#' @param length Bullet length: inches (imperial), mm (metric).
+#' @param length Bullet length, plastic tip included: inches (imperial), mm (metric). It must
+#'   be a finite length above 0, or the call is an error (engine 0.54.0; 0.53.0 reported an
+#'   `Sg` of 0, or a negative one).
 #' @param twist_rate Barrel twist as the length of one full turn: inches per turn
 #'   (imperial), mm per turn (metric). A 1:10 twist is `10` in imperial.
 #' @param velocity Muzzle velocity: feet per second (imperial), m/s (metric).
@@ -804,14 +806,20 @@ compare_loads <- function(loads,
 #'   Default 0.
 #' @param units `"metric"` (the default) or `"imperial"`.
 #' @param format `"table"` (the default), `"json"` or `"csv"`.
+#' @param plastic_tip_length The length of the bullet's plastic tip, part of `length`: inches
+#'   (imperial), mm (metric), as the CLI's `--plastic-tip-length`. It applies the Courtney &
+#'   Miller plastic-tip correction, which takes the bullet's moment of inertia from its metal
+#'   length, `length - plastic_tip_length`, so `Sg` rises (and the minimum twists slow). Default
+#'   0, no tip. It must be at least 0 and shorter than `length`, or the call is an error.
 #' @return One string, the report. As `"table"`, a boxed text with the stability factor
-#'   `Sg`, the status, the twist, the minimum twists for `Sg` 1.5 and 1.0, the bullet length
-#'   and the muzzle velocity. As `"json"`, an object with `stability_factor`, `status`,
-#'   `twist_rate`, `twist_rate_unit` (`"in/turn"` or `"mm/turn"`), `min_twist_sg_1_5`,
-#'   `min_twist_sg_1_0` (in the same unit as `twist_rate`), `bullet_length`,
-#'   `bullet_diameter`, `bullet_mass`, `muzzle_velocity` (as you gave them) and `units`.
-#'   As `"csv"`, a header line and one row with `sg`, `status`, `twist_rate`,
-#'   `min_twist_sg1.5`, `min_twist_sg1.0`, `length` and `velocity`.
+#'   `Sg`, the status, the twist, the minimum twists for `Sg` 1.5 and 1.0, the bullet length,
+#'   the plastic tip (only when there is one) and the muzzle velocity. As `"json"`, an object
+#'   with `stability_factor`, `status`, `twist_rate`, `twist_rate_unit` (`"in/turn"` or
+#'   `"mm/turn"`), `min_twist_sg_1_5`, `min_twist_sg_1_0` (in the same unit as `twist_rate`),
+#'   `bullet_length`, `bullet_diameter`, `bullet_mass`, `muzzle_velocity` (as you gave them),
+#'   `plastic_tip_length` (only with a tip) and `units`. As `"csv"`, a header line and one row
+#'   with `sg`, `status`, `twist_rate`, `min_twist_sg1.5`, `min_twist_sg1.0`, `length`,
+#'   `velocity` and, only with a tip, `plastic_tip_length`.
 #' @examples
 #' # .308, 175 gr, 1.24 in long, 2650 fps, 1:10 in twist; leave temperature and pressure
 #' # out for standard air. Metric is the default, so say units = "imperial".
@@ -825,6 +833,12 @@ compare_loads <- function(loads,
 #'                                        twist_rate = 10, velocity = 2650,
 #'                                        units = "imperial", format = "csv"))
 #' sg[c("sg", "status", "min_twist_sg1.5")]
+#' # A tipped 178 gr .308, 1.40 in long with a 0.12 in plastic tip: Sg 1.73 without the
+#' # tip correction, 2.05 with it
+#' cat(stability_report(mass = 178, diameter = 0.308, length = 1.40, twist_rate = 10,
+#'                      velocity = 2650, units = "imperial"))
+#' cat(stability_report(mass = 178, diameter = 0.308, length = 1.40, twist_rate = 10,
+#'                      velocity = 2650, units = "imperial", plastic_tip_length = 0.12))
 #' @export
 stability_report <- function(mass,
                              diameter,
@@ -835,11 +849,25 @@ stability_report <- function(mass,
                              pressure = NULL,
                              altitude = 0,
                              units = c("metric", "imperial"),
-                             format = c("table", "json", "csv")) {
+                             format = c("table", "json", "csv"),
+                             plastic_tip_length = 0) {
   units <- match.arg(units)
   format <- match.arg(format)
+  if (is.null(plastic_tip_length)) plastic_tip_length <- 0
+  len_unit <- if (identical(units, "imperial")) "in" else "mm"
+  # The engine refuses a length that is not a finite length above 0 (0.54.0; 0.53.0 printed
+  # an Sg of 0, or a negative one), and a tip the bullet cannot carry: say so in R's names.
+  if (is.numeric(length) && length(length) == 1L) {
+    why <- rust_bullet_length_refusal(as.double(length))
+    if (!is.null(why)) {
+      stop(sprintf("stability_report(): length = %s %s: %s", format(length, digits = 15),
+                   len_unit, why), call. = FALSE)
+    }
+  }
+  .refuse_plastic_tip(plastic_tip_length, length, len_unit,
+                      length_name = "length", fn = "stability_report()")
   rust_terminal_stability(
-    mass, diameter, length, twist_rate, velocity,
+    mass, diameter, length, plastic_tip_length, twist_rate, velocity,
     temperature, pressure, altitude, units, format
   )
 }

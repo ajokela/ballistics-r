@@ -14,7 +14,8 @@ stability_report(
   pressure = NULL,
   altitude = 0,
   units = c("metric", "imperial"),
-  format = c("table", "json", "csv")
+  format = c("table", "json", "csv"),
+  plastic_tip_length = 0
 )
 }
 \arguments{
@@ -22,7 +23,9 @@ stability_report(
 
 \item{diameter}{Bullet diameter: inches (imperial), mm (metric).}
 
-\item{length}{Bullet length: inches (imperial), mm (metric).}
+\item{length}{Bullet length, plastic tip included: inches (imperial), mm (metric). It must
+be a finite length above 0, or the call is an error (engine 0.54.0; 0.53.0 reported an
+\code{Sg} of 0, or a negative one).}
 
 \item{twist_rate}{Barrel twist as the length of one full turn: inches per turn
 (imperial), mm per turn (metric). A 1:10 twist is \code{10} in imperial.}
@@ -42,16 +45,23 @@ Default 0.}
 \item{units}{\code{"metric"} (the default) or \code{"imperial"}.}
 
 \item{format}{\code{"table"} (the default), \code{"json"} or \code{"csv"}.}
+
+\item{plastic_tip_length}{The length of the bullet's plastic tip, part of \code{length}: inches
+(imperial), mm (metric), as the CLI's \code{--plastic-tip-length}. It applies the Courtney &
+Miller plastic-tip correction, which takes the bullet's moment of inertia from its metal
+length, \code{length - plastic_tip_length}, so \code{Sg} rises (and the minimum twists slow). Default
+0, no tip. It must be at least 0 and shorter than \code{length}, or the call is an error.}
 }
 \value{
 One string, the report. As \code{"table"}, a boxed text with the stability factor
-\code{Sg}, the status, the twist, the minimum twists for \code{Sg} 1.5 and 1.0, the bullet length
-and the muzzle velocity. As \code{"json"}, an object with \code{stability_factor}, \code{status},
-\code{twist_rate}, \code{twist_rate_unit} (\code{"in/turn"} or \code{"mm/turn"}), \code{min_twist_sg_1_5},
-\code{min_twist_sg_1_0} (in the same unit as \code{twist_rate}), \code{bullet_length},
-\code{bullet_diameter}, \code{bullet_mass}, \code{muzzle_velocity} (as you gave them) and \code{units}.
-As \code{"csv"}, a header line and one row with \code{sg}, \code{status}, \code{twist_rate},
-\code{min_twist_sg1.5}, \code{min_twist_sg1.0}, \code{length} and \code{velocity}.
+\code{Sg}, the status, the twist, the minimum twists for \code{Sg} 1.5 and 1.0, the bullet length,
+the plastic tip (only when there is one) and the muzzle velocity. As \code{"json"}, an object
+with \code{stability_factor}, \code{status}, \code{twist_rate}, \code{twist_rate_unit} (\code{"in/turn"} or
+\code{"mm/turn"}), \code{min_twist_sg_1_5}, \code{min_twist_sg_1_0} (in the same unit as \code{twist_rate}),
+\code{bullet_length}, \code{bullet_diameter}, \code{bullet_mass}, \code{muzzle_velocity} (as you gave them),
+\code{plastic_tip_length} (only with a tip) and \code{units}. As \code{"csv"}, a header line and one row
+with \code{sg}, \code{status}, \code{twist_rate}, \code{min_twist_sg1.5}, \code{min_twist_sg1.0}, \code{length},
+\code{velocity} and, only with a tip, \code{plastic_tip_length}.
 }
 \description{
 The CLI's \verb{ballistics stability}: the Miller gyroscopic stability factor \code{Sg} of a bullet
@@ -82,4 +92,10 @@ sg <- read.csv(text = stability_report(mass = 175, diameter = 0.308, length = 1.
                                        twist_rate = 10, velocity = 2650,
                                        units = "imperial", format = "csv"))
 sg[c("sg", "status", "min_twist_sg1.5")]
+# A tipped 178 gr .308, 1.40 in long with a 0.12 in plastic tip: Sg 1.73 without the
+# tip correction, 2.05 with it
+cat(stability_report(mass = 178, diameter = 0.308, length = 1.40, twist_rate = 10,
+                     velocity = 2650, units = "imperial"))
+cat(stability_report(mass = 178, diameter = 0.308, length = 1.40, twist_rate = 10,
+                     velocity = 2650, units = "imperial", plastic_tip_length = 0.12))
 }

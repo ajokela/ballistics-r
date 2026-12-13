@@ -31,10 +31,29 @@ jobs:
 
       - uses: r-lib/actions/setup-pandoc@v2
 
+      # setup-r runs `brew install qpdf pkgconfig checkbashisms ghostscript` on macOS. On the
+      # Intel runner Homebrew has no bottles for them and builds them from source, which runs
+      # for about 90 minutes and then fails (r-lib/actions#1129). This check needs none of
+      # them (no --as-cran, no PDFs, no crate calls pkg-config), so on Intel a stand-in brew
+      # skips that one install while setup-r runs.
+      - name: Skip setup-r's Homebrew install on Intel macOS (r-lib/actions#1129)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          mkdir -p "$RUNNER_TEMP/brew-shim"
+          printf '%s\n' '#!/bin/sh' \
+            'if [ "$1" = install ]; then echo "skipped: brew $*"; exit 0; fi' \
+            'exec /usr/local/bin/brew "$@"' > "$RUNNER_TEMP/brew-shim/brew"
+          chmod +x "$RUNNER_TEMP/brew-shim/brew"
+          echo "$RUNNER_TEMP/brew-shim" >> "$GITHUB_PATH"
+
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
+
+      - name: Put the real brew back
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: rm "$RUNNER_TEMP/brew-shim/brew"
 
       - name: Install Rust toolchain (Unix)
         if: runner.os != 'Windows'
